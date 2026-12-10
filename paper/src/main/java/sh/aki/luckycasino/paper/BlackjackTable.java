@@ -35,7 +35,8 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     // Dealt from the players' right, as at a real table.
     // The table is round on the players' side: its edges face every 22.5 degrees round (0, CZ), APOTHEM away,
     // and the dealer's edge is straight at z = -DEPTH. Same numbers as tools/draw-blackjack.py.
-    static final double AWAY = 8;
+    /** Walk this far from a table before the deal or spin and your bet comes back. */
+    static final double AWAY = 5;
     private static final float CZ = -0.65f, APOTHEM = 1.45f, DEPTH = 0.8f, RAIL = 0.15f;
     /** Seats round the curve, as angles from +z towards +x; dealt from the players' right, as at a real table. */
     private static final float[] SEAT_ANGLE = {(float) Math.toRadians(45), 0f, (float) Math.toRadians(-45)};

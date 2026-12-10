@@ -1,3 +1,4 @@
+import { Vec3 } from 'vec3';
 // End-to-end check of roulette: the board as a menu (bets on and off, a spin, the payout) and a table in
 // the world (a chip on the layout, the countdown, the spin, the payout). Same server as slots.mjs.
 import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY } from './lib.mjs';
@@ -64,8 +65,15 @@ a.activateEntity(spot);
 const placed = await waitLine(a, /^Bet.*On the table/, 3000);
 check(!!placed, `chip placed on the table: ${placed}`);
 const bet = placed ? amount(placed.match(/¥[0-9,]+/)[0]) : 0;
+// Ready: alone at the table, right-clicking the wheel spins it at once.
+// The wheel's click box: at (-1.3, 0, 0) on the table, which faces south from (-6, -60, 2).
+const wheelAt = new Vec3(-4.2, -59.1, 2.5);
+const wheel = cells.sort((x, y) => x.position.distanceTo(wheelAt) - y.position.distanceTo(wheelAt))[0];
+const asked = Date.now();
+a.activateEntity(wheel);
 l = await waitLine(a, RESULT, 45000);
 check(!!l, `table spin finished: ${l}`);
+check(Date.now() - asked < 15000, `spun without waiting for the countdown (${Math.round((Date.now() - asked) / 1000)}s)`);
 if (l) {
   const [, , paid] = l.match(RESULT);
   check(await balance(a) === money - bet + (paid ? amount(paid) : 0), 'balance after the table spin');

@@ -56,6 +56,7 @@ final class RouletteTable extends Table {
     private final Runnable onChange = this::drawChips;
     private Phase phase = Phase.IDLE;
     private int countdown;
+    private final java.util.Set<UUID> ready = new java.util.HashSet<>();
     private BukkitTask timer;
 
     // Entities
@@ -360,7 +361,9 @@ final class RouletteTable extends Table {
     @Override
     void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
         theGame(plugin);
-        if (part == wheelHit && p.isSneaking()) {
+        // The wheel: with a bet down, right-click says you're ready (it spins when everyone betting is);
+        // otherwise, or sneaking, it opens the board.
+        if (part == wheelHit && !p.isSneaking() && phase == Phase.BETTING && !game.of(p.getUniqueId()).isEmpty()) {
             spinNow(p);
             return;
         }
@@ -423,12 +426,27 @@ final class RouletteTable extends Table {
 
     // --- Spin ---
 
-    /** No more bets, spin now: for anyone with a bet down, while bets are open. */
+    /** Ready to spin: like the blackjack table, the wheel goes once everyone with a bet down is ready. */
     void spinNow(Player p) {
         if (phase != Phase.BETTING) return;
         Map<Bet, Long> mine = game.all().get(p.getUniqueId());
-        if (mine != null && !mine.isEmpty()) spin();
-        else plugin.lang().send(p, "roulette.spin-needs-bet");
+        if (mine == null || mine.isEmpty()) {
+            plugin.lang().send(p, "roulette.spin-needs-bet");
+            return;
+        }
+        ready.add(p.getUniqueId());
+        p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.4f);
+        if (ready.containsAll(game.all().keySet())) spin();
+        else {
+            plugin.lang().send(p, "roulette.ready");
+            labels();
+        }
+    }
+
+    private int readyCount() {
+        int n = 0;
+        for (UUID id : game.all().keySet()) if (ready.contains(id)) n++;
+        return n;
     }
 
     private void startBetting() {
@@ -463,6 +481,7 @@ final class RouletteTable extends Table {
 
     private void spin() {
         cancelTimer();
+        ready.clear();
         clearDolly();
         result = plugin.roulette().spin();
         phase = Phase.SPINNING;
@@ -601,7 +620,8 @@ final class RouletteTable extends Table {
         StringBuilder s = new StringBuilder("<gold><b>ROULETTE</b>\n");
         switch (phase) {
             case IDLE -> s.append("<gray>Right-click the layout to bet\nRight-click the wheel for the board");
-            case BETTING -> s.append("<yellow>Bets close in ").append(countdown).append("\n<gray>Sneak + right-click the wheel to spin now");
+            case BETTING -> s.append("<yellow>Bets close in ").append(countdown)
+                    .append("\n<gray>Right-click the wheel to spin <white>").append(readyCount()).append("/").append(game.all().size());
             case SPINNING -> s.append("<white>No more bets");
             case RESULT -> s.append(Roulette.mini(result)).append(" <white>").append(Roulette.colour(result).toUpperCase(java.util.Locale.ROOT));
         }
