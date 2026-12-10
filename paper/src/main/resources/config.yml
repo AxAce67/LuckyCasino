@@ -52,3 +52,23 @@ slot:
     - { line: "cherry cherry cherry", pays: 8 }
     - { line: "cherry cherry *", pays: 4 }
     - { line: "cherry * *", pays: 2 }
+
+blackjack:
+  # Bets players choose from. Players start on the first one.
+  bets: [10, 50, 100, 500, 1000]
+  # Decks in the shoe, and how far into it the dealer goes before shuffling (0.75: three quarters).
+  decks: 6
+  penetration: 0.75
+  # true: the dealer draws on soft 17 (an ace counted as 11). Worse for players, by about 0.2%.
+  dealer-hits-soft-17: false
+  # What a blackjack pays. 6:5 is worse for players, by about 1.4%.
+  blackjack-pays: "3:2"
+  double-after-split: true
+  # Hands one player can have by splitting (1 turns splitting off).
+  max-hands: 4
+  # At a table: seconds to place bets after the first player sits, and to act before standing on its own.
+  betting-seconds: 8
+  turn-seconds: 20
+  # Plain items the card and chip pictures are drawn over.
+  card-item: paper
+  chip-item: red_dye

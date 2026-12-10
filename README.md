@@ -2,7 +2,7 @@
 
 # Lucky Casino
 
-Casino games for Minecraft servers (Paper / Purpur), on machines in the world and in menus
+Casino games for Minecraft servers (Paper / Purpur): slots and blackjack, on tables in the world and in menus
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.8%2B-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
@@ -11,12 +11,14 @@ Casino games for Minecraft servers (Paper / Purpur), on machines in the world an
 
 </div>
 
-Slot machines that stand in your world, with spinning reels and a lever, and the same game in a chest menu.
-Bets and wins go through your economy plugin (Vault), so it works with Ballast Economy, EssentialsX and others.
-Blackjack and roulette are next.
+Slot machines and blackjack tables that stand in your world, with spinning reels, a lever and cards dealt
+from the shoe, and the same games in chest menus. Bets and wins go through your economy plugin (Vault), so it
+works with Ballast Economy, EssentialsX and others. Roulette is next.
 
-- **Machines in the world**: built from display entities, no mods needed. Right-click to spin, left-click to change the bet
-- **Menu**: `/casino` opens the same slots in a chest menu
+- **Slots**: right-click a machine to spin, left-click to change the bet
+- **Blackjack**: three seats per table, hit, stand, double and split, the dealer stands on soft 17 and blackjack pays 3:2 (all in the config)
+- **Menus**: `/casino slot` and `/casino blackjack` open the same games in a chest menu
+- **No mods needed**: the tables are built from display entities
 - **Pictures**: a resource pack handed out by the plugin itself. Players who decline it still play and see plain items
 - **Fair and open**: the result is decided when you spin; `/casino odds` shows the exact return and the chance of each pay
 - **Yours to change**: reels, pays, bets and pictures are all in the config
@@ -35,25 +37,30 @@ In-game money only. Selling chips or spins for real money breaks the Minecraft E
 
 1. Put `LuckyCasino.jar` in `plugins/` and start the server.
 2. Open port 8174 (TCP) so players can download the pictures, or set `pack.url` (see below).
-3. Look at the floor and run `/casino place slot`. The machine faces you.
+3. Look at the floor and run `/casino place slot` or `/casino place blackjack`. It faces you.
 
 ## Commands
 
 | Command | What it does | Permission |
 |---|---|---|
-| `/casino` | Slots in a menu | `luckycasino.menu` |
+| `/casino slot` | Slots in a menu | `luckycasino.menu` |
+| `/casino blackjack` | Blackjack in a menu | `luckycasino.menu` |
 | `/casino odds` | Return, chance of each pay, and the totals so far | `luckycasino.play` |
-| `/casino place slot` | Put a machine on the block you look at | `luckycasino.admin` |
-| `/casino remove` | Remove the machine you look at | `luckycasino.admin` |
+| `/casino place <slot\|blackjack>` | Put a machine or table on the block you look at | `luckycasino.admin` |
+| `/casino remove` | Remove the machine or table you look at | `luckycasino.admin` |
 | `/casino reload` | Read config.yml again | `luckycasino.admin` |
 
-`luckycasino.play` (default: everyone) lets players use the machines.
+`luckycasino.play` (default: everyone) lets players use the machines and tables.
 
 ## Odds
 
 With the default reels the slots return 95.8% of bets and 18.1% of spins win something. The jackpot
 (three sevens, 250 times the bet) comes 1 in 9,680 spins. Change `slot.reels` and `slot.pays` in
 `config.yml`, then `/casino odds` shows the new figures; they are counted over every way the reels can stop.
+
+Blackjack with the default rules (six decks, dealer stands on soft 17, blackjack pays 3:2, double after
+split) has a house edge of about 0.4% against a player who plays perfectly. `/casino odds` measures it for your
+rules.
 
 ## The resource pack
 
@@ -63,6 +70,13 @@ The plugin builds `plugins/LuckyCasino/luckycasino.zip` from `plugins/LuckyCasin
   your other packs stay as they are, unless they change those same items.
 - Change the pictures by replacing the PNGs in `plugins/LuckyCasino/pack/assets/luckycasino/textures/item/`, then `/casino reload`.
 - Behind Velocity or BungeeCord, or to use your own web server, upload `luckycasino.zip` and set `pack.url`.
+
+## Blackjack at a table
+
+1. Right-click a seat to sit with your bet (left-click a seat first to change it).
+2. The cards are dealt when the betting time ends, or when everyone seated right-clicks their seat again.
+3. On your turn: right-click your seat to hit, left-click to stand, or use the buttons in chat (hit, stand, double, split).
+4. If you leave or wait too long, you stand. Before the deal, left-click your seat to leave with your bet back.
 
 ## Building
 

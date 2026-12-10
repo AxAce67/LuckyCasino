@@ -8,7 +8,6 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.scheduler.BukkitTask;
 import sh.aki.luckycasino.core.SlotRules;
 
@@ -16,7 +15,7 @@ import sh.aki.luckycasino.core.SlotRules;
  * Slots in a chest menu. The 3×3 window sits at the top; the middle row is the line.
  * Closing the menu mid-spin pays out at once.
  */
-final class SlotMenu implements InventoryHolder {
+final class SlotMenu implements Menu {
     private static final int[] COLUMNS = {3, 4, 5};
     private static final int SPIN = 31, BALANCE = 36, DOWN = 38, BET = 40, UP = 42, PAYS = 44;
 
@@ -92,7 +91,8 @@ final class SlotMenu implements InventoryHolder {
         inventory.setItem(PAYS, Slots.named(Material.BOOK, lang.get(player, "menu.pays"), pays));
     }
 
-    void click(int slot) {
+    @Override
+    public void click(int slot) {
         if (play != null) return;
         switch (slot) {
             case SPIN -> spin();
@@ -134,8 +134,8 @@ final class SlotMenu implements InventoryHolder {
         drawControls();
     }
 
-    /** Menu closed, player gone or plugin stopping: finish now and pay. */
-    void close() {
+    @Override
+    public void close() {
         if (play == null) return;
         reels.finish();
         end();

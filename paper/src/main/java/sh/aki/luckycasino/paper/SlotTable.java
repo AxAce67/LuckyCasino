@@ -25,25 +25,12 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import sh.aki.luckycasino.core.SlotRules;
 
-/**
- * A slot machine in the world, built from display entities. The entities are not saved with the
- * chunk: they are made when the chunk loads and dropped when it unloads, so nothing is left behind.
- *
- * <p>Layout is in the machine's own frame: x to its right, y up, z out of its front, origin at the
- * middle of the block it stands in. {@link #facing} turns that frame to the world.
- */
-final class SlotTable {
+/** A slot machine in the world: cabinet, 3×3 window, lever and a sign on top. */
+final class SlotTable extends Table {
     private static final float[] REEL_X = {-0.22f, 0f, 0.22f};
     private static final float[] ROW_Y = {1.01f, 0.82f, 0.63f};
     private static final float CELL = 0.18f;
 
-    final UUID id;
-    final String world;
-    final int x, y, z;
-    /** Degrees, a multiple of 90: 0 faces south (+z), 90 west, 180 north, 270 east. */
-    final int facing;
-
-    private final List<Entity> parts = new ArrayList<>();
     private ItemDisplay[][] cells;
     private BlockDisplay[] lever;
     private TextDisplay label;
@@ -55,53 +42,21 @@ final class SlotTable {
     private int ticks;
 
     SlotTable(UUID id, String world, int x, int y, int z, int facing) {
-        this.id = id;
-        this.world = world;
-        this.x = x;
-        this.y = y;
-        this.z = z;
-        this.facing = Math.floorMod(facing, 360);
+        super(id, world, x, y, z, facing);
     }
 
+    @Override
+    String game() {
+        return "slot";
+    }
+
+    @Override
     boolean spawned() {
         return hit != null && hit.isValid();
     }
 
-    boolean inChunk(World w, int chunkX, int chunkZ) {
-        return w.getName().equals(world) && x >> 4 == chunkX && z >> 4 == chunkZ;
-    }
-
-    Location base(World w) {
-        return new Location(w, x + 0.5, y, z + 0.5);
-    }
-
-    private Quaternionf turn() {
-        // Facing 0 keeps the front on +z; each 90 degrees turns the front clockwise seen from above (south, west, north, east).
-        return new Quaternionf().rotationY((float) Math.toRadians(-facing));
-    }
-
-    /** A box of a block, centred at {@code c} with size {@code s}, optionally tipped about {@code pivot} around x. */
-    private Transformation box(Vector3f c, Vector3f s, Vector3f pivot, float tip) {
-        Quaternionf turn = turn();
-        Quaternionf tipRot = new Quaternionf().rotationX(tip);
-        // Block models span 0..1 from their corner, so move the corner to c - s/2 (then tip about the pivot).
-        Vector3f corner = new Vector3f(c).sub(new Vector3f(s).mul(0.5f));
-        Vector3f local = pivot == null ? corner : new Vector3f(corner).sub(pivot).rotate(tipRot).add(pivot);
-        Vector3f t = local.rotate(new Quaternionf(turn));
-        Quaternionf left = new Quaternionf(turn).mul(tipRot);
-        return new Transformation(t, left, new Vector3f(s), new Quaternionf());
-    }
-
-    private Transformation item(Vector3f c, float scale) {
-        Quaternionf turn = turn();
-        return new Transformation(new Vector3f(c).rotate(new Quaternionf(turn)), turn, new Vector3f(scale), new Quaternionf());
-    }
-
-    void spawn(LuckyCasinoPlugin plugin) {
-        World w = Bukkit.getWorld(world);
-        if (w == null || spawned()) return;
-        despawn();
-        Location at = base(w);
+    @Override
+    protected void build(LuckyCasinoPlugin plugin, World w, Location at) {
         Material body = Material.RED_CONCRETE, trim = Material.GOLD_BLOCK;
 
         block(plugin, at, body, new Vector3f(0, 0.6f, 0), new Vector3f(0.9f, 1.2f, 0.7f));
@@ -126,54 +81,14 @@ final class SlotTable {
             int stop = r.nextInt(rules.reels().get(reel).size());
             for (int row = 0; row < 3; row++) {
                 String symbol = rules.symbolAt(reel, stop, row - 1);
-                Transformation t = item(new Vector3f(REEL_X[reel], ROW_Y[row], 0.37f), CELL);
-                cells[reel][row] = w.spawn(at, ItemDisplay.class, d -> {
-                    prepare(plugin, d);
-                    d.setItemStack(plugin.slots().symbol(symbol));
-                    d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-                    d.setTransformation(t);
-                });
-                parts.add(cells[reel][row]);
+                cells[reel][row] = itemDisplay(plugin, at, plugin.slots().symbol(symbol),
+                        item(new Vector3f(REEL_X[reel], ROW_Y[row], 0.37f), CELL));
             }
         }
 
-        label = w.spawn(at.clone().add(0, 1.62, 0), TextDisplay.class, d -> {
-            prepare(plugin, d);
-            d.setBillboard(Display.Billboard.CENTER);
-            d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.6f), new Quaternionf()));
-            d.text(Component.text("SLOTS"));
-        });
-        parts.add(label);
+        label = text(plugin, at.clone().add(0, 1.62, 0), 0.6f);
         idleLabel(plugin);
-
-        hit = w.spawn(at, Interaction.class, i -> {
-            plugin.tag(i, id);
-            i.setPersistent(false);
-            i.setInteractionWidth(1.0f);
-            i.setInteractionHeight(1.45f);
-            i.setResponsive(true);
-        });
-        parts.add(hit);
-    }
-
-    private void prepare(LuckyCasinoPlugin plugin, Display d) {
-        plugin.tag(d, id);
-        d.setPersistent(false);
-        d.setViewRange(0.6f);
-        // Lit evenly, so the machine reads the same in a dark hall.
-        d.setBrightness(new Display.Brightness(15, 15));
-    }
-
-    private BlockDisplay block(LuckyCasinoPlugin plugin, Location at, Material m, Vector3f c, Vector3f s) {
-        BlockData data = m.createBlockData();
-        Transformation t = box(c, s, null, 0);
-        BlockDisplay d = at.getWorld().spawn(at, BlockDisplay.class, b -> {
-            prepare(plugin, b);
-            b.setBlock(data);
-            b.setTransformation(t);
-        });
-        parts.add(d);
-        return d;
+        hit = clickable(plugin, at, 1.0f, 1.45f);
     }
 
     private void pullLever(boolean down) {
@@ -199,21 +114,12 @@ final class SlotTable {
                 .append(MiniText.of("<gray>Right-click: spin  Left-click: bet")).build());
     }
 
-    void despawn() {
-        for (Entity e : parts) if (e.isValid()) e.remove();
-        parts.clear();
+    @Override
+    protected void cleared() {
         cells = null;
         lever = null;
         label = null;
         hit = null;
-    }
-
-    boolean owns(Entity e) {
-        return e == hit;
-    }
-
-    boolean busy() {
-        return play != null;
     }
 
     /** Left-click, or sneak + right-click: the next bet. */
@@ -225,7 +131,13 @@ final class SlotTable {
         p.playSound(hit.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
     }
 
-    void use(LuckyCasinoPlugin plugin, Player p) {
+    @Override
+    void hit(LuckyCasinoPlugin plugin, Player p, Entity part) {
+        changeBet(plugin, p);
+    }
+
+    @Override
+    void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
         Slots slots = plugin.slots();
         if (p.isSneaking()) {
             changeBet(plugin, p);
@@ -279,7 +191,7 @@ final class SlotTable {
         }
     }
 
-    /** Ends the spin now (also when the chunk unloads or the plugin stops) and pays. */
+    @Override
     void finish(LuckyCasinoPlugin plugin) {
         if (play == null) return;
         if (task != null) task.cancel();
@@ -315,9 +227,5 @@ final class SlotTable {
                 if (play == null) idleLabel(plugin);
             }, 100);
         }
-    }
-
-    static boolean isPart(LuckyCasinoPlugin plugin, Entity e) {
-        return e.getPersistentDataContainer().has(plugin.tableKey(), PersistentDataType.STRING);
     }
 }

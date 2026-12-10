@@ -9,9 +9,12 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import sh.aki.luckycasino.core.SlotRules;
+import sh.aki.luckycasino.core.blackjack.BlackjackRules;
+import sh.aki.luckycasino.core.blackjack.Card;
+import sh.aki.luckycasino.core.blackjack.Shoe;
 
 /** config.yml, checked as a whole: a bad edit is refused and the old settings stay. */
-record Settings(PackSettings pack, SlotSettings slot) {
+record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjack) {
 
     record PackSettings(boolean enabled, boolean required, int port, String bind, String url) {}
 
@@ -22,8 +25,37 @@ record Settings(PackSettings pack, SlotSettings slot) {
         }
     }
 
+    record BlackjackSettings(BlackjackRules rules, List<Long> bets, int bettingSeconds, int turnSeconds,
+                             Material cardItem, Material chipItem) {
+        long bet(int index) {
+            return bets.get(Math.floorMod(index, bets.size()));
+        }
+    }
+
     /** How a symbol is drawn: a plain item, and the picture from the pack laid over it. */
     record Look(Material item, String model) {}
+
+    static final String CARD_BACK = "luckycasino:card_back";
+    static final String CHIP = "luckycasino:chip";
+
+    static String cardModel(Card c) {
+        return "luckycasino:card_" + c.id();
+    }
+
+    /** Every picture in the pack, by the plain item it is drawn over. */
+    Map<Material, List<String>> models() {
+        Map<Material, List<String>> out = new LinkedHashMap<>();
+        for (Look look : slot.looks().values()) {
+            if (!look.model().isEmpty()) out.computeIfAbsent(look.item(), k -> new ArrayList<>()).add(look.model());
+        }
+        List<String> cards = out.computeIfAbsent(blackjack.cardItem(), k -> new ArrayList<>());
+        for (Card.Suit suit : Card.Suit.values()) {
+            for (int rank = 1; rank <= 13; rank++) cards.add(cardModel(new Card(rank, suit)));
+        }
+        cards.add(CARD_BACK);
+        out.computeIfAbsent(blackjack.chipItem(), k -> new ArrayList<>()).add(CHIP);
+        return out;
+    }
 
     static Settings read(FileConfiguration c) {
         PackSettings pack = new PackSettings(
@@ -33,7 +65,7 @@ record Settings(PackSettings pack, SlotSettings slot) {
                 c.getString("pack.bind", "0.0.0.0"),
                 c.getString("pack.url", "").trim());
         if (pack.port() < 1 || pack.port() > 65535) throw new IllegalArgumentException("pack.port must be 1-65535");
-        return new Settings(pack, slot(c.getConfigurationSection("slot")));
+        return new Settings(pack, slot(c.getConfigurationSection("slot")), blackjack(c.getConfigurationSection("blackjack")));
     }
 
     private static SlotSettings slot(ConfigurationSection s) {
@@ -85,6 +117,35 @@ record Settings(PackSettings pack, SlotSettings slot) {
         if (cooldown < 0) throw new IllegalArgumentException("slot.cooldown cannot be negative");
         return new SlotSettings(rules, List.copyOf(bets), Math.round(cooldown * 1000),
                 Math.max(0, s.getLong("announce-multiplier", 50)), Map.copyOf(looks));
+    }
+
+    private static BlackjackSettings blackjack(ConfigurationSection s) {
+        if (s == null) throw new IllegalArgumentException("blackjack is missing");
+        String pays = s.getString("blackjack-pays", "3:2");
+        String[] ratio = pays.split(":");
+        if (ratio.length != 2) throw new IllegalArgumentException("blackjack.blackjack-pays must look like 3:2");
+        BlackjackRules rules;
+        try {
+            rules = new BlackjackRules(s.getInt("decks", 6), s.getDouble("penetration", 0.75),
+                    s.getBoolean("dealer-hits-soft-17", false), Integer.parseInt(ratio[0].trim()), Integer.parseInt(ratio[1].trim()),
+                    s.getBoolean("double-after-split", true), s.getInt("max-hands", 4));
+            new Shoe(rules.decks(), rules.penetration(), new java.util.SplittableRandom());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("blackjack.blackjack-pays must look like 3:2");
+        }
+        List<Long> bets = s.getLongList("bets");
+        if (bets.isEmpty() || bets.stream().anyMatch(b -> b <= 0)) throw new IllegalArgumentException("blackjack.bets needs positive amounts");
+        int betting = s.getInt("betting-seconds", 8), turn = s.getInt("turn-seconds", 20);
+        if (betting < 1 || turn < 5) throw new IllegalArgumentException("blackjack.betting-seconds must be 1 or more and turn-seconds 5 or more");
+        return new BlackjackSettings(rules, List.copyOf(bets), betting, turn,
+                item(s, "card-item", "paper"), item(s, "chip-item", "red_dye"));
+    }
+
+    private static Material item(ConfigurationSection s, String key, String fallback) {
+        String name = s.getString(key, fallback);
+        Material m = Material.matchMaterial(name);
+        if (m == null || !m.isItem() || m.isAir()) throw new IllegalArgumentException(s.getCurrentPath() + "." + key + ": unknown item " + name);
+        return m;
     }
 
     static String percent(double x) {

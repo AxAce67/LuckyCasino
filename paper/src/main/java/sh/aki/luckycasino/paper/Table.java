@@ -1,0 +1,182 @@
+package sh.aki.luckycasino.paper;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * A game placed in the world, built from display entities. The entities are not saved with the
+ * chunk: they are made when the chunk loads and dropped when it unloads, so nothing is left behind.
+ *
+ * <p>Layout is in the table's own frame: x to its right, y up, z out of its front (towards the
+ * players), origin at the middle of the block it stands in. {@link #facing} turns that frame to the world.
+ */
+abstract class Table {
+    final UUID id;
+    final String world;
+    final int x, y, z;
+    /** Degrees, a multiple of 90: 0 faces south (+z), 90 west, 180 north, 270 east. */
+    final int facing;
+
+    protected final List<Entity> parts = new ArrayList<>();
+
+    Table(UUID id, String world, int x, int y, int z, int facing) {
+        this.id = id;
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.facing = Math.floorMod(facing, 360);
+    }
+
+    /** The game's name in tables.yml and commands. */
+    abstract String game();
+
+    abstract boolean spawned();
+
+    /** Makes the entities. Called with the chunk loaded and nothing spawned. */
+    protected abstract void build(LuckyCasinoPlugin plugin, World w, Location at);
+
+    /** Ends any game in progress now and pays (chunk unload, removal, plugin stop). */
+    abstract void finish(LuckyCasinoPlugin plugin);
+
+    /** Right-click on one of the table's clickable parts. */
+    abstract void use(LuckyCasinoPlugin plugin, Player p, Entity part);
+
+    /** Left-click on one of the table's clickable parts. */
+    abstract void hit(LuckyCasinoPlugin plugin, Player p, Entity part);
+
+    /** Forgets references to the entities once they are removed. */
+    protected void cleared() {}
+
+    final void spawn(LuckyCasinoPlugin plugin) {
+        World w = Bukkit.getWorld(world);
+        if (w == null || spawned()) return;
+        despawn();
+        build(plugin, w, base(w));
+    }
+
+    final void despawn() {
+        for (Entity e : parts) if (e.isValid()) e.remove();
+        parts.clear();
+        cleared();
+    }
+
+    boolean inChunk(World w, int chunkX, int chunkZ) {
+        return w.getName().equals(world) && x >> 4 == chunkX && z >> 4 == chunkZ;
+    }
+
+    Location base(World w) {
+        return new Location(w, x + 0.5, y, z + 0.5);
+    }
+
+    /** A point in the table's frame, in the world. */
+    Location at(World w, float lx, float ly, float lz) {
+        Vector3f v = new Vector3f(lx, ly, lz).rotate(turn());
+        return base(w).add(v.x, v.y, v.z);
+    }
+
+    protected Quaternionf turn() {
+        // Facing 0 keeps the front on +z; each 90 degrees turns the front clockwise seen from above (south, west, north, east).
+        return new Quaternionf().rotationY((float) Math.toRadians(-facing));
+    }
+
+    /** A box of a block, centred at {@code c} with size {@code s}, optionally tipped about {@code pivot} around x. */
+    protected Transformation box(Vector3f c, Vector3f s, Vector3f pivot, float tip) {
+        Quaternionf turn = turn();
+        Quaternionf tipRot = new Quaternionf().rotationX(tip);
+        // Block models span 0..1 from their corner, so move the corner to c - s/2 (then tip about the pivot).
+        Vector3f corner = new Vector3f(c).sub(new Vector3f(s).mul(0.5f));
+        Vector3f local = pivot == null ? corner : new Vector3f(corner).sub(pivot).rotate(tipRot).add(pivot);
+        Vector3f t = local.rotate(new Quaternionf(turn));
+        Quaternionf left = new Quaternionf(turn).mul(tipRot);
+        return new Transformation(t, left, new Vector3f(s), new Quaternionf());
+    }
+
+    /** An item standing upright, facing the front. */
+    protected Transformation item(Vector3f c, float scale) {
+        Quaternionf turn = turn();
+        return new Transformation(new Vector3f(c).rotate(new Quaternionf(turn)), turn, new Vector3f(scale), new Quaternionf());
+    }
+
+    /** An item lying flat on a surface, its top towards the back of the table, turned by {@code spin} radians. */
+    protected Transformation flat(Vector3f c, float scale, float spin) {
+        Quaternionf turn = turn();
+        Quaternionf rot = new Quaternionf(turn).rotateY(spin).rotateX((float) -Math.PI / 2);
+        return new Transformation(new Vector3f(c).rotate(new Quaternionf(turn)), rot, new Vector3f(scale), new Quaternionf());
+    }
+
+    protected void prepare(LuckyCasinoPlugin plugin, Display d) {
+        plugin.tag(d, id);
+        d.setPersistent(false);
+        d.setViewRange(0.6f);
+        // Lit evenly, so the table reads the same in a dark hall.
+        d.setBrightness(new Display.Brightness(15, 15));
+    }
+
+    protected BlockDisplay block(LuckyCasinoPlugin plugin, Location at, Material m, Vector3f c, Vector3f s) {
+        BlockData data = m.createBlockData();
+        Transformation t = box(c, s, null, 0);
+        BlockDisplay d = at.getWorld().spawn(at, BlockDisplay.class, b -> {
+            prepare(plugin, b);
+            b.setBlock(data);
+            b.setTransformation(t);
+        });
+        parts.add(d);
+        return d;
+    }
+
+    protected ItemDisplay itemDisplay(LuckyCasinoPlugin plugin, Location at, ItemStack stack, Transformation t) {
+        ItemDisplay d = at.getWorld().spawn(at, ItemDisplay.class, i -> {
+            prepare(plugin, i);
+            i.setItemStack(stack);
+            i.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+            i.setTransformation(t);
+        });
+        parts.add(d);
+        return d;
+    }
+
+    protected TextDisplay text(LuckyCasinoPlugin plugin, Location at, float scale) {
+        TextDisplay d = at.getWorld().spawn(at, TextDisplay.class, t -> {
+            prepare(plugin, t);
+            t.setBillboard(Display.Billboard.CENTER);
+            t.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(scale), new Quaternionf()));
+        });
+        parts.add(d);
+        return d;
+    }
+
+    protected Interaction clickable(LuckyCasinoPlugin plugin, Location at, float width, float height) {
+        Interaction i = at.getWorld().spawn(at, Interaction.class, e -> {
+            plugin.tag(e, id);
+            e.setPersistent(false);
+            e.setInteractionWidth(width);
+            e.setInteractionHeight(height);
+            e.setResponsive(true);
+        });
+        parts.add(i);
+        return i;
+    }
+
+    static boolean isPart(LuckyCasinoPlugin plugin, Entity e) {
+        return e.getPersistentDataContainer().has(plugin.tableKey(), PersistentDataType.STRING);
+    }
+}

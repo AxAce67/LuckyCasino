@@ -13,10 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HexFormat;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -121,11 +119,7 @@ final class Pack implements Listener {
      * texture but no model of its own.
      */
     private static Map<String, byte[]> itemDefinitions(Settings settings, Map<String, byte[]> files) {
-        Map<Material, List<String>> byItem = new LinkedHashMap<>();
-        for (Settings.Look look : settings.slot().looks().values()) {
-            if (look.model().isEmpty()) continue;
-            byItem.computeIfAbsent(look.item(), k -> new ArrayList<>()).add(look.model());
-        }
+        Map<Material, List<String>> byItem = settings.models();
         Map<String, byte[]> out = new TreeMap<>();
         for (Map.Entry<Material, List<String>> e : byItem.entrySet()) {
             String item = e.getKey().getKey().getKey();

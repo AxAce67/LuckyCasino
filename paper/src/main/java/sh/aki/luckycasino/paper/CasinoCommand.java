@@ -9,6 +9,8 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import sh.aki.luckycasino.core.SlotRules;
+import sh.aki.luckycasino.core.blackjack.BlackjackRound;
+import sh.aki.luckycasino.core.blackjack.BlackjackRules;
 
 final class CasinoCommand implements TabExecutor {
     private final LuckyCasinoPlugin plugin;
@@ -31,11 +33,28 @@ final class CasinoCommand implements TabExecutor {
                     plugin.openSlots(p);
                 }
             }
+            case "blackjack", "bj" -> {
+                if (!(sender instanceof Player p)) {
+                    lang.send(sender, "players-only");
+                } else if (args.length >= 2) {
+                    move(p, args[1]);
+                } else if (!p.hasPermission("luckycasino.menu") || !p.hasPermission("luckycasino.play")) {
+                    lang.send(p, "no-permission");
+                } else {
+                    plugin.openBlackjack(p);
+                }
+            }
             case "odds" -> odds(sender);
             case "place" -> {
                 if (!admin(sender)) return true;
                 if (!(sender instanceof Player p)) {
                     lang.send(sender, "players-only");
+                    return true;
+                }
+                String game = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "slot";
+                if (game.equals("bj")) game = "blackjack";
+                if (!Tables.GAMES.contains(game)) {
+                    lang.send(p, "usage");
                     return true;
                 }
                 Block target = p.getTargetBlockExact(6);
@@ -45,8 +64,8 @@ final class CasinoCommand implements TabExecutor {
                 }
                 // Face the player, snapped to the nearest side.
                 int facing = Math.floorMod(Math.round((p.getLocation().getYaw() + 180) / 90f) * 90, 360);
-                plugin.tables().place(p.getWorld(), target.getX(), target.getY() + 1, target.getZ(), facing);
-                lang.send(p, "placed");
+                plugin.tables().place(game, p.getWorld(), target.getX(), target.getY() + 1, target.getZ(), facing);
+                lang.send(p, "placed." + game);
             }
             case "remove" -> {
                 if (!admin(sender)) return true;
@@ -55,7 +74,7 @@ final class CasinoCommand implements TabExecutor {
                     return true;
                 }
                 Entity e = p.getTargetEntity(5);
-                SlotTable t = e == null ? null : plugin.tables().byPart(e);
+                Table t = e == null ? null : plugin.tables().byPart(e);
                 if (t == null || !plugin.tables().remove(t)) lang.send(p, "no-table");
                 else lang.send(p, "removed");
             }
@@ -71,6 +90,20 @@ final class CasinoCommand implements TabExecutor {
             default -> lang.send(sender, "usage");
         }
         return true;
+    }
+
+    /** /casino bj hit|stand|double|split, from the buttons in chat. */
+    private void move(Player p, String name) {
+        BlackjackRound.Action a;
+        try {
+            a = BlackjackRound.Action.valueOf(name.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            plugin.lang().send(p, "usage");
+            return;
+        }
+        Blackjack.Game g = plugin.blackjack().gameOf(p);
+        if (g == null) plugin.lang().send(p, "bj.no-game");
+        else g.act(p, a);
     }
 
     private boolean admin(CommandSender sender) {
@@ -92,9 +125,20 @@ final class CasinoCommand implements TabExecutor {
             lang.send(sender, "odds.line", Lang.tag("line", String.join(" ", pay.pattern())),
                     Lang.tag("multiplier", pay.multiplier()), Lang.tag("chance", oneIn));
         }
-        long bet = plugin.stats().bet("slot"), paid = plugin.stats().paid("slot");
+        stats(sender, "slot");
+        BlackjackRules r = plugin.settings().blackjack().rules();
+        double edge = plugin.blackjack().edge();
+        lang.send(sender, "odds.blackjack", Lang.tag("decks", r.decks()),
+                Lang.tag("dealer", lang.get(sender, r.dealerHitsSoft17() ? "odds.h17" : "odds.s17")),
+                Lang.tag("pays", r.blackjackNumerator() + ":" + r.blackjackDenominator()),
+                Lang.tag("edge", Double.isNaN(edge) ? "…" : Settings.percent(edge)));
+        stats(sender, "blackjack");
+    }
+
+    private void stats(CommandSender sender, String game) {
+        long bet = plugin.stats().bet(game), paid = plugin.stats().paid(game);
         if (bet > 0 && plugin.money() != null) {
-            lang.send(sender, "odds.stats", Lang.tag("bet", plugin.money().format(bet)),
+            plugin.lang().send(sender, "odds.stats", Lang.tag("bet", plugin.money().format(bet)),
                     Lang.tag("amount", plugin.money().format(paid)), Lang.tag("return", Settings.percent((double) paid / bet)));
         }
     }
@@ -103,10 +147,10 @@ final class CasinoCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> subs = sender.hasPermission("luckycasino.admin")
-                    ? List.of("slot", "odds", "place", "remove", "reload") : List.of("slot", "odds");
+                    ? List.of("slot", "blackjack", "odds", "place", "remove", "reload") : List.of("slot", "blackjack", "odds");
             return subs.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("place")) return List.of("slot");
+        if (args.length == 2 && args[0].equalsIgnoreCase("place")) return Tables.GAMES;
         return List.of();
     }
 }

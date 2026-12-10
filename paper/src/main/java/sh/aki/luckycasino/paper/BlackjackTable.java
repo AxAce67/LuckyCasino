@@ -1,0 +1,550 @@
+package sh.aki.luckycasino.paper;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Transformation;
+import org.joml.Vector3f;
+import sh.aki.luckycasino.core.blackjack.BlackjackRound;
+import sh.aki.luckycasino.core.blackjack.BlackjackRound.Action;
+import sh.aki.luckycasino.core.blackjack.Card;
+import sh.aki.luckycasino.core.blackjack.Hand;
+import sh.aki.luckycasino.core.blackjack.Shoe;
+
+/**
+ * A blackjack table with three seats. Right-click a seat to sit with your bet; the round starts when the
+ * betting time runs out or everyone seated right-clicks again. On your turn right-click is hit, left-click
+ * is stand, and the chat has buttons for every move.
+ */
+final class BlackjackTable extends Table implements Blackjack.Game {
+    private static final float TOP = 0.955f;
+    // Dealt from the players' right, as at a real table.
+    private static final float[] SEAT_X = {0.9f, 0f, -0.9f};
+    private static final float CARD = 0.32f;
+    private static final Vector3f SHOE = new Vector3f(1.1f, TOP + 0.1f, -0.5f);
+
+    private enum Phase { IDLE, BETTING, PLAYING, RESULTS }
+
+    // Entities
+    private final Interaction[] seatHit = new Interaction[3];
+    private final TextDisplay[] seatLabel = new TextDisplay[3];
+    private final ItemDisplay[] chips = new ItemDisplay[3];
+    private TextDisplay dealerLabel;
+    private final List<ItemDisplay> dealerCards = new ArrayList<>();
+    private final List<List<List<ItemDisplay>>> seatCards = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+
+    // What is on the table, which runs behind the round while cards are dealt.
+    private final List<Card> dealerShown = new ArrayList<>();
+    private boolean holeHidden;
+    private final List<List<List<Card>>> seatShown = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+    private final String[] seatResult = new String[3];
+
+    // Game
+    private LuckyCasinoPlugin plugin;
+    private Phase phase = Phase.IDLE;
+    private final OfflinePlayer[] players = new OfflinePlayer[3];
+    private final long[] bets = new long[3];
+    private final boolean[] ready = new boolean[3];
+    private Shoe shoe;
+    private BlackjackRound round;
+    private int[] roundSeats = new int[0];
+    private Sequence seq;
+    private BukkitTask timer;
+    private int countdown;
+    private boolean awaiting;
+
+    BlackjackTable(UUID id, String world, int x, int y, int z, int facing) {
+        super(id, world, x, y, z, facing);
+    }
+
+    @Override
+    String game() {
+        return "blackjack";
+    }
+
+    @Override
+    boolean spawned() {
+        return dealerLabel != null && dealerLabel.isValid();
+    }
+
+    @Override
+    protected void build(LuckyCasinoPlugin plugin, World w, Location at) {
+        this.plugin = plugin;
+        if (seq == null) seq = new Sequence(plugin);
+        Material wood = Material.DARK_OAK_PLANKS;
+        block(plugin, at, wood, new Vector3f(0, 0.42f, 0), new Vector3f(2.5f, 0.84f, 1.3f));
+        block(plugin, at, Material.GREEN_WOOL, new Vector3f(0, 0.905f, 0), new Vector3f(2.8f, 0.1f, 1.6f));
+        block(plugin, at, wood, new Vector3f(0, 0.93f, 0.86f), new Vector3f(3.0f, 0.14f, 0.12f));
+        block(plugin, at, wood, new Vector3f(0, 0.93f, -0.86f), new Vector3f(3.0f, 0.14f, 0.12f));
+        block(plugin, at, wood, new Vector3f(-1.46f, 0.93f, 0), new Vector3f(0.12f, 0.14f, 1.84f));
+        block(plugin, at, wood, new Vector3f(1.46f, 0.93f, 0), new Vector3f(0.12f, 0.14f, 1.84f));
+        block(plugin, at, Material.GOLD_BLOCK, new Vector3f(0, TOP + 0.001f, 0.08f), new Vector3f(2.4f, 0.002f, 0.015f));
+        block(plugin, at, Material.BLACK_CONCRETE, new Vector3f(SHOE.x, TOP + 0.08f, SHOE.z), new Vector3f(0.3f, 0.16f, 0.36f));
+        for (int s = 0; s < 3; s++) {
+            block(plugin, at, Material.WHITE_CONCRETE, new Vector3f(SEAT_X[s], TOP + 0.001f, 0.62f), new Vector3f(0.26f, 0.002f, 0.26f));
+            block(plugin, at, Material.GREEN_WOOL, new Vector3f(SEAT_X[s], TOP + 0.002f, 0.62f), new Vector3f(0.22f, 0.002f, 0.22f));
+            seatHit[s] = clickable(plugin, at(w, SEAT_X[s], 0, 0.55f), 0.85f, 1.05f);
+            seatLabel[s] = text(plugin, at(w, SEAT_X[s], TOP + 0.5f, 0.62f), 0.4f);
+        }
+        dealerLabel = text(plugin, at(w, 0, TOP + 0.8f, -0.55f), 0.55f);
+        // A table that was mid-round when its chunk unloaded has been settled; start clean.
+        clearCards();
+        labels();
+    }
+
+    @Override
+    protected void cleared() {
+        dealerLabel = null;
+        dealerCards.clear();
+        for (List<List<ItemDisplay>> c : seatCards) c.clear();
+        for (int s = 0; s < 3; s++) {
+            seatHit[s] = null;
+            seatLabel[s] = null;
+            chips[s] = null;
+        }
+    }
+
+    private int seatOf(Entity part) {
+        for (int s = 0; s < 3; s++) if (seatHit[s] == part) return s;
+        return -1;
+    }
+
+    private int seatOfPlayer(OfflinePlayer p) {
+        for (int s = 0; s < 3; s++) if (players[s] != null && players[s].getUniqueId().equals(p.getUniqueId())) return s;
+        return -1;
+    }
+
+    private Blackjack bj() {
+        return plugin.blackjack();
+    }
+
+    // --- Clicks ---
+
+    @Override
+    void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
+        this.plugin = plugin;
+        int s = seatOf(part);
+        if (s < 0) return;
+        if (phase == Phase.PLAYING) {
+            if (awaiting && isTurn(p)) act(p, Action.HIT);
+            else if (seatOfPlayer(p) < 0) plugin.lang().send(p, "bj.in-play");
+            return;
+        }
+        if (phase == Phase.RESULTS) return;
+        if (players[s] == null) {
+            sit(p, s);
+        } else if (players[s].getUniqueId().equals(p.getUniqueId())) {
+            ready[s] = true;
+            p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.4f);
+            boolean all = true;
+            for (int i = 0; i < 3; i++) if (players[i] != null && !ready[i]) all = false;
+            if (all) startRound();
+        } else {
+            plugin.lang().send(p, "bj.taken");
+        }
+    }
+
+    @Override
+    void hit(LuckyCasinoPlugin plugin, Player p, Entity part) {
+        this.plugin = plugin;
+        int s = seatOf(part);
+        if (s < 0) return;
+        if (phase == Phase.PLAYING) {
+            if (awaiting && isTurn(p)) act(p, Action.STAND);
+            return;
+        }
+        if (phase == Phase.RESULTS) return;
+        if (players[s] != null && players[s].getUniqueId().equals(p.getUniqueId())) {
+            stand(s, true);
+            return;
+        }
+        if (seatOfPlayer(p) < 0) {
+            bj().changeBet(p, 1);
+            p.sendActionBar(plugin.lang().get(p, "status",
+                    Lang.tag("amount", bj().money(plugin.money().balance(p))), Lang.tag("bet", bj().money(bj().bet(p)))));
+            p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
+        }
+    }
+
+    private void sit(Player p, int s) {
+        Lang lang = plugin.lang();
+        if (seatOfPlayer(p) >= 0) {
+            lang.send(p, "bj.taken");
+            return;
+        }
+        if (!bj().sit(p, this)) return;
+        long bet = bj().bet(p);
+        if (!plugin.money().take(p, bet)) {
+            bj().leave(p, this);
+            lang.send(p, "no-money", Lang.tag("bet", bj().money(bet)));
+            return;
+        }
+        players[s] = p;
+        bets[s] = bet;
+        ready[s] = false;
+        seatResult[s] = null;
+        chips[s] = itemDisplay(plugin, base(seatHit[s].getWorld()), bj().chip(), flat(new Vector3f(SEAT_X[s], TOP + 0.004f, 0.62f), 0.2f, 0));
+        lang.send(p, "bj.seated", Lang.tag("bet", bj().money(bet)));
+        p.playSound(p, Sound.BLOCK_CHAIN_PLACE, 0.8f, 1.5f);
+        if (phase == Phase.IDLE) startBetting();
+        labels();
+    }
+
+    /** Leaves a seat before the round, with the bet back. */
+    private void stand(int s, boolean tell) {
+        OfflinePlayer p = players[s];
+        if (p == null) return;
+        long bet = bets[s];
+        plugin.money().give(p, bet);
+        bj().leave(p, this);
+        players[s] = null;
+        bets[s] = 0;
+        ready[s] = false;
+        if (chips[s] != null) chips[s].remove();
+        chips[s] = null;
+        if (tell && p.getPlayer() != null) plugin.lang().send(p.getPlayer(), "bj.left", Lang.tag("bet", bj().money(bet)));
+        boolean anyone = false;
+        for (OfflinePlayer o : players) if (o != null) anyone = true;
+        if (!anyone && phase == Phase.BETTING) {
+            cancelTimer();
+            phase = Phase.IDLE;
+        }
+        labels();
+    }
+
+    private boolean isTurn(Player p) {
+        if (round == null || round.playersDone()) return false;
+        OfflinePlayer o = players[roundSeats[round.seat()]];
+        return o != null && o.getUniqueId().equals(p.getUniqueId());
+    }
+
+    // --- Round ---
+
+    private void startBetting() {
+        phase = Phase.BETTING;
+        countdown = bj().settings().bettingSeconds();
+        cancelTimer();
+        timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (--countdown <= 0) startRound();
+            else labels();
+        }, 20, 20);
+    }
+
+    private void startRound() {
+        cancelTimer();
+        List<Long> stakes = new ArrayList<>();
+        List<Integer> seats = new ArrayList<>();
+        for (int s = 0; s < 3; s++) {
+            if (players[s] != null) {
+                seats.add(s);
+                stakes.add(bets[s]);
+            }
+        }
+        if (seats.isEmpty()) {
+            phase = Phase.IDLE;
+            labels();
+            return;
+        }
+        if (shoe == null) shoe = bj().shoe();
+        if (shoe.due()) shoe.shuffle();
+        roundSeats = seats.stream().mapToInt(Integer::intValue).toArray();
+        round = new BlackjackRound(bj().settings().rules(), shoe, stakes);
+        round.deal();
+        phase = Phase.PLAYING;
+        awaiting = false;
+        clearCards();
+        show(round.drain(), 7);
+        seq.then(3, this::next);
+        labels();
+    }
+
+    @Override
+    public void act(Player p, Action a) {
+        if (round == null || !awaiting || !isTurn(p) || !round.allowed().contains(a)) return;
+        long cost = round.cost(a);
+        if (cost > 0 && !bj().takeMore(p, cost)) return;
+        doAct(a);
+    }
+
+    private void doAct(Action a) {
+        awaiting = false;
+        cancelTimer();
+        round.act(a);
+        show(round.drain(), 6);
+        seq.then(3, this::next);
+        labels();
+    }
+
+    /** After the cards land: the next player's move, or the dealer. */
+    private void next() {
+        if (round == null) return;
+        if (!round.playersDone()) {
+            awaiting = true;
+            OfflinePlayer o = players[roundSeats[round.seat()]];
+            Player p = o == null ? null : o.getPlayer();
+            labels();
+            if (p == null || !p.isOnline()) {
+                seq.then(10, () -> doAct(Action.STAND));
+                awaiting = false;
+                return;
+            }
+            bj().prompt(p, round.current(), round.dealer().cards().getFirst(), round.allowed(), round.cost(Action.DOUBLE));
+            countdown = bj().settings().turnSeconds();
+            cancelTimer();
+            timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+                if (--countdown <= 0) {
+                    if (p.isOnline()) plugin.lang().send(p, "bj.timeout");
+                    doAct(Action.STAND);
+                } else if (countdown <= 5) {
+                    labels();
+                }
+            }, 20, 20);
+            return;
+        }
+        round.playDealer();
+        show(round.drain(), 12);
+        seq.then(12, this::settle);
+        labels();
+    }
+
+    private void settle() {
+        if (round == null) return;
+        BlackjackRound done = round;
+        round = null;
+        awaiting = false;
+        cancelTimer();
+        for (int i = 0; i < roundSeats.length; i++) {
+            int s = roundSeats[i];
+            OfflinePlayer p = players[s];
+            if (p == null) continue;
+            bj().settle(p, done, i);
+            bj().leave(p, this);
+            long staked = 0, paid = 0;
+            for (BlackjackRound.Outcome o : done.outcomes()) {
+                if (o.seat() != i) continue;
+                staked += o.bet();
+                paid += o.payout();
+            }
+            long net = paid - staked;
+            seatResult[s] = net > 0 ? "<green><b>+" + MiniText.escape(bj().money(net)) + "</b>"
+                    : net == 0 ? "<yellow><b>PUSH</b>" : "<red>-" + MiniText.escape(bj().money(-net));
+        }
+        phase = Phase.RESULTS;
+        labels();
+        if (spawned()) {
+            World w = dealerLabel.getWorld();
+            w.playSound(at(w, 0, 1, 0), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.6f, 1.2f);
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (phase == Phase.RESULTS) reset();
+            }, 100);
+        } else {
+            reset();
+        }
+    }
+
+    /** Clears the table for the next round. */
+    private void reset() {
+        clearCards();
+        for (int s = 0; s < 3; s++) {
+            if (chips[s] != null) chips[s].remove();
+            chips[s] = null;
+            players[s] = null;
+            bets[s] = 0;
+            ready[s] = false;
+            seatResult[s] = null;
+        }
+        phase = Phase.IDLE;
+        labels();
+    }
+
+    @Override
+    void finish(LuckyCasinoPlugin plugin) {
+        this.plugin = plugin;
+        cancelTimer();
+        // The round is settled from its own state below, so the cards still to be shown can go.
+        if (seq != null) seq.cancel();
+        switch (phase) {
+            case BETTING -> {
+                for (int s = 0; s < 3; s++) stand(s, true);
+                phase = Phase.IDLE;
+            }
+            case PLAYING -> {
+                if (round != null) {
+                    awaiting = false;
+                    while (!round.playersDone()) round.act(Action.STAND);
+                    round.drain();
+                    round.playDealer();
+                    round.drain();
+                    settle();
+                }
+                reset();
+            }
+            case RESULTS -> reset();
+            case IDLE -> { }
+        }
+    }
+
+    private void cancelTimer() {
+        if (timer != null) timer.cancel();
+        timer = null;
+    }
+
+    // --- Cards on the table ---
+
+    private void clearCards() {
+        for (ItemDisplay d : dealerCards) d.remove();
+        dealerCards.clear();
+        for (List<List<ItemDisplay>> seat : seatCards) {
+            for (List<ItemDisplay> hand : seat) for (ItemDisplay d : hand) d.remove();
+            seat.clear();
+        }
+        parts.removeIf(e -> !e.isValid());
+        dealerShown.clear();
+        holeHidden = false;
+        for (List<List<Card>> s : seatShown) s.clear();
+    }
+
+    private Vector3f dealerSpot(int i) {
+        return new Vector3f(-0.25f + i * 0.2f, TOP + 0.003f + i * 0.002f, -0.45f);
+    }
+
+    private Vector3f seatSpot(int s, int hand, int hands, int i) {
+        float hx = SEAT_X[s] + (hand - (hands - 1) / 2f) * 0.3f;
+        return new Vector3f(hx - 0.04f + i * 0.07f, TOP + 0.003f + i * 0.002f, 0.36f - i * 0.06f);
+    }
+
+    /** A card that slides from the shoe to its spot. */
+    private ItemDisplay deal(ItemStack item, Vector3f to) {
+        World w = dealerLabel.getWorld();
+        ItemDisplay d = itemDisplay(plugin, base(w), item, flat(SHOE, CARD, 0));
+        Transformation end = flat(to, CARD, 0);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!d.isValid()) return;
+            d.setInterpolationDelay(0);
+            d.setInterpolationDuration(5);
+            d.setTransformation(end);
+        }, 2);
+        w.playSound(at(w, SHOE.x, SHOE.y, SHOE.z), Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 1.3f);
+        return d;
+    }
+
+    private void move(ItemDisplay d, Vector3f to) {
+        if (!d.isValid()) return;
+        d.setInterpolationDelay(0);
+        d.setInterpolationDuration(5);
+        d.setTransformation(flat(to, CARD, 0));
+    }
+
+    private void show(List<BlackjackRound.Event> events, int delay) {
+        for (BlackjackRound.Event e : events) seq.then(delay, () -> apply(e));
+    }
+
+    private void apply(BlackjackRound.Event e) {
+        boolean visible = spawned();
+        switch (e) {
+            case BlackjackRound.Dealt d when d.seat() < 0 -> {
+                dealerShown.add(d.card());
+                if (d.faceDown()) holeHidden = true;
+                if (visible) dealerCards.add(deal(d.faceDown() ? bj().back() : bj().card(d.card()), dealerSpot(dealerShown.size() - 1)));
+            }
+            case BlackjackRound.Dealt d -> {
+                int s = roundSeats[d.seat()];
+                List<List<Card>> hands = seatShown.get(s);
+                while (hands.size() <= d.hand()) hands.add(new ArrayList<>());
+                hands.get(d.hand()).add(d.card());
+                if (visible) {
+                    List<List<ItemDisplay>> shown = seatCards.get(s);
+                    while (shown.size() <= d.hand()) shown.add(new ArrayList<>());
+                    shown.get(d.hand()).add(deal(bj().card(d.card()), seatSpot(s, d.hand(), hands.size(), hands.get(d.hand()).size() - 1)));
+                }
+            }
+            case BlackjackRound.Split sp -> {
+                int s = roundSeats[sp.seat()];
+                List<List<Card>> hands = seatShown.get(s);
+                hands.get(sp.from()).removeLast();
+                List<Card> to = new ArrayList<>();
+                to.add(sp.moved());
+                hands.add(sp.to(), to);
+                if (visible) {
+                    List<List<ItemDisplay>> shown = seatCards.get(s);
+                    ItemDisplay moved = shown.get(sp.from()).removeLast();
+                    List<ItemDisplay> list = new ArrayList<>();
+                    list.add(moved);
+                    shown.add(sp.to(), list);
+                    for (int h = 0; h < shown.size(); h++) {
+                        for (int i = 0; i < shown.get(h).size(); i++) move(shown.get(h).get(i), seatSpot(s, h, shown.size(), i));
+                    }
+                }
+            }
+            case BlackjackRound.Revealed r -> {
+                holeHidden = false;
+                if (visible && dealerCards.size() > 1) {
+                    ItemDisplay hole = dealerCards.get(1);
+                    hole.setItemStack(bj().card(r.card()));
+                    World w = hole.getWorld();
+                    w.playSound(hole.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 0.9f);
+                }
+            }
+        }
+        labels();
+    }
+
+    // --- Signs ---
+
+    private void labels() {
+        if (!spawned()) return;
+        StringBuilder d = new StringBuilder("<gold><b>BLACKJACK</b>");
+        switch (phase) {
+            case IDLE -> d.append("\n<gray>Right-click a seat to bet");
+            case BETTING -> d.append("\n<yellow>Bets close in ").append(countdown);
+            case PLAYING, RESULTS -> {
+                if (!dealerShown.isEmpty()) {
+                    String total = holeHidden ? Hand.total(List.of(dealerShown.getFirst())) + " + ?" : Integer.toString(Hand.total(dealerShown));
+                    d.append("\n<white>Dealer: ").append(total);
+                }
+            }
+        }
+        dealerLabel.text(MiniText.of(d.toString()));
+        for (int s = 0; s < 3; s++) {
+            if (seatLabel[s] == null) continue;
+            OfflinePlayer p = players[s];
+            StringBuilder t = new StringBuilder();
+            if (p == null) {
+                t.append(phase == Phase.IDLE || phase == Phase.BETTING ? "<gray>Open seat" : "");
+            } else {
+                t.append("<white>").append(MiniText.escape(String.valueOf(p.getName())))
+                        .append(" <yellow>").append(MiniText.escape(bj().money(bets[s])));
+                if (phase == Phase.BETTING && ready[s]) t.append(" <green>✔");
+                List<List<Card>> hands = seatShown.get(s);
+                if (!hands.isEmpty()) {
+                    t.append("\n");
+                    for (int h = 0; h < hands.size(); h++) {
+                        boolean current = awaiting && round != null && roundSeats[round.seat()] == s && round.hand() == h;
+                        int total = Hand.total(hands.get(h));
+                        t.append(h > 0 ? "  " : "").append(current ? "<aqua><b>" : total > 21 ? "<red>" : "<white>")
+                                .append(total).append(current ? "</b>" : "").append("<reset>");
+                    }
+                    if (awaiting && round != null && roundSeats[round.seat()] == s && countdown <= 5) {
+                        t.append(" <gray>").append(countdown).append("s");
+                    }
+                }
+                if (seatResult[s] != null) t.append("\n").append(seatResult[s]);
+            }
+            seatLabel[s].text(t.isEmpty() ? Component.empty() : MiniText.of(t.toString()));
+        }
+    }
+}

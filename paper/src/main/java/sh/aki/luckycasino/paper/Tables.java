@@ -22,13 +22,13 @@ import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
-/** The machines placed in the world, kept in tables.yml. */
-final class SlotTables implements Listener {
+/** The machines and tables placed in the world, kept in tables.yml. */
+final class Tables implements Listener {
     private final LuckyCasinoPlugin plugin;
     private final File file;
-    private final Map<UUID, SlotTable> tables = new LinkedHashMap<>();
+    private final Map<UUID, Table> tables = new LinkedHashMap<>();
 
-    SlotTables(LuckyCasinoPlugin plugin) {
+    Tables(LuckyCasinoPlugin plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "tables.yml");
     }
@@ -37,9 +37,10 @@ final class SlotTables implements Listener {
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
         for (Map<?, ?> m : yaml.getMapList("tables")) {
             try {
-                SlotTable t = new SlotTable(UUID.fromString(String.valueOf(m.get("id"))), String.valueOf(m.get("world")),
-                        ((Number) m.get("x")).intValue(), ((Number) m.get("y")).intValue(), ((Number) m.get("z")).intValue(),
-                        ((Number) m.get("facing")).intValue());
+                Table t = create(String.valueOf(m.get("game")), UUID.fromString(String.valueOf(m.get("id"))),
+                        String.valueOf(m.get("world")), ((Number) m.get("x")).intValue(), ((Number) m.get("y")).intValue(),
+                        ((Number) m.get("z")).intValue(), ((Number) m.get("facing")).intValue());
+                if (t == null) throw new IllegalArgumentException("unknown game");
                 tables.put(t.id, t);
             } catch (RuntimeException e) {
                 plugin.getLogger().warning("Skipping a bad entry in tables.yml: " + m);
@@ -47,13 +48,23 @@ final class SlotTables implements Listener {
         }
         // Leftovers from a crash: parts are not saved with chunks, but be sure.
         for (World w : Bukkit.getWorlds()) {
-            for (Entity e : w.getEntities()) if (SlotTable.isPart(plugin, e)) e.remove();
+            for (Entity e : w.getEntities()) if (Table.isPart(plugin, e)) e.remove();
         }
         spawnLoaded();
     }
 
+    static final java.util.List<String> GAMES = java.util.List.of("slot", "blackjack");
+
+    private static Table create(String game, UUID id, String world, int x, int y, int z, int facing) {
+        return switch (game) {
+            case "slot" -> new SlotTable(id, world, x, y, z, facing);
+            case "blackjack" -> new BlackjackTable(id, world, x, y, z, facing);
+            default -> null;
+        };
+    }
+
     void spawnLoaded() {
-        for (SlotTable t : tables.values()) {
+        for (Table t : tables.values()) {
             World w = Bukkit.getWorld(t.world);
             if (w != null && w.isChunkLoaded(t.x >> 4, t.z >> 4)) t.spawn(plugin);
         }
@@ -62,10 +73,10 @@ final class SlotTables implements Listener {
     private void save() {
         YamlConfiguration yaml = new YamlConfiguration();
         List<Map<String, Object>> list = new ArrayList<>();
-        for (SlotTable t : tables.values()) {
+        for (Table t : tables.values()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", t.id.toString());
-            m.put("game", "slot");
+            m.put("game", t.game());
             m.put("world", t.world);
             m.put("x", t.x);
             m.put("y", t.y);
@@ -81,15 +92,16 @@ final class SlotTables implements Listener {
         }
     }
 
-    SlotTable place(World w, int x, int y, int z, int facing) {
-        SlotTable t = new SlotTable(UUID.randomUUID(), w.getName(), x, y, z, facing);
+    Table place(String game, World w, int x, int y, int z, int facing) {
+        Table t = create(game, UUID.randomUUID(), w.getName(), x, y, z, facing);
+        if (t == null) throw new IllegalArgumentException("unknown game " + game);
         tables.put(t.id, t);
         save();
         t.spawn(plugin);
         return t;
     }
 
-    boolean remove(SlotTable t) {
+    boolean remove(Table t) {
         if (tables.remove(t.id) == null) return false;
         t.finish(plugin);
         t.despawn();
@@ -97,7 +109,7 @@ final class SlotTables implements Listener {
         return true;
     }
 
-    SlotTable byPart(Entity e) {
+    Table byPart(Entity e) {
         String id = plugin.tableId(e);
         if (id == null) return null;
         try {
@@ -109,7 +121,7 @@ final class SlotTables implements Listener {
 
     /** Rebuilds every machine, for a reload that may have changed the symbols. */
     void respawn() {
-        for (SlotTable t : tables.values()) {
+        for (Table t : tables.values()) {
             t.finish(plugin);
             t.despawn();
         }
@@ -117,7 +129,7 @@ final class SlotTables implements Listener {
     }
 
     void shutdown() {
-        for (SlotTable t : tables.values()) {
+        for (Table t : tables.values()) {
             t.finish(plugin);
             t.despawn();
         }
@@ -125,7 +137,7 @@ final class SlotTables implements Listener {
 
     @EventHandler
     public void onUse(PlayerInteractEntityEvent e) {
-        SlotTable t = byPart(e.getRightClicked());
+        Table t = byPart(e.getRightClicked());
         if (t == null) return;
         e.setCancelled(true);
         if (e.getHand() != EquipmentSlot.HAND) return;
@@ -138,22 +150,22 @@ final class SlotTables implements Listener {
             plugin.lang().send(p, "no-economy");
             return;
         }
-        t.use(plugin, p);
+        t.use(plugin, p, e.getRightClicked());
     }
 
     @EventHandler
     public void onHit(PrePlayerAttackEntityEvent e) {
-        SlotTable t = byPart(e.getAttacked());
+        Table t = byPart(e.getAttacked());
         if (t == null) return;
         e.setCancelled(true);
         Player p = e.getPlayer();
-        if (p.hasPermission("luckycasino.play") && plugin.money() != null) t.changeBet(plugin, p);
+        if (p.hasPermission("luckycasino.play") && plugin.money() != null) t.hit(plugin, p, e.getAttacked());
     }
 
     @EventHandler
     public void onChunkLoad(ChunkLoadEvent e) {
         Chunk c = e.getChunk();
-        for (SlotTable t : tables.values()) {
+        for (Table t : tables.values()) {
             if (t.inChunk(c.getWorld(), c.getX(), c.getZ())) t.spawn(plugin);
         }
     }
@@ -161,7 +173,7 @@ final class SlotTables implements Listener {
     @EventHandler
     public void onChunkUnload(ChunkUnloadEvent e) {
         Chunk c = e.getChunk();
-        for (SlotTable t : tables.values()) {
+        for (Table t : tables.values()) {
             if (t.inChunk(c.getWorld(), c.getX(), c.getZ())) {
                 t.finish(plugin);
                 t.despawn();
