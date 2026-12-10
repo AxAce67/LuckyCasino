@@ -220,8 +220,8 @@ final class SlotTable {
     void changeBet(LuckyCasinoPlugin plugin, Player p) {
         if (play != null && play.player == p) return;
         Slots slots = plugin.slots();
-        long bet = slots.changeBet(p, 1);
-        plugin.lang().send(p, "bet", Lang.tag("bet", slots.money(bet)));
+        slots.changeBet(p, 1);
+        slots.showStatus(p);
         p.playSound(hit.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
     }
 
@@ -237,6 +237,7 @@ final class SlotTable {
         }
         play = slots.start(p);
         if (play == null) return;
+        slots.showStatus(p);
         reels = new Reels(play.rules, play.spin.stops());
         World w = hit.getWorld();
         Location at = base(w).add(0, 0.8, 0);
@@ -293,6 +294,7 @@ final class SlotTable {
         }
         reels = null;
         done.settle();
+        plugin.slots().showStatus(done.player);
         if (!spawned()) return;
         World w = hit.getWorld();
         Location at = base(w).add(0, 1.2, 0.3);

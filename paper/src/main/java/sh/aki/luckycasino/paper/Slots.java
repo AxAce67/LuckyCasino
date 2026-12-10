@@ -135,6 +135,13 @@ final class Slots {
         return new Play(p, bet, rules, rules.spin(random));
     }
 
+    /** Money and bet in the action bar, for players at a machine. */
+    void showStatus(Player p) {
+        if (!p.isOnline()) return;
+        p.sendActionBar(plugin.lang().get(p, "status",
+                Lang.tag("amount", money(plugin.money().balance(p))), Lang.tag("bet", money(bet(p)))));
+    }
+
     void forget(Player p) {
         betIndex.remove(p.getUniqueId());
         lastSpin.remove(p.getUniqueId());

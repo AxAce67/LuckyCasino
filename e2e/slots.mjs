@@ -14,10 +14,20 @@ const say = c => fs.appendFileSync(CMDS, c + '\n');
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++; };
 
+const flatText = n => {
+  if (n == null) return '';
+  if (typeof n !== 'object') return '';
+  if (n.type === 'string') return n.value;
+  if (n.type === 'compound') return flatText(n.value.text) + flatText(n.value.extra);
+  if (n.type === 'list') return n.value.value.map(v => flatText({ type: n.value.type, value: v })).join('');
+  return Object.values(n).map(flatText).join('');
+};
 const join = name => new Promise((ok, fail) => {
   const b = mineflayer.createBot({ host: '127.0.0.1', port: PORT, username: name, version: VERSION, auth: 'offline' });
   b.lines = [];
   b.on('message', m => { const t = m.toString(); if (t.trim()) { b.lines.push(t); console.log(`  [${name}] ${t}`); } });
+  // Action bar text arrives as an NBT text component; mineflayer does not read it on 1.21.8.
+  b._client.on('action_bar', p => { const t = flatText(p.text); b.lines.push(t); console.log(`  [${name} action bar] ${t}`); });
   b._client.on('add_resource_pack', p => { b.pack = p; });
   b.once('spawn', () => ok(b));
   b.once('kicked', r => fail(new Error('kicked ' + JSON.stringify(r))));
@@ -114,7 +124,7 @@ check(!!hit, 'clickable part');
 
 a.lines = [];
 a.attack(hit);
-check(!!await waitLine(a, /Bet: ¥100/), 'left-click changes the bet');
+check(!!await waitLine(a, /Money: ¥[0-9,]+ +Bet: ¥100/), 'left-click changes the bet and shows money and bet');
 await wait(300);
 
 const before = await balance(a);
