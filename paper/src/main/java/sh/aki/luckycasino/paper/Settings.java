@@ -14,7 +14,7 @@ import sh.aki.luckycasino.core.blackjack.Card;
 import sh.aki.luckycasino.core.blackjack.Shoe;
 
 /** config.yml, checked as a whole: a bad edit is refused and the old settings stay. */
-record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjack) {
+record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjack, RouletteSettings roulette) {
 
     record PackSettings(boolean enabled, boolean required, int port, String bind, String url) {}
 
@@ -32,11 +32,24 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
         }
     }
 
+    /** @param maxBet most one player can have on one spin, 0 for no limit */
+    record RouletteSettings(List<Long> chips, int bettingSeconds, long maxBet) {
+        long chip(int index) {
+            return chips.get(Math.floorMod(index, chips.size()));
+        }
+    }
+
     /** How a symbol is drawn: a plain item, and the picture from the pack laid over it. */
     record Look(Material item, String model) {}
 
     static final String CARD_BACK = "luckycasino:card_back";
     static final String CHIP = "luckycasino:chip";
+    static final String SLOT_MACHINE = "luckycasino:slot_machine";
+    static final String BJ_FELT = "luckycasino:bj_felt";
+    static final String DEALER = "luckycasino:dealer";
+    static final String ROULETTE_BOWL = "luckycasino:roulette_bowl";
+    /** 3D models, drawn over the card item. */
+    static final List<String> MODELS = List.of(SLOT_MACHINE, BJ_FELT, DEALER, ROULETTE_BOWL);
 
     static String cardModel(Card c) {
         return "luckycasino:card_" + c.id();
@@ -53,6 +66,7 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
             for (int rank = 1; rank <= 13; rank++) cards.add(cardModel(new Card(rank, suit)));
         }
         cards.add(CARD_BACK);
+        cards.addAll(MODELS);
         out.computeIfAbsent(blackjack.chipItem(), k -> new ArrayList<>()).add(CHIP);
         return out;
     }
@@ -65,7 +79,8 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
                 c.getString("pack.bind", "0.0.0.0"),
                 c.getString("pack.url", "").trim());
         if (pack.port() < 1 || pack.port() > 65535) throw new IllegalArgumentException("pack.port must be 1-65535");
-        return new Settings(pack, slot(c.getConfigurationSection("slot")), blackjack(c.getConfigurationSection("blackjack")));
+        return new Settings(pack, slot(c.getConfigurationSection("slot")), blackjack(c.getConfigurationSection("blackjack")),
+                roulette(c.getConfigurationSection("roulette")));
     }
 
     private static SlotSettings slot(ConfigurationSection s) {
@@ -139,6 +154,17 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
         if (betting < 1 || turn < 5) throw new IllegalArgumentException("blackjack.betting-seconds must be 1 or more and turn-seconds 5 or more");
         return new BlackjackSettings(rules, List.copyOf(bets), betting, turn,
                 item(s, "card-item", "paper"), item(s, "chip-item", "red_dye"));
+    }
+
+    private static RouletteSettings roulette(ConfigurationSection s) {
+        if (s == null) throw new IllegalArgumentException("roulette is missing");
+        List<Long> chips = s.getLongList("chips");
+        if (chips.isEmpty() || chips.stream().anyMatch(b -> b <= 0)) throw new IllegalArgumentException("roulette.chips needs positive amounts");
+        int betting = s.getInt("betting-seconds", 20);
+        if (betting < 5) throw new IllegalArgumentException("roulette.betting-seconds must be 5 or more");
+        long max = s.getLong("max-bet", 0);
+        if (max < 0) throw new IllegalArgumentException("roulette.max-bet cannot be negative");
+        return new RouletteSettings(List.copyOf(chips), betting, max);
     }
 
     private static Material item(ConfigurationSection s, String key, String fallback) {

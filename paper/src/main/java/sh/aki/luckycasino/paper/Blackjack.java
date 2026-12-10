@@ -111,7 +111,7 @@ final class Blackjack {
         return picture(settings().chipItem(), Settings.CHIP, Component.text("chip"));
     }
 
-    private static ItemStack picture(Material m, String model, Component name) {
+    static ItemStack picture(Material m, String model, Component name) {
         ItemStack item = new ItemStack(m);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(name);

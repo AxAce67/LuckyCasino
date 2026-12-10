@@ -58,14 +58,14 @@ final class SlotTable extends Table {
     @Override
     protected void build(LuckyCasinoPlugin plugin, World w, Location at) {
         Material body = Material.RED_CONCRETE, trim = Material.GOLD_BLOCK;
-
-        block(plugin, at, body, new Vector3f(0, 0.6f, 0), new Vector3f(0.9f, 1.2f, 0.7f));
-        block(plugin, at, trim, new Vector3f(0, 1.275f, 0), new Vector3f(0.94f, 0.15f, 0.74f));
-        block(plugin, at, trim, new Vector3f(0, 0.04f, 0), new Vector3f(0.94f, 0.08f, 0.74f));
-        block(plugin, at, Material.BLACK_CONCRETE, new Vector3f(0, 0.82f, 0.354f), new Vector3f(0.78f, 0.66f, 0.008f));
-        block(plugin, at, Material.WHITE_CONCRETE, new Vector3f(0, 0.82f, 0.36f), new Vector3f(0.7f, 0.58f, 0.008f));
+        model(plugin, at, Settings.SLOT_MACHINE, new Vector3f(0, 0, 0), 1f, 0);
+        plainBlock(plugin, at, body, new Vector3f(0, 0.6f, 0), new Vector3f(0.9f, 1.2f, 0.7f));
+        plainBlock(plugin, at, trim, new Vector3f(0, 1.275f, 0), new Vector3f(0.94f, 0.15f, 0.74f));
+        plainBlock(plugin, at, trim, new Vector3f(0, 0.04f, 0), new Vector3f(0.94f, 0.08f, 0.74f));
+        plainBlock(plugin, at, Material.BLACK_CONCRETE, new Vector3f(0, 0.82f, 0.354f), new Vector3f(0.78f, 0.66f, 0.008f));
+        plainBlock(plugin, at, Material.WHITE_CONCRETE, new Vector3f(0, 0.82f, 0.36f), new Vector3f(0.7f, 0.58f, 0.008f));
         for (float side : new float[] {-0.37f, 0.37f}) {
-            block(plugin, at, Material.RED_CONCRETE, new Vector3f(side, ROW_Y[1], 0.366f), new Vector3f(0.04f, 0.04f, 0.01f));
+            plainBlock(plugin, at, Material.RED_CONCRETE, new Vector3f(side, ROW_Y[1], 0.366f), new Vector3f(0.04f, 0.04f, 0.01f));
         }
         lever = new BlockDisplay[] {
                 block(plugin, at, Material.BLACK_CONCRETE, new Vector3f(0.49f, 0.97f, 0), new Vector3f(0.05f, 0.34f, 0.05f)),
@@ -86,7 +86,7 @@ final class SlotTable extends Table {
             }
         }
 
-        label = text(plugin, at.clone().add(0, 1.62, 0), 0.6f);
+        label = text(plugin, at.clone().add(0, 1.85, 0), 0.6f);
         idleLabel(plugin);
         hit = clickable(plugin, at, 1.0f, 1.45f);
     }

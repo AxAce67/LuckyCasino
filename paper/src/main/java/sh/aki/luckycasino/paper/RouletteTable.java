@@ -1,0 +1,504 @@
+package sh.aki.luckycasino.paper;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import sh.aki.luckycasino.core.roulette.Bet;
+import sh.aki.luckycasino.core.roulette.Wheel;
+
+/**
+ * A roulette table: the wheel on the left, the layout on the right. Right-click a place on the layout
+ * to put a chip down, left-click to take yours off; right-click the wheel for the layout as a menu,
+ * left-click it to change the chip. Betting closes a while after the first chip, then the wheel spins.
+ */
+final class RouletteTable extends Table {
+    private static final float TOP = 0.955f;
+    private static final Vector3f WHEEL = new Vector3f(-1.1f, TOP, -0.05f);
+    private static final float POCKET_R = 0.40f, RIM_R = 0.46f;
+    private static final float CELL = 0.16f, X0 = -0.12f;
+    private static final float[] ROW_Z = {-0.08f, -0.24f, -0.40f}; // numbers 1, 2, 3 mod 3, near to far
+    private static final float DOZEN_Z = 0.09f, EVEN_Z = 0.25f;
+    private static final int SPIN_TICKS = 150, DROP_TICK = 110;
+
+    private enum Phase { IDLE, BETTING, SPINNING, RESULT }
+
+    private LuckyCasinoPlugin plugin;
+    private Roulette.Game game;
+    private final Runnable onChange = this::drawChips;
+    private Phase phase = Phase.IDLE;
+    private int countdown;
+    private BukkitTask timer;
+
+    // Entities
+    private final Map<Entity, Bet> cells = new HashMap<>();
+    private Interaction wheelHit;
+    private final TextDisplay[] pockets = new TextDisplay[37];
+    private BlockDisplay ball;
+    private TextDisplay label;
+    private Dealer dealer;
+    private final List<Entity> chips = new ArrayList<>();
+    private BlockDisplay dolly;
+
+    // Wheel
+    private float wheelAngle;
+    private int result = -1;
+
+    RouletteTable(UUID id, String world, int x, int y, int z, int facing) {
+        super(id, world, x, y, z, facing);
+    }
+
+    @Override
+    String game() {
+        return "roulette";
+    }
+
+    @Override
+    boolean spawned() {
+        return label != null && label.isValid();
+    }
+
+    private Roulette.Game theGame(LuckyCasinoPlugin plugin) {
+        this.plugin = plugin;
+        if (game == null) {
+            game = plugin.roulette().game();
+            game.onBets(onChange);
+        }
+        return game;
+    }
+
+    // --- Layout ---
+
+    /** Centre of a straight-up number on the layout. */
+    private static Vector3f numberSpot(int n) {
+        if (n == 0) return new Vector3f(X0 - CELL, TOP, ROW_Z[1]);
+        int col = (n - 1) / 3;
+        return new Vector3f(X0 + col * CELL, TOP, ROW_Z[(n - 1) % 3]);
+    }
+
+    /** Where chips on a bet go. */
+    private static Vector3f betSpot(Bet b) {
+        return switch (b.type()) {
+            case STRAIGHT -> numberSpot(b.number());
+            case DOZEN_1 -> new Vector3f(X0 + 1.5f * CELL, TOP, DOZEN_Z);
+            case DOZEN_2 -> new Vector3f(X0 + 5.5f * CELL, TOP, DOZEN_Z);
+            case DOZEN_3 -> new Vector3f(X0 + 9.5f * CELL, TOP, DOZEN_Z);
+            case COLUMN_1 -> new Vector3f(X0 + 12 * CELL, TOP, ROW_Z[0]);
+            case COLUMN_2 -> new Vector3f(X0 + 12 * CELL, TOP, ROW_Z[1]);
+            case COLUMN_3 -> new Vector3f(X0 + 12 * CELL, TOP, ROW_Z[2]);
+            default -> new Vector3f(X0 + (0.5f + 2 * evenIndex(b.type())) * CELL, TOP, EVEN_Z);
+        };
+    }
+
+    private static int evenIndex(Bet.Type t) {
+        return switch (t) {
+            case LOW -> 0;
+            case EVEN -> 1;
+            case RED -> 2;
+            case BLACK -> 3;
+            case ODD -> 4;
+            default -> 5;
+        };
+    }
+
+    private static List<Bet> allBets() {
+        List<Bet> out = new ArrayList<>();
+        for (int n = 0; n <= 36; n++) out.add(Bet.straight(n));
+        for (Bet.Type t : Bet.Type.values()) if (t != Bet.Type.STRAIGHT) out.add(Bet.of(t));
+        return out;
+    }
+
+    @Override
+    protected void build(LuckyCasinoPlugin plugin, World w, Location at) {
+        theGame(plugin);
+        Material wood = Material.DARK_OAK_PLANKS;
+        block(plugin, at, wood, new Vector3f(0, 0.42f, 0), new Vector3f(3.5f, 0.84f, 1.3f));
+        block(plugin, at, Material.GREEN_WOOL, new Vector3f(0, 0.905f, 0), new Vector3f(3.8f, 0.1f, 1.6f));
+        block(plugin, at, wood, new Vector3f(0, 0.93f, 0.86f), new Vector3f(4.0f, 0.14f, 0.12f));
+        block(plugin, at, wood, new Vector3f(0, 0.93f, -0.86f), new Vector3f(4.0f, 0.14f, 0.12f));
+        block(plugin, at, wood, new Vector3f(-1.96f, 0.93f, 0), new Vector3f(0.12f, 0.14f, 1.84f));
+        block(plugin, at, wood, new Vector3f(1.96f, 0.93f, 0), new Vector3f(0.12f, 0.14f, 1.84f));
+
+        // Layout: white lines under coloured cells, a flat label on each.
+        block(plugin, at, Material.WHITE_CONCRETE, new Vector3f(X0 + 5.5f * CELL - 0.5f * CELL, TOP + 0.001f, -0.075f),
+                new Vector3f(15 * CELL - 0.12f, 0.002f, 0.85f));
+        for (Bet b : allBets()) layoutCell(plugin, at, b);
+
+        // Wheel: an eight-sided bowl, the pockets, a spindle and the ball.
+        Vector3f bowl = new Vector3f(1.05f, 0.03f, 1.05f);
+        plainOctagon(plugin, at, Material.STRIPPED_DARK_OAK_WOOD, new Vector3f(WHEEL.x, TOP + 0.015f, WHEEL.z), bowl);
+        plainOctagon(plugin, at, Material.GREEN_CONCRETE, new Vector3f(WHEEL.x, TOP + 0.032f, WHEEL.z), new Vector3f(0.62f, 0.004f, 0.62f));
+        model(plugin, at, Settings.ROULETTE_BOWL, new Vector3f(WHEEL.x, TOP, WHEEL.z), 1f, 0);
+        block(plugin, at, Material.GOLD_BLOCK, new Vector3f(WHEEL.x, TOP + 0.07f, WHEEL.z), new Vector3f(0.12f, 0.08f, 0.12f));
+        block(plugin, at, Material.GOLD_BLOCK, new Vector3f(WHEEL.x, TOP + 0.13f, WHEEL.z), new Vector3f(0.04f, 0.06f, 0.04f));
+        for (int i = 0; i < 37; i++) {
+            int n = Wheel.ORDER.get(i);
+            TextDisplay t = text(plugin, at, 1f);
+            t.setBillboard(Display.Billboard.FIXED);
+            t.setBackgroundColor(n == 0 ? Color.fromARGB(255, 20, 130, 50) : Wheel.red(n) ? Color.fromARGB(255, 190, 24, 32) : Color.fromARGB(255, 22, 22, 26));
+            t.text(Component.text(Integer.toString(n)));
+            t.setTransformation(pocketTransform(i, wheelAngle));
+            pockets[i] = t;
+        }
+        ball = block(plugin, at, Material.WHITE_CONCRETE, new Vector3f(), new Vector3f(0.045f));
+        ball.setTransformation(ballTransform(wheelAngle, RIM_R, TOP + 0.05f));
+        wheelHit = clickable(plugin, at(w, WHEEL.x, TOP - 0.05f, WHEEL.z), 1.0f, 0.25f);
+
+        dealer = new Dealer(plugin, this, at, new Vector3f(0.3f, 0, -1.3f));
+        label = text(plugin, at(w, WHEEL.x, TOP + 0.95f, WHEEL.z - 0.3f), 0.55f);
+        drawChips();
+        labels();
+    }
+
+    private void plainOctagon(LuckyCasinoPlugin plugin, Location at, Material m, Vector3f c, Vector3f size) {
+        for (float a : new float[] {0, (float) Math.PI / 4}) {
+            Quaternionf turn = turn();
+            Quaternionf rot = new Quaternionf(turn).rotateY(a);
+            Vector3f corner = new Vector3f(-size.x / 2, -size.y / 2, -size.z / 2).rotate(new Quaternionf().rotationY(a)).add(c);
+            Transformation t = new Transformation(corner.rotate(new Quaternionf(turn)), rot, new Vector3f(size), new Quaternionf());
+            org.bukkit.block.data.BlockData data = m.createBlockData();
+            BlockDisplay d = at.getWorld().spawn(at, BlockDisplay.class, b -> {
+                prepare(plugin, b);
+                b.setBlock(data);
+                b.setTransformation(t);
+            });
+            parts.add(d);
+            plugin.looks().plainOnly(d);
+        }
+    }
+
+    private void layoutCell(LuckyCasinoPlugin plugin, Location at, Bet b) {
+        Vector3f c = betSpot(b);
+        float w, d;
+        Material m;
+        String text;
+        switch (b.type()) {
+            case STRAIGHT -> {
+                int n = b.number();
+                w = CELL;
+                d = n == 0 ? 3 * CELL : CELL;
+                m = n == 0 ? Material.LIME_CONCRETE : Wheel.red(n) ? Material.RED_CONCRETE : Material.BLACK_CONCRETE;
+                text = Integer.toString(n);
+            }
+            case DOZEN_1, DOZEN_2, DOZEN_3 -> {
+                w = 4 * CELL;
+                d = CELL;
+                m = Material.GREEN_CONCRETE;
+                text = switch (b.type()) {
+                    case DOZEN_1 -> "1st 12";
+                    case DOZEN_2 -> "2nd 12";
+                    default -> "3rd 12";
+                };
+            }
+            case COLUMN_1, COLUMN_2, COLUMN_3 -> {
+                w = CELL;
+                d = CELL;
+                m = Material.GREEN_CONCRETE;
+                text = "2:1";
+            }
+            default -> {
+                w = 2 * CELL;
+                d = CELL;
+                m = b.type() == Bet.Type.RED ? Material.RED_CONCRETE : b.type() == Bet.Type.BLACK ? Material.BLACK_CONCRETE : Material.GREEN_CONCRETE;
+                text = switch (b.type()) {
+                    case LOW -> "1-18";
+                    case EVEN -> "EVEN";
+                    case ODD -> "ODD";
+                    case HIGH -> "19-36";
+                    default -> "";
+                };
+            }
+        }
+        block(plugin, at, m, new Vector3f(c.x, TOP + 0.003f, c.z), new Vector3f(w - 0.012f, 0.002f, d - 0.012f));
+        if (!text.isEmpty()) {
+            float scale = text.length() <= 2 ? 0.4f : 0.3f;
+            TextDisplay t = text(plugin, at, 1f);
+            t.setBillboard(Display.Billboard.FIXED);
+            t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+            t.text(Component.text(text));
+            // Text grows up from its origin; laid flat that is away from the players, so start half its height nearer.
+            Vector3f pos = new Vector3f(c.x, TOP + 0.006f, c.z + 0.125f * scale).rotate(turn());
+            t.setTransformation(new Transformation(pos, new Quaternionf(turn()).rotateX((float) -Math.PI / 2), new Vector3f(scale), new Quaternionf()));
+        }
+        // Clickable spots: one per cell width, so wide bets can be clicked anywhere along them.
+        int spots = Math.round(w / CELL);
+        int deep = Math.round(d / CELL);
+        for (int i = 0; i < spots; i++) {
+            for (int j = 0; j < deep; j++) {
+                float sx = c.x - w / 2 + CELL * (i + 0.5f), sz = c.z - d / 2 + CELL * (j + 0.5f);
+                cells.put(clickable(plugin, at(at.getWorld(), sx, TOP - 0.02f, sz), CELL - 0.01f, 0.04f), b);
+            }
+        }
+    }
+
+    // --- Wheel geometry ---
+
+    private Transformation pocketTransform(int i, float wheel) {
+        float a = (float) Math.toRadians(wheel + i * 360.0 / 37);
+        Quaternionf spin = new Quaternionf().rotationY(a);
+        float scale = 0.2f;
+        Vector3f pos = new Vector3f(0, 0.036f, POCKET_R).rotate(spin).add(WHEEL.x, WHEEL.y, WHEEL.z).rotate(turn());
+        // Lie flat, the number's top towards the rim.
+        Quaternionf rot = new Quaternionf(turn()).mul(spin).rotateY((float) Math.PI).rotateX((float) -Math.PI / 2);
+        return new Transformation(pos, rot, new Vector3f(scale), new Quaternionf());
+    }
+
+    private Transformation ballTransform(float angle, float r, float y) {
+        float s = 0.045f;
+        Vector3f p = new Vector3f(0, 0, r).rotate(new Quaternionf().rotationY((float) Math.toRadians(angle)))
+                .add(WHEEL.x, y, WHEEL.z).sub(s / 2, 0, s / 2).rotate(turn());
+        return new Transformation(p, turn(), new Vector3f(s), new Quaternionf());
+    }
+
+    private void moveWheel(int ticks) {
+        for (int i = 0; i < 37; i++) {
+            TextDisplay t = pockets[i];
+            if (t == null || !t.isValid()) continue;
+            t.setInterpolationDelay(0);
+            t.setInterpolationDuration(ticks);
+            t.setTransformation(pocketTransform(i, wheelAngle));
+        }
+    }
+
+    private void moveBall(float angle, float r, float y, int ticks) {
+        if (ball == null || !ball.isValid()) return;
+        ball.setInterpolationDelay(0);
+        ball.setInterpolationDuration(ticks);
+        ball.setTransformation(ballTransform(angle, r, y));
+    }
+
+    // --- Clicks ---
+
+    @Override
+    void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
+        theGame(plugin);
+        if (part == wheelHit) {
+            new RouletteBoard(plugin, p, game, () -> status(p)).open();
+            return;
+        }
+        Bet b = cells.get(part);
+        if (b == null) return;
+        if (phase == Phase.RESULT) {
+            plugin.lang().send(p, "roulette.closed");
+            return;
+        }
+        if (game.place(p, b) && phase == Phase.IDLE) startBetting();
+    }
+
+    @Override
+    void hit(LuckyCasinoPlugin plugin, Player p, Entity part) {
+        theGame(plugin);
+        if (part == wheelHit) {
+            Roulette r = plugin.roulette();
+            r.changeChip(p, 1);
+            p.sendActionBar(plugin.lang().get(p, "roulette.chip-status", Lang.tag("bet", r.money(r.chip(p))),
+                    Lang.tag("amount", r.money(plugin.money().balance(p)))));
+            p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
+            return;
+        }
+        Bet b = cells.get(part);
+        if (b != null) game.remove(p, b);
+    }
+
+    /** Called by the board too, so bets from the menu start the countdown. */
+    private void drawChips() {
+        if (game != null && phase == Phase.IDLE && !game.empty() && plugin != null) startBetting();
+        for (Entity e : chips) e.remove();
+        chips.clear();
+        parts.removeIf(e -> !e.isValid());
+        if (!spawned() || game == null) return;
+        Location at = base(label.getWorld());
+        Map<Bet, Integer> stacks = new HashMap<>();
+        for (Map.Entry<UUID, Map<Bet, Long>> e : game.all().entrySet()) {
+            for (Bet b : e.getValue().keySet()) {
+                int k = stacks.merge(b, 1, Integer::sum) - 1;
+                Vector3f c = betSpot(b);
+                Vector3f spot = new Vector3f(c.x + 0.02f * k, TOP + 0.008f + 0.006f * k, c.z - 0.02f * k);
+                chips.add(itemDisplay(plugin, at, plugin.blackjack().chip(), flat(spot, 0.13f, 0)));
+            }
+        }
+    }
+
+    // --- Spin ---
+
+    private void startBetting() {
+        phase = Phase.BETTING;
+        countdown = plugin.roulette().settings().bettingSeconds();
+        cancelTimer();
+        timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (game.empty()) {
+                cancelTimer();
+                phase = Phase.IDLE;
+                labels();
+                return;
+            }
+            if (--countdown <= 0) spin();
+            else {
+                labels();
+                game.touch();
+            }
+        }, 20, 20);
+        labels();
+    }
+
+    private void spin() {
+        cancelTimer();
+        if (dolly != null) dolly.remove();
+        dolly = null;
+        result = plugin.roulette().spin();
+        phase = Phase.SPINNING;
+        game.open(false);
+        labels();
+        World w = label.getWorld();
+        w.playSound(at(w, WHEEL.x, TOP, WHEEL.z), Sound.BLOCK_GRINDSTONE_USE, 0.6f, 1.6f);
+        float target = (float) (Wheel.pocket(result) * 360.0 / 37);
+        int[] t = {0};
+        wheelAngle %= 360;
+        timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (!spawned()) {
+                finishSpin();
+                return;
+            }
+            int now = ++t[0];
+            float speed = 8f - 5f * now / SPIN_TICKS;
+            wheelAngle += speed;
+            if (now % 2 == 0) moveWheel(2);
+            float rel;
+            float r = RIM_R, y = TOP + 0.05f;
+            if (now < DROP_TICK) {
+                float left = 1f - (float) now / DROP_TICK;
+                rel = target + 3 * 360 * left * left;
+                if (now > DROP_TICK - 25) {
+                    float k = (now - (DROP_TICK - 25)) / 25f;
+                    r = RIM_R + (POCKET_R - RIM_R) * k;
+                    y = TOP + 0.04f + 0.03f * (float) Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k);
+                    if (now % 5 == 0) w.playSound(at(w, WHEEL.x, TOP, WHEEL.z), Sound.BLOCK_BAMBOO_HIT, 0.5f, 1.8f);
+                }
+            } else {
+                rel = target;
+                r = POCKET_R;
+                y = TOP + 0.04f;
+            }
+            moveBall(wheelAngle + rel, r, y, 1);
+            if (now % 4 == 0 && now < DROP_TICK) w.playSound(at(w, WHEEL.x, TOP, WHEEL.z), Sound.BLOCK_NOTE_BLOCK_HAT, 0.15f, 1.9f);
+            if (now == DROP_TICK + 15) settle();
+            if (now >= SPIN_TICKS) {
+                cancelTimer();
+                Roulette.later(plugin, () -> {
+                    if (phase == Phase.RESULT) clearResult();
+                }, 80);
+            }
+        }, 1, 1);
+        if (dealer != null) dealer.look(WHEEL.x, WHEEL.z);
+    }
+
+    private void settle() {
+        if (phase != Phase.SPINNING) return;
+        phase = Phase.RESULT;
+        int n = result;
+        game.settle(n);
+        labels();
+        if (dealer != null) dealer.rest();
+        if (!spawned()) return;
+        World w = label.getWorld();
+        Vector3f c = numberSpot(n);
+        dolly = block(plugin, base(w), Material.GOLD_BLOCK, new Vector3f(c.x, TOP + 0.04f, c.z), new Vector3f(0.05f, 0.06f, 0.05f));
+        Location l = at(w, c.x, TOP + 0.1f, c.z);
+        w.spawnParticle(Particle.HAPPY_VILLAGER, l, 8, 0.05, 0.05, 0.05, 0);
+        w.playSound(l, Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.2f);
+    }
+
+    private void clearResult() {
+        if (dolly != null) dolly.remove();
+        dolly = null;
+        phase = Phase.IDLE;
+        if (game != null && !game.empty()) startBetting();
+        labels();
+    }
+
+    /** Spin cut short (chunk unloading, table removed): the number was drawn when betting closed. */
+    private void finishSpin() {
+        cancelTimer();
+        if (phase == Phase.SPINNING) settle();
+        phase = Phase.IDLE;
+    }
+
+    @Override
+    void finish(LuckyCasinoPlugin plugin) {
+        theGame(plugin);
+        cancelTimer();
+        switch (phase) {
+            case BETTING, IDLE -> game.refundAll();
+            case SPINNING -> finishSpin();
+            case RESULT -> { }
+        }
+        if (dolly != null) dolly.remove();
+        dolly = null;
+        phase = Phase.IDLE;
+    }
+
+    private void cancelTimer() {
+        if (timer != null) timer.cancel();
+        timer = null;
+    }
+
+    @Override
+    protected void cleared() {
+        cells.clear();
+        wheelHit = null;
+        java.util.Arrays.fill(pockets, null);
+        ball = null;
+        label = null;
+        dealer = null;
+        chips.clear();
+        dolly = null;
+    }
+
+    // --- Signs ---
+
+    private Component status(Player p) {
+        Lang lang = plugin.lang();
+        return switch (phase) {
+            case IDLE -> lang.get(p, "roulette.status.idle");
+            case BETTING -> lang.get(p, "roulette.status.betting", Lang.tag("seconds", countdown));
+            case SPINNING -> lang.get(p, "roulette.status.spinning");
+            case RESULT -> lang.get(p, "roulette.status.result", Lang.tag("number", MiniText.of(Roulette.mini(result))));
+        };
+    }
+
+    private void labels() {
+        if (!spawned()) return;
+        StringBuilder s = new StringBuilder("<gold><b>ROULETTE</b>\n");
+        switch (phase) {
+            case IDLE -> s.append("<gray>Right-click the layout to bet\nRight-click the wheel for the board");
+            case BETTING -> s.append("<yellow>Bets close in ").append(countdown);
+            case SPINNING -> s.append("<white>No more bets");
+            case RESULT -> s.append(Roulette.mini(result)).append(" <white>").append(Roulette.colour(result).toUpperCase(java.util.Locale.ROOT));
+        }
+        if (game != null && !game.history().isEmpty()) {
+            s.append("\n<gray>");
+            for (int n : game.history()) s.append(Roulette.mini(n)).append(' ');
+        }
+        label.text(MiniText.of(s.toString().trim()));
+    }
+}

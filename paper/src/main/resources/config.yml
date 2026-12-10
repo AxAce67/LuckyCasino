@@ -72,3 +72,11 @@ blackjack:
   # Plain items the card and chip pictures are drawn over.
   card-item: paper
   chip-item: red_dye
+
+roulette:
+  # Chip values players choose from. Players start on the first one.
+  chips: [10, 50, 100, 500, 1000]
+  # At a table: seconds to bet after the first chip goes down.
+  betting-seconds: 20
+  # Most one player can bet on one spin, in total (0: no limit).
+  max-bet: 0

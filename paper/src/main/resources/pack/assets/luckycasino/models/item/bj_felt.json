@@ -1,0 +1,1 @@
+{"textures":{"t":"luckycasino:item/bj_felt","particle":"luckycasino:item/bj_felt"},"display":{"fixed":{"rotation":[0,180,0],"translation":[0,0,0],"scale":[1,1,1]}},"elements":[{"from":[-14.399999999999999,0,-4.800000000000001],"to":[30.4,0,20.8],"faces":{"up":{"uv":[0,0,16,9.125],"texture":"#t"}}}]}

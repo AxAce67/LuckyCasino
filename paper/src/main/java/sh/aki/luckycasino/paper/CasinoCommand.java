@@ -44,6 +44,15 @@ final class CasinoCommand implements TabExecutor {
                     plugin.openBlackjack(p);
                 }
             }
+            case "roulette", "rl" -> {
+                if (!(sender instanceof Player p)) {
+                    lang.send(sender, "players-only");
+                } else if (!p.hasPermission("luckycasino.menu") || !p.hasPermission("luckycasino.play")) {
+                    lang.send(p, "no-permission");
+                } else {
+                    plugin.openRoulette(p);
+                }
+            }
             case "odds" -> odds(sender);
             case "place" -> {
                 if (!admin(sender)) return true;
@@ -53,6 +62,7 @@ final class CasinoCommand implements TabExecutor {
                 }
                 String game = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "slot";
                 if (game.equals("bj")) game = "blackjack";
+                if (game.equals("rl")) game = "roulette";
                 if (!Tables.GAMES.contains(game)) {
                     lang.send(p, "usage");
                     return true;
@@ -133,6 +143,8 @@ final class CasinoCommand implements TabExecutor {
                 Lang.tag("pays", r.blackjackNumerator() + ":" + r.blackjackDenominator()),
                 Lang.tag("edge", Double.isNaN(edge) ? "…" : Settings.percent(edge)));
         stats(sender, "blackjack");
+        lang.send(sender, "odds.roulette", Lang.tag("edge", Settings.percent(1 / 37.0)));
+        stats(sender, "roulette");
     }
 
     private void stats(CommandSender sender, String game) {
@@ -147,7 +159,7 @@ final class CasinoCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> subs = sender.hasPermission("luckycasino.admin")
-                    ? List.of("slot", "blackjack", "odds", "place", "remove", "reload") : List.of("slot", "blackjack", "odds");
+                    ? List.of("slot", "blackjack", "roulette", "odds", "place", "remove", "reload") : List.of("slot", "blackjack", "roulette", "odds");
             return subs.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("place")) return Tables.GAMES;

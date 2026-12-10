@@ -26,7 +26,9 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     private Stats stats;
     private Slots slots;
     private Blackjack blackjack;
+    private Roulette roulette;
     private Tables tables;
+    private Looks looks;
     private Pack pack;
     private NamespacedKey tableKey;
 
@@ -39,6 +41,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         stats = new Stats(new File(getDataFolder(), "stats.yml"), getLogger());
         slots = new Slots(this);
         blackjack = new Blackjack(this);
+        roulette = new Roulette(this);
         findMoney();
 
         pack = new Pack(this, getFile());
@@ -50,12 +53,14 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
             getLogger().log(Level.WARNING, "Could not prepare the resource pack", e);
         }
 
+        looks = new Looks(this);
         tables = new Tables(this);
         tables.load();
         blackjack.edge(); // measured in the background for /casino odds
 
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(tables, this);
+        getServer().getPluginManager().registerEvents(looks, this);
         getServer().getPluginManager().registerEvents(pack, this);
         CasinoCommand command = new CasinoCommand(this);
         var cmd = getCommand("casino");
@@ -126,8 +131,21 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         return slots;
     }
 
+    Roulette roulette() {
+        return roulette;
+    }
+
     Blackjack blackjack() {
         return blackjack;
+    }
+
+    /** An item that shows {@code model} from the pack. */
+    org.bukkit.inventory.ItemStack picture(String model) {
+        return Blackjack.picture(settings.blackjack().cardItem(), model, net.kyori.adventure.text.Component.text(model));
+    }
+
+    Looks looks() {
+        return looks;
     }
 
     Tables tables() {
@@ -162,11 +180,19 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         new BlackjackMenu(this, p).open();
     }
 
+    void openRoulette(Player p) {
+        if (money == null) {
+            lang.send(p, "no-economy");
+            return;
+        }
+        new RouletteBoard(this, p, roulette.game(), null).open();
+    }
+
     @EventHandler
     public void onClick(InventoryClickEvent e) {
         if (!(e.getView().getTopInventory().getHolder(false) instanceof Menu menu)) return;
         e.setCancelled(true);
-        if (e.getClickedInventory() == e.getView().getTopInventory()) menu.click(e.getSlot());
+        if (e.getClickedInventory() == e.getView().getTopInventory()) menu.click(e.getSlot(), e.getClick());
     }
 
     @EventHandler
@@ -185,5 +211,6 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu menu) menu.close();
         slots.forget(e.getPlayer());
         blackjack.forget(e.getPlayer());
+        roulette.forget(e.getPlayer());
     }
 }

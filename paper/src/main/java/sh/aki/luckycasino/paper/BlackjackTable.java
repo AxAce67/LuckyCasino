@@ -44,6 +44,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     private final TextDisplay[] seatLabel = new TextDisplay[3];
     private final ItemDisplay[] chips = new ItemDisplay[3];
     private TextDisplay dealerLabel;
+    private Dealer dealer;
     private final List<ItemDisplay> dealerCards = new ArrayList<>();
     private final List<List<List<ItemDisplay>>> seatCards = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
 
@@ -92,11 +93,13 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         block(plugin, at, wood, new Vector3f(0, 0.93f, -0.86f), new Vector3f(3.0f, 0.14f, 0.12f));
         block(plugin, at, wood, new Vector3f(-1.46f, 0.93f, 0), new Vector3f(0.12f, 0.14f, 1.84f));
         block(plugin, at, wood, new Vector3f(1.46f, 0.93f, 0), new Vector3f(0.12f, 0.14f, 1.84f));
-        block(plugin, at, Material.GOLD_BLOCK, new Vector3f(0, TOP + 0.001f, 0.08f), new Vector3f(2.4f, 0.002f, 0.015f));
+        plainBlock(plugin, at, Material.GOLD_BLOCK, new Vector3f(0, TOP + 0.001f, 0.08f), new Vector3f(2.4f, 0.002f, 0.015f));
+        model(plugin, at, Settings.BJ_FELT, new Vector3f(0, TOP + 0.0008f, 0), 1f, 0);
+        dealer = new Dealer(plugin, this, at, new Vector3f(0, 0, -1.3f));
         block(plugin, at, Material.BLACK_CONCRETE, new Vector3f(SHOE.x, TOP + 0.08f, SHOE.z), new Vector3f(0.3f, 0.16f, 0.36f));
         for (int s = 0; s < 3; s++) {
-            block(plugin, at, Material.WHITE_CONCRETE, new Vector3f(SEAT_X[s], TOP + 0.001f, 0.62f), new Vector3f(0.26f, 0.002f, 0.26f));
-            block(plugin, at, Material.GREEN_WOOL, new Vector3f(SEAT_X[s], TOP + 0.002f, 0.62f), new Vector3f(0.22f, 0.002f, 0.22f));
+            plainBlock(plugin, at, Material.WHITE_CONCRETE, new Vector3f(SEAT_X[s], TOP + 0.001f, 0.62f), new Vector3f(0.26f, 0.002f, 0.26f));
+            plainBlock(plugin, at, Material.GREEN_WOOL, new Vector3f(SEAT_X[s], TOP + 0.002f, 0.62f), new Vector3f(0.22f, 0.002f, 0.22f));
             seatHit[s] = clickable(plugin, at(w, SEAT_X[s], 0, 0.55f), 0.85f, 1.05f);
             seatLabel[s] = text(plugin, at(w, SEAT_X[s], TOP + 0.5f, 0.62f), 0.4f);
         }
@@ -109,6 +112,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     @Override
     protected void cleared() {
         dealerLabel = null;
+        dealer = null;
         dealerCards.clear();
         for (List<List<ItemDisplay>> c : seatCards) c.clear();
         for (int s = 0; s < 3; s++) {
@@ -302,6 +306,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
                 awaiting = false;
                 return;
             }
+            if (dealer != null) dealer.look(SEAT_X[roundSeats[round.seat()]], 0.9f);
             bj().prompt(p, round.current(), round.dealer().cards().getFirst(), round.allowed(), round.cost(Action.DOUBLE));
             countdown = bj().settings().turnSeconds();
             cancelTimer();
@@ -315,6 +320,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
             }, 20, 20);
             return;
         }
+        if (dealer != null) dealer.rest();
         round.playDealer();
         show(round.drain(), 12);
         seq.then(12, this::settle);

@@ -2,7 +2,7 @@
 
 # Lucky Casino
 
-Minecraft サーバー（Paper / Purpur）用のカジノ。スロットとブラックジャックを、ワールドに置いた台と卓、メニュー画面で遊べる
+Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブラックジャック、ルーレットを、ワールドに置いた台と卓、メニュー画面で遊べる
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.8%2B-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
@@ -17,7 +17,8 @@ EssentialsX などと一緒に使えます。次はルーレットを作る予�
 
 - **スロット**: 台を右クリックで回し、左クリックで賭け金を変えます
 - **ブラックジャック**: 1 卓に 3 席。ヒット、スタンド、ダブル、スプリットができます。ディーラーはソフト 17 で止まり、ブラックジャックは 3:2 で払います（どれも設定で変えられます）
-- **メニュー**: `/casino slot` と `/casino blackjack` で、同じゲームをチェストのメニューで開けます
+- **ルーレット**: ヨーロッパ式（0 が 1 つ）。数字 1 つへの賭けと外側の賭けができ、卓の全員が同じ回転に賭けます
+- **メニュー**: `/casino slot`、`/casino blackjack`、`/casino roulette` で、同じゲームをチェストのメニューで開けます
 - **Mod は不要**: 台や卓は表示用エンティティで作っています
 - **絵柄**: プラグインが自分でリソースパックを配ります。パックを断った人も、普通のアイテムの見た目で遊べます
 - **公平で透明**: 結果は回した瞬間に決まります。`/casino odds` で正確な還元率と、配当ごとの確率がわかります
@@ -37,7 +38,7 @@ EssentialsX などと一緒に使えます。次はルーレットを作る予�
 
 1. `LuckyCasino.jar` を `plugins/` に入れて、サーバーを起動します。
 2. プレイヤーが絵柄をダウンロードできるよう、ポート 8174（TCP）を開けます。または `pack.url` を設定します（下を参照）。
-3. 床を見て `/casino place slot` か `/casino place blackjack` を実行します。あなたの方を向いて置かれます。
+3. 床を見て `/casino place slot`、`/casino place blackjack`、`/casino place roulette` のどれか を実行します。あなたの方を向いて置かれます。
 
 ## コマンド
 
@@ -45,8 +46,9 @@ EssentialsX などと一緒に使えます。次はルーレットを作る予�
 |---|---|---|
 | `/casino slot` | スロットをメニューで開く | `luckycasino.menu` |
 | `/casino blackjack` | ブラックジャックをメニューで開く | `luckycasino.menu` |
+| `/casino roulette` | ルーレットをメニューで 1 人で遊ぶ | `luckycasino.menu` |
 | `/casino odds` | 還元率、配当ごとの確率、これまでの合計 | `luckycasino.play` |
-| `/casino place <slot\|blackjack>` | 見ているブロックの上に台か卓を置く | `luckycasino.admin` |
+| `/casino place <slot\|blackjack\|roulette>` | 見ているブロックの上に台か卓を置く | `luckycasino.admin` |
 | `/casino remove` | 見ている台か卓を取り除く | `luckycasino.admin` |
 | `/casino reload` | config.yml を読み込み直す | `luckycasino.admin` |
 
@@ -60,6 +62,8 @@ EssentialsX などと一緒に使えます。次はルーレットを作る予�
 
 ブラックジャックは初期設定のルール（6 デッキ、ディーラーはソフト 17 で止まる、ブラックジャックは 3:2、スプリット後の
 ダブルあり）で、最善の戦略で遊ぶ人に対するハウスエッジが約 0.4% です。`/casino odds` で、設定したルールの値を測って出します。
+
+ルーレットは、どこに賭けても 37 賭けるごとに 36 戻ります。ハウスエッジは 2.7% です。
 
 ## リソースパック
 
@@ -76,6 +80,12 @@ EssentialsX などと一緒に使えます。次はルーレットを作る予�
 2. 賭けの受付時間が終わるか、座った全員が自分の席をもう一度右クリックすると、カードが配られます。
 3. 自分の番では、席を右クリックでヒット、左クリックでスタンドです。チャットのボタン（ヒット、スタンド、ダブル、スプリット）も使えます。
 4. 席を離れたり、時間内に動かなかったりするとスタンドになります。配られる前なら、席を左クリックすると賭け金が戻って席を離れます。
+
+## 卓でのルーレット
+
+1. 盤のマスを右クリックするとチップを置きます。左クリックでそのマスの自分のチップを戻します。
+2. ホイールを左クリックするとチップの額を変えます。右クリックすると盤全体をメニューで開きます（メニューで置いた分も卓の賭けになります）。
+3. 最初のチップが置かれてから 20 秒でホイールが回ります。玉が落ちたら当たった人に払います。
 
 ## ビルド
 

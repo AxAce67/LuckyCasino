@@ -93,7 +93,7 @@ abstract class Table {
         return base(w).add(v.x, v.y, v.z);
     }
 
-    protected Quaternionf turn() {
+    Quaternionf turn() {
         // Facing 0 keeps the front on +z; each 90 degrees turns the front clockwise seen from above (south, west, north, east).
         return new Quaternionf().rotationY((float) Math.toRadians(-facing));
     }
@@ -152,6 +152,21 @@ abstract class Table {
         });
         parts.add(d);
         return d;
+    }
+
+    /**
+     * A model from the pack, seen only by players who loaded it. Its bottom centre sits at {@code bottom}
+     * (item displays centre a model, so it is lifted by half a block), turned by {@code spin} radians.
+     */
+    ItemDisplay model(LuckyCasinoPlugin plugin, Location at, String model, Vector3f bottom, float scale, float spin) {
+        Vector3f c = new Vector3f(bottom).add(0, 0.5f * scale, 0).rotate(turn());
+        Transformation t = new Transformation(c, new Quaternionf(turn()).rotateY(spin), new Vector3f(scale), new Quaternionf());
+        return plugin.looks().packOnly(itemDisplay(plugin, at, plugin.picture(model), t));
+    }
+
+    /** A block part seen only by players without the pack (the pack's model replaces it). */
+    protected BlockDisplay plainBlock(LuckyCasinoPlugin plugin, Location at, Material m, Vector3f c, Vector3f s) {
+        return plugin.looks().plainOnly(block(plugin, at, m, c, s));
     }
 
     protected TextDisplay text(LuckyCasinoPlugin plugin, Location at, float scale) {

@@ -53,12 +53,13 @@ final class Tables implements Listener {
         spawnLoaded();
     }
 
-    static final java.util.List<String> GAMES = java.util.List.of("slot", "blackjack");
+    static final java.util.List<String> GAMES = java.util.List.of("slot", "blackjack", "roulette");
 
     private static Table create(String game, UUID id, String world, int x, int y, int z, int facing) {
         return switch (game) {
             case "slot" -> new SlotTable(id, world, x, y, z, facing);
             case "blackjack" -> new BlackjackTable(id, world, x, y, z, facing);
+            case "roulette" -> new RouletteTable(id, world, x, y, z, facing);
             default -> null;
         };
     }
@@ -126,6 +127,12 @@ final class Tables implements Listener {
             t.despawn();
         }
         spawnLoaded();
+    }
+
+    void forEachPart(java.util.function.Consumer<Entity> action) {
+        for (Table t : tables.values()) {
+            for (Entity e : t.parts) if (e.isValid()) action.accept(e);
+        }
     }
 
     void shutdown() {

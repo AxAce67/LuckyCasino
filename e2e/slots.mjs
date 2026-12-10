@@ -64,10 +64,13 @@ const after = await balance(a);
 check(after === start - bets + won, `money adds up: ${start} - ${bets} + ${won} = ${after}`);
 
 // A machine in the world. First clear any left by an earlier run.
-say('tp SlotTester 0.5 -60 0.5 180 0');
-say('tp Bystander 1.5 -60 0.5 180 0');
+say('tp SlotTester 0.5 -60 -8.5 180 0');
+say('tp Bystander 1.5 -60 -8.5 180 0');
 await wait(1000);
-for (const old of Object.values(a.entities).filter(e => e.name === 'interaction')) {
+// Only this spot: other tables on the server (someone may be using them) are left alone.
+const SPOT = { x: 0.5, z: -6.5 };
+const near = e => Math.hypot(e.position.x - SPOT.x, e.position.z - SPOT.z) < 2.2;
+for (const old of Object.values(a.entities).filter(e => e.name === 'interaction' && near(e))) {
   await a.lookAt(old.position.offset(0, 0.7, 0), true);
   a.chat('/casino remove');
   await wait(500);
@@ -78,7 +81,7 @@ a.lines = [];
 a.chat('/casino place slot');
 check(!!await waitLine(a, /Placed/), 'machine placed');
 await wait(1000);
-const parts = Object.values(a.entities).filter(e => ['item_display', 'block_display', 'text_display', 'interaction'].includes(e.name));
+const parts = Object.values(a.entities).filter(e => ['item_display', 'block_display', 'text_display', 'interaction'].includes(e.name) && near(e));
 check(parts.filter(e => e.name === 'item_display').length === 9, `9 symbol cells (${parts.length} parts in all)`);
 const hit = parts.find(e => e.name === 'interaction');
 check(!!hit, 'clickable part');
@@ -110,7 +113,7 @@ a.lines = [];
 a.chat('/casino remove');
 check(!!await waitLine(a, /Removed/), 'machine removed');
 await wait(800);
-check(!Object.values(a.entities).some(e => ['item_display', 'block_display', 'text_display', 'interaction'].includes(e.name)), 'no parts left');
+check(!Object.values(a.entities).some(e => ['item_display', 'block_display', 'text_display', 'interaction'].includes(e.name) && near(e)), 'no parts left');
 
 console.log(failures() ? `${failures()} FAILED` : 'ALL PASSED');
 a.quit(); c.quit();
