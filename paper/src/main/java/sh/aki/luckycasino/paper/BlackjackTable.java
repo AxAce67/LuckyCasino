@@ -35,6 +35,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     // Dealt from the players' right, as at a real table.
     // The table is round on the players' side: its edges face every 22.5 degrees round (0, CZ), APOTHEM away,
     // and the dealer's edge is straight at z = -DEPTH. Same numbers as tools/draw-blackjack.py.
+    static final double AWAY = 8;
     private static final float CZ = -0.65f, APOTHEM = 1.45f, DEPTH = 0.8f, RAIL = 0.15f;
     /** Seats round the curve, as angles from +z towards +x; dealt from the players' right, as at a real table. */
     private static final float[] SEAT_ANGLE = {(float) Math.toRadians(45), 0f, (float) Math.toRadians(-45)};
@@ -236,6 +237,14 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         labels();
     }
 
+    /** Off line, or more than {@link #AWAY} blocks from the table. */
+    private boolean away(OfflinePlayer o) {
+        Player p = o.getPlayer();
+        if (p == null) return true;
+        Location at = base(seatHit[0] == null ? p.getWorld() : seatHit[0].getWorld());
+        return p.getWorld() != at.getWorld() || p.getLocation().distanceSquared(at) > AWAY * AWAY;
+    }
+
     /** Leaves a seat before the round, with the bet back. */
     private void stand(int s, boolean tell) {
         OfflinePlayer p = players[s];
@@ -271,6 +280,8 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         countdown = bj().settings().bettingSeconds();
         cancelTimer();
         timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            for (int s = 0; s < 3; s++) if (players[s] != null && away(players[s])) stand(s, true);
+            if (phase != Phase.BETTING) return;
             if (--countdown <= 0) startRound();
             else labels();
         }, 20, 20);

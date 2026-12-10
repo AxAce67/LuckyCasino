@@ -40,7 +40,15 @@ final class RouletteBoard implements Menu {
     private int ball = -1;
     private int result = -1;
 
+    /** At a table: spins it now. */
+    private final Runnable spinNow;
+
     RouletteBoard(LuckyCasinoPlugin plugin, Player player, Roulette.Game game, Supplier<Component> status) {
+        this(plugin, player, game, status, null);
+    }
+
+    RouletteBoard(LuckyCasinoPlugin plugin, Player player, Roulette.Game game, Supplier<Component> status, Runnable spinNow) {
+        this.spinNow = spinNow;
         this.plugin = plugin;
         this.roulette = plugin.roulette();
         this.player = player;
@@ -116,7 +124,9 @@ final class RouletteBoard implements Menu {
             history.add(lang.get(player, "roulette.history", Lang.tag("numbers", MiniText.of(h.toString().trim()))));
         }
         if (status != null) {
-            inventory.setItem(SPIN, Slots.named(Material.CLOCK, status.get(), history));
+            List<Component> lore = new ArrayList<>(history);
+            if (spinNow != null && !game.of(player.getUniqueId()).isEmpty()) lore.add(lang.get(player, "roulette.spin-now"));
+            inventory.setItem(SPIN, Slots.named(Material.CLOCK, status.get(), lore));
         } else {
             inventory.setItem(SPIN, Slots.named(seq.busy() ? Material.CLOCK : Material.LIME_CONCRETE,
                     lang.get(player, seq.busy() ? "roulette.spinning" : "roulette.spin"), history));
@@ -175,6 +185,10 @@ final class RouletteBoard implements Menu {
             }
             case SPIN -> {
                 if (status == null) spin();
+                else if (spinNow != null && !game.of(player.getUniqueId()).isEmpty()) {
+                    player.closeInventory();
+                    spinNow.run();
+                }
             }
             default -> { }
         }

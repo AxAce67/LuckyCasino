@@ -360,15 +360,12 @@ final class RouletteTable extends Table {
     @Override
     void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
         theGame(plugin);
-        if (part == wheelHit && p.isSneaking() && phase == Phase.BETTING) {
-            // Sneak + right-click the wheel: no more bets, spin now (for anyone with a bet down).
-            Map<Bet, Long> mine = game.all().get(p.getUniqueId());
-            if (mine != null && !mine.isEmpty()) spin();
-            else plugin.lang().send(p, "roulette.spin-needs-bet");
+        if (part == wheelHit && p.isSneaking()) {
+            spinNow(p);
             return;
         }
         if (part == wheelHit) {
-            new RouletteBoard(plugin, p, game, () -> status(p)).open();
+            new RouletteBoard(plugin, p, game, () -> status(p), () -> spinNow(p)).open();
             return;
         }
         Bet b = cells.get(part);
@@ -426,6 +423,14 @@ final class RouletteTable extends Table {
 
     // --- Spin ---
 
+    /** No more bets, spin now: for anyone with a bet down, while bets are open. */
+    void spinNow(Player p) {
+        if (phase != Phase.BETTING) return;
+        Map<Bet, Long> mine = game.all().get(p.getUniqueId());
+        if (mine != null && !mine.isEmpty()) spin();
+        else plugin.lang().send(p, "roulette.spin-needs-bet");
+    }
+
     private void startBetting() {
         phase = Phase.BETTING;
         countdown = plugin.roulette().settings().bettingSeconds();
@@ -437,6 +442,16 @@ final class RouletteTable extends Table {
                 labels();
                 return;
             }
+            for (UUID id : List.copyOf(game.all().keySet())) {
+                Player p = Bukkit.getPlayer(id);
+                if (p == null) continue;
+                Location at = base(p.getWorld());
+                if (!p.getWorld().getName().equals(world) || p.getLocation().distanceSquared(at) > BlackjackTable.AWAY * BlackjackTable.AWAY) {
+                    game.clear(p);
+                    plugin.lang().send(p, "roulette.left");
+                }
+            }
+            if (game.empty()) return;
             if (--countdown <= 0) spin();
             else {
                 labels();
