@@ -242,7 +242,12 @@ final class SlotTable extends Table {
             return;
         }
         if (play != null) {
+            // Your own spin: a second press stops the reels at once, as on a real machine.
             if (play.player != p) plugin.lang().send(p, "busy");
+            else if (ticks > 5) {
+                hit.getWorld().playSound(base(hit.getWorld()).add(0, 0.8, 0), Sound.BLOCK_NOTE_BLOCK_BASEDRUM, 0.8f, 1.2f);
+                finish(plugin);
+            }
             return;
         }
         play = slots.start(p);

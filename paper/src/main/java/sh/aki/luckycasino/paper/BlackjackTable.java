@@ -198,7 +198,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     private void sit(Player p, int s) {
         Lang lang = plugin.lang();
         if (seatOfPlayer(p) >= 0) {
-            lang.send(p, "bj.taken");
+            lang.send(p, "bj.one-seat");
             return;
         }
         if (!bj().sit(p, this)) return;
