@@ -77,10 +77,12 @@ The plugin builds `plugins/LuckyCasino/luckycasino.zip` from `plugins/LuckyCasin
 
 ## Blackjack at a table
 
-1. Right-click a seat to sit with your bet (left-click a seat first to change it).
-2. The cards are dealt when the betting time ends, or when everyone seated right-clicks their seat again.
-3. On your turn: right-click your seat to hit, left-click to stand, or use the buttons in chat (hit, stand, double, split).
-4. If you leave or wait too long, you stand. Before the deal, left-click your seat to leave with your bet back.
+Each seat has a betting circle on the felt; you click the circle.
+
+1. Right-click a circle to sit with your bet (left-click it first to change the bet).
+2. The cards are dealt when the betting time ends, or when everyone seated right-clicks their circle again.
+3. On your turn: right-click your circle to hit, left-click to stand, or use the buttons in chat (hit, stand, double, split).
+4. If you leave or wait too long, you stand. Before the deal, left-click your circle to leave with your bet back.
 
 ## Roulette at a table
 

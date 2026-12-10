@@ -45,11 +45,22 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
     static final String CARD_BACK = "luckycasino:card_back";
     static final String CHIP = "luckycasino:chip";
     static final String SLOT_MACHINE = "luckycasino:slot_machine";
-    static final String BJ_FELT = "luckycasino:bj_felt";
+    static final String BJ_TABLE = "luckycasino:bj_table";
     static final String DEALER = "luckycasino:dealer";
     static final String ROULETTE_BOWL = "luckycasino:roulette_bowl";
+    static final String ROULETTE_HEAD = "luckycasino:roulette_head";
+    static final String ROULETTE_BALL = "luckycasino:roulette_ball";
+    static final String ROULETTE_DOLLY = "luckycasino:roulette_dolly";
+    static final String ROULETTE_TABLE = "luckycasino:roulette_table";
     /** 3D models, drawn over the card item. */
-    static final List<String> MODELS = List.of(SLOT_MACHINE, BJ_FELT, DEALER, ROULETTE_BOWL);
+    static final List<String> MODELS = List.of(SLOT_MACHINE, BJ_TABLE, DEALER, ROULETTE_BOWL, ROULETTE_HEAD, ROULETTE_BALL,
+            ROULETTE_DOLLY, ROULETTE_TABLE);
+    /** Roulette chips, smallest value first; the chip values in the config take these colours in turn. */
+    static final List<String> CHIP_COLOURS = List.of("white", "red", "green", "black", "purple");
+
+    static String chipModel(int index) {
+        return "luckycasino:chip_" + CHIP_COLOURS.get(Math.floorMod(index, CHIP_COLOURS.size()));
+    }
 
     static String cardModel(Card c) {
         return "luckycasino:card_" + c.id();
@@ -68,6 +79,7 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
         cards.add(CARD_BACK);
         cards.addAll(MODELS);
         out.computeIfAbsent(blackjack.chipItem(), k -> new ArrayList<>()).add(CHIP);
+        for (int i = 0; i < CHIP_COLOURS.size(); i++) out.get(blackjack.chipItem()).add(chipModel(i));
         return out;
     }
 

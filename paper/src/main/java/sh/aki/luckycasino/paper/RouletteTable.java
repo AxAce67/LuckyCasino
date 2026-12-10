@@ -34,11 +34,19 @@ import sh.aki.luckycasino.core.roulette.Wheel;
  */
 final class RouletteTable extends Table {
     private static final float TOP = 0.955f;
-    private static final Vector3f WHEEL = new Vector3f(-1.1f, TOP, -0.05f);
+    private static final Vector3f WHEEL = new Vector3f(-1.3f, TOP, 0f);
+    // The wheel model is 16 pixels across, shown this many blocks across. Radii and heights below are in its pixels
+    // (see tools/draw-roulette.py).
+    private static final float WHEEL_SIZE = 1.25f, PX = WHEEL_SIZE / 16;
+    private static final float TRACK_R = 6.95f * PX, TRACK_Y = 2.02f * PX, CUP_R = 4.35f * PX, CUP_Y = 1.17f * PX;
+    private static final float BALL_SCALE = 0.21f;
+    /** The table: x from TABLE_X0 to TABLE_X1, z from -TABLE_Z to TABLE_Z, a padded rail round it. */
+    private static final float TABLE_X0 = -2.0f, TABLE_X1 = 1.95f, TABLE_Z = 0.72f, RAIL = 0.14f;
+    // Without the pack: a smaller wheel of coloured number tiles.
     private static final float POCKET_R = 0.40f, RIM_R = 0.46f;
-    private static final float CELL = 0.16f, X0 = -0.12f;
+    private static final float CELL = 0.16f, X0 = -0.28f;
     private static final float[] ROW_Z = {-0.08f, -0.24f, -0.40f}; // numbers 1, 2, 3 mod 3, near to far
-    private static final float DOZEN_Z = 0.09f, EVEN_Z = 0.25f;
+    private static final float DOZEN_Z = 0.08f, EVEN_Z = 0.24f;
     private static final int SPIN_TICKS = 150, DROP_TICK = 110;
 
     private enum Phase { IDLE, BETTING, SPINNING, RESULT }
@@ -55,10 +63,11 @@ final class RouletteTable extends Table {
     private Interaction wheelHit;
     private final TextDisplay[] pockets = new TextDisplay[37];
     private BlockDisplay ball;
+    private ItemDisplay head, packBall;
     private TextDisplay label;
     private Dealer dealer;
     private final List<Entity> chips = new ArrayList<>();
-    private BlockDisplay dolly;
+    private final List<Entity> dolly = new ArrayList<>();
 
     // Wheel
     private float wheelAngle;
@@ -131,16 +140,19 @@ final class RouletteTable extends Table {
     @Override
     protected void build(LuckyCasinoPlugin plugin, World w, Location at) {
         theGame(plugin);
-        Material wood = Material.DARK_OAK_PLANKS;
-        block(plugin, at, wood, new Vector3f(0, 0.42f, 0), new Vector3f(3.5f, 0.84f, 1.3f));
-        block(plugin, at, Material.GREEN_WOOL, new Vector3f(0, 0.905f, 0), new Vector3f(3.8f, 0.1f, 1.6f));
-        block(plugin, at, wood, new Vector3f(0, 0.93f, 0.86f), new Vector3f(4.0f, 0.14f, 0.12f));
-        block(plugin, at, wood, new Vector3f(0, 0.93f, -0.86f), new Vector3f(4.0f, 0.14f, 0.12f));
-        block(plugin, at, wood, new Vector3f(-1.96f, 0.93f, 0), new Vector3f(0.12f, 0.14f, 1.84f));
-        block(plugin, at, wood, new Vector3f(1.96f, 0.93f, 0), new Vector3f(0.12f, 0.14f, 1.84f));
+        // The table: a model for players with the pack (built at half size), blocks for the rest.
+        model(plugin, at, Settings.ROULETTE_TABLE, new Vector3f(0, 0, 0), 2f, 0);
+        Material wood = Material.DARK_OAK_PLANKS, rail = Material.BROWN_TERRACOTTA;
+        float cx = (TABLE_X0 + TABLE_X1) / 2, width = TABLE_X1 - TABLE_X0;
+        plainBlock(plugin, at, wood, new Vector3f(cx, 0.45f, 0), new Vector3f(width - 0.24f, 0.9f, 2 * TABLE_Z - 0.24f));
+        plainBlock(plugin, at, Material.GREEN_WOOL, new Vector3f(cx, TOP - 0.05f, 0), new Vector3f(width, 0.1f, 2 * TABLE_Z));
+        plainBlock(plugin, at, rail, new Vector3f(cx, TOP, TABLE_Z - RAIL / 2), new Vector3f(width, 0.11f, RAIL));
+        plainBlock(plugin, at, rail, new Vector3f(cx, TOP, -TABLE_Z + RAIL / 2), new Vector3f(width, 0.11f, RAIL));
+        plainBlock(plugin, at, rail, new Vector3f(TABLE_X0 + RAIL / 2, TOP, 0), new Vector3f(RAIL, 0.11f, 2 * TABLE_Z));
+        plainBlock(plugin, at, rail, new Vector3f(TABLE_X1 - RAIL / 2, TOP, 0), new Vector3f(RAIL, 0.11f, 2 * TABLE_Z));
 
         // Layout: white lines under coloured cells, a flat label on each.
-        block(plugin, at, Material.WHITE_CONCRETE, new Vector3f(X0 + 5.5f * CELL - 0.5f * CELL, TOP + 0.001f, -0.075f),
+        plainBlock(plugin, at, Material.WHITE_CONCRETE, new Vector3f(X0 + 5.5f * CELL - 0.5f * CELL, TOP + 0.001f, -0.08f),
                 new Vector3f(15 * CELL - 0.12f, 0.002f, 0.85f));
         for (Bet b : allBets()) layoutCell(plugin, at, b);
 
@@ -148,9 +160,11 @@ final class RouletteTable extends Table {
         Vector3f bowl = new Vector3f(1.05f, 0.03f, 1.05f);
         plainOctagon(plugin, at, Material.STRIPPED_DARK_OAK_WOOD, new Vector3f(WHEEL.x, TOP + 0.015f, WHEEL.z), bowl);
         plainOctagon(plugin, at, Material.GREEN_CONCRETE, new Vector3f(WHEEL.x, TOP + 0.032f, WHEEL.z), new Vector3f(0.62f, 0.004f, 0.62f));
-        model(plugin, at, Settings.ROULETTE_BOWL, new Vector3f(WHEEL.x, TOP, WHEEL.z), 1f, 0);
-        block(plugin, at, Material.GOLD_BLOCK, new Vector3f(WHEEL.x, TOP + 0.07f, WHEEL.z), new Vector3f(0.12f, 0.08f, 0.12f));
-        block(plugin, at, Material.GOLD_BLOCK, new Vector3f(WHEEL.x, TOP + 0.13f, WHEEL.z), new Vector3f(0.04f, 0.06f, 0.04f));
+        model(plugin, at, Settings.ROULETTE_BOWL, new Vector3f(WHEEL.x, TOP, WHEEL.z), WHEEL_SIZE, 0);
+        head = model(plugin, at, Settings.ROULETTE_HEAD, new Vector3f(WHEEL.x, TOP, WHEEL.z), WHEEL_SIZE, 0);
+        head.setTransformation(headTransform(wheelAngle));
+        plainBlock(plugin, at, Material.GOLD_BLOCK, new Vector3f(WHEEL.x, TOP + 0.07f, WHEEL.z), new Vector3f(0.12f, 0.08f, 0.12f));
+        plainBlock(plugin, at, Material.GOLD_BLOCK, new Vector3f(WHEEL.x, TOP + 0.13f, WHEEL.z), new Vector3f(0.04f, 0.06f, 0.04f));
         for (int i = 0; i < 37; i++) {
             int n = Wheel.ORDER.get(i);
             TextDisplay t = text(plugin, at, 1f);
@@ -158,14 +172,16 @@ final class RouletteTable extends Table {
             t.setBackgroundColor(n == 0 ? Color.fromARGB(255, 20, 130, 50) : Wheel.red(n) ? Color.fromARGB(255, 190, 24, 32) : Color.fromARGB(255, 22, 22, 26));
             t.text(Component.text(Integer.toString(n)));
             t.setTransformation(pocketTransform(i, wheelAngle));
+            plugin.looks().plainOnly(t);
             pockets[i] = t;
         }
-        ball = block(plugin, at, Material.WHITE_CONCRETE, new Vector3f(), new Vector3f(0.045f));
-        ball.setTransformation(ballTransform(wheelAngle, RIM_R, TOP + 0.05f));
-        wheelHit = clickable(plugin, at(w, WHEEL.x, TOP - 0.05f, WHEEL.z), 1.0f, 0.25f);
+        ball = plainBlock(plugin, at, Material.WHITE_CONCRETE, new Vector3f(), new Vector3f(0.045f));
+        packBall = model(plugin, at, Settings.ROULETTE_BALL, new Vector3f(), BALL_SCALE, 0);
+        moveBall(wheelAngle, 0, 0, 0);
+        wheelHit = clickable(plugin, at(w, WHEEL.x, TOP - 0.05f, WHEEL.z), WHEEL_SIZE, 0.3f);
 
-        dealer = new Dealer(plugin, this, at, new Vector3f(0.3f, 0, -1.3f));
-        label = text(plugin, at(w, WHEEL.x, TOP + 0.95f, WHEEL.z - 0.3f), 0.55f);
+        dealer = new Dealer(plugin, this, at, new Vector3f(-0.4f, 0, -1.15f));
+        label = text(plugin, at(w, WHEEL.x, TOP + 1.0f, -TABLE_Z - 0.1f), 0.4f);
         drawChips();
         labels();
     }
@@ -229,7 +245,7 @@ final class RouletteTable extends Table {
                 };
             }
         }
-        block(plugin, at, m, new Vector3f(c.x, TOP + 0.003f, c.z), new Vector3f(w - 0.012f, 0.002f, d - 0.012f));
+        plainBlock(plugin, at, m, new Vector3f(c.x, TOP + 0.003f, c.z), new Vector3f(w - 0.012f, 0.002f, d - 0.012f));
         if (!text.isEmpty()) {
             float scale = text.length() <= 2 ? 0.4f : 0.3f;
             TextDisplay t = text(plugin, at, 1f);
@@ -239,6 +255,7 @@ final class RouletteTable extends Table {
             // Text grows up from its origin; laid flat that is away from the players, so start half its height nearer.
             Vector3f pos = new Vector3f(c.x, TOP + 0.006f, c.z + 0.125f * scale).rotate(turn());
             t.setTransformation(new Transformation(pos, new Quaternionf(turn()).rotateX((float) -Math.PI / 2), new Vector3f(scale), new Quaternionf()));
+            plugin.looks().plainOnly(t);
         }
         // Clickable spots: one per cell width, so wide bets can be clicked anywhere along them.
         int spots = Math.round(w / CELL);
@@ -253,8 +270,19 @@ final class RouletteTable extends Table {
 
     // --- Wheel geometry ---
 
+    /** Where pocket {@code i} (along the wheel from zero) is on the wheel, in degrees; clockwise seen from above. */
+    private static float pocketAngle(int i) {
+        return (float) (-i * 360.0 / 37);
+    }
+
+    private Transformation headTransform(float wheel) {
+        Vector3f c = new Vector3f(WHEEL.x, TOP + 0.5f * WHEEL_SIZE, WHEEL.z).rotate(turn());
+        Quaternionf rot = new Quaternionf(turn()).rotateY((float) Math.toRadians(wheel));
+        return new Transformation(c, rot, new Vector3f(WHEEL_SIZE), new Quaternionf());
+    }
+
     private Transformation pocketTransform(int i, float wheel) {
-        float a = (float) Math.toRadians(wheel + i * 360.0 / 37);
+        float a = (float) Math.toRadians(wheel + pocketAngle(i));
         Quaternionf spin = new Quaternionf().rotationY(a);
         float scale = 0.2f;
         Vector3f pos = new Vector3f(0, 0.036f, POCKET_R).rotate(spin).add(WHEEL.x, WHEEL.y, WHEEL.z).rotate(turn());
@@ -270,7 +298,19 @@ final class RouletteTable extends Table {
         return new Transformation(p, turn(), new Vector3f(s), new Quaternionf());
     }
 
+    /** The ball from the pack: centred on its point (item displays draw round their middle). */
+    private Transformation packBallTransform(float angle, float r, float y) {
+        double a = Math.toRadians(angle);
+        Vector3f p = new Vector3f((float) (r * Math.sin(a)), y, (float) (r * Math.cos(a))).add(WHEEL.x, 0, WHEEL.z).rotate(turn());
+        return new Transformation(p, turn(), new Vector3f(BALL_SCALE), new Quaternionf());
+    }
+
     private void moveWheel(int ticks) {
+        if (head != null && head.isValid()) {
+            head.setInterpolationDelay(0);
+            head.setInterpolationDuration(ticks);
+            head.setTransformation(headTransform(wheelAngle));
+        }
         for (int i = 0; i < 37; i++) {
             TextDisplay t = pockets[i];
             if (t == null || !t.isValid()) continue;
@@ -280,11 +320,22 @@ final class RouletteTable extends Table {
         }
     }
 
-    private void moveBall(float angle, float r, float y, int ticks) {
-        if (ball == null || !ball.isValid()) return;
-        ball.setInterpolationDelay(0);
-        ball.setInterpolationDuration(ticks);
-        ball.setTransformation(ballTransform(angle, r, y));
+    /**
+     * Puts both balls (with and without the pack) at {@code angle} on the wheel; {@code drop} is 0 on the track, 1 in a
+     * pocket, and {@code hop} lifts it a little as it bounces.
+     */
+    private void moveBall(float angle, float drop, float hop, int ticks) {
+        if (ball != null && ball.isValid()) {
+            ball.setInterpolationDelay(0);
+            ball.setInterpolationDuration(ticks);
+            ball.setTransformation(ballTransform(angle, RIM_R + (POCKET_R - RIM_R) * drop, TOP + 0.05f - 0.01f * drop + 0.03f * hop));
+        }
+        if (packBall != null && packBall.isValid()) {
+            packBall.setInterpolationDelay(0);
+            packBall.setInterpolationDuration(ticks);
+            packBall.setTransformation(packBallTransform(angle, TRACK_R + (CUP_R - TRACK_R) * drop,
+                    TOP + TRACK_Y + (CUP_Y - TRACK_Y) * drop + 0.04f * hop));
+        }
     }
 
     // --- Clicks ---
@@ -328,13 +379,23 @@ final class RouletteTable extends Table {
         parts.removeIf(e -> !e.isValid());
         if (!spawned() || game == null) return;
         Location at = base(label.getWorld());
-        Map<Bet, Integer> stacks = new HashMap<>();
+        // Each player's chips on a bet: a short stack in the colour of the biggest chip it can be paid in,
+        // a little apart from the next player's.
+        List<Long> values = plugin.roulette().settings().chips();
+        Map<Bet, Integer> players = new HashMap<>();
         for (Map.Entry<UUID, Map<Bet, Long>> e : game.all().entrySet()) {
-            for (Bet b : e.getValue().keySet()) {
-                int k = stacks.merge(b, 1, Integer::sum) - 1;
-                Vector3f c = betSpot(b);
-                Vector3f spot = new Vector3f(c.x + 0.02f * k, TOP + 0.008f + 0.006f * k, c.z - 0.02f * k);
-                chips.add(itemDisplay(plugin, at, plugin.blackjack().chip(), flat(spot, 0.13f, 0)));
+            for (Map.Entry<Bet, Long> b : e.getValue().entrySet()) {
+                int k = players.merge(b.getKey(), 1, Integer::sum) - 1;
+                long amount = b.getValue();
+                int colour = 0;
+                for (int i = 0; i < values.size(); i++) if (values.get(i) <= amount) colour = i;
+                int height = (int) Math.min(6, Math.max(1, amount / values.get(colour)));
+                Vector3f c = betSpot(b.getKey());
+                for (int h = 0; h < height; h++) {
+                    Vector3f spot = new Vector3f(c.x + 0.035f * k, TOP + 0.006f + 0.008f * h, c.z - 0.03f * k);
+                    chips.add(itemDisplay(plugin, at, Blackjack.picture(plugin.settings().blackjack().chipItem(), Settings.chipModel(colour),
+                            Component.text("chip")), flat(spot, 0.11f, h * 0.7f)));
+                }
             }
         }
     }
@@ -363,15 +424,14 @@ final class RouletteTable extends Table {
 
     private void spin() {
         cancelTimer();
-        if (dolly != null) dolly.remove();
-        dolly = null;
+        clearDolly();
         result = plugin.roulette().spin();
         phase = Phase.SPINNING;
         game.open(false);
         labels();
         World w = label.getWorld();
         w.playSound(at(w, WHEEL.x, TOP, WHEEL.z), Sound.BLOCK_GRINDSTONE_USE, 0.6f, 1.6f);
-        float target = (float) (Wheel.pocket(result) * 360.0 / 37);
+        float target = pocketAngle(Wheel.pocket(result));
         int[] t = {0};
         wheelAngle %= 360;
         timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -383,23 +443,22 @@ final class RouletteTable extends Table {
             float speed = 8f - 5f * now / SPIN_TICKS;
             wheelAngle += speed;
             if (now % 2 == 0) moveWheel(2);
-            float rel;
-            float r = RIM_R, y = TOP + 0.05f;
+            // The ball runs the other way round the track, slows, drops down the slope and bounces into its pocket.
+            float rel, drop = 0, hop = 0;
             if (now < DROP_TICK) {
                 float left = 1f - (float) now / DROP_TICK;
-                rel = target + 3 * 360 * left * left;
+                rel = target + 4 * 360 * left * left;
                 if (now > DROP_TICK - 25) {
                     float k = (now - (DROP_TICK - 25)) / 25f;
-                    r = RIM_R + (POCKET_R - RIM_R) * k;
-                    y = TOP + 0.04f + 0.03f * (float) Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k);
+                    drop = k;
+                    hop = (float) Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k);
                     if (now % 5 == 0) w.playSound(at(w, WHEEL.x, TOP, WHEEL.z), Sound.BLOCK_BAMBOO_HIT, 0.5f, 1.8f);
                 }
             } else {
                 rel = target;
-                r = POCKET_R;
-                y = TOP + 0.04f;
+                drop = 1;
             }
-            moveBall(wheelAngle + rel, r, y, 1);
+            moveBall(wheelAngle + rel, drop, hop, 1);
             if (now % 4 == 0 && now < DROP_TICK) w.playSound(at(w, WHEEL.x, TOP, WHEEL.z), Sound.BLOCK_NOTE_BLOCK_HAT, 0.15f, 1.9f);
             if (now == DROP_TICK + 15) settle();
             if (now >= SPIN_TICKS) {
@@ -422,15 +481,15 @@ final class RouletteTable extends Table {
         if (!spawned()) return;
         World w = label.getWorld();
         Vector3f c = numberSpot(n);
-        dolly = block(plugin, base(w), Material.GOLD_BLOCK, new Vector3f(c.x, TOP + 0.04f, c.z), new Vector3f(0.05f, 0.06f, 0.05f));
+        dolly.add(plainBlock(plugin, base(w), Material.GOLD_BLOCK, new Vector3f(c.x, TOP + 0.04f, c.z), new Vector3f(0.05f, 0.06f, 0.05f)));
+        dolly.add(model(plugin, base(w), Settings.ROULETTE_DOLLY, new Vector3f(c.x, TOP + 0.004f, c.z), 0.12f, 0));
         Location l = at(w, c.x, TOP + 0.1f, c.z);
         w.spawnParticle(Particle.HAPPY_VILLAGER, l, 8, 0.05, 0.05, 0.05, 0);
         w.playSound(l, Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.2f);
     }
 
     private void clearResult() {
-        if (dolly != null) dolly.remove();
-        dolly = null;
+        clearDolly();
         phase = Phase.IDLE;
         if (game != null && !game.empty()) startBetting();
         labels();
@@ -452,9 +511,13 @@ final class RouletteTable extends Table {
             case SPINNING -> finishSpin();
             case RESULT -> { }
         }
-        if (dolly != null) dolly.remove();
-        dolly = null;
+        clearDolly();
         phase = Phase.IDLE;
+    }
+
+    private void clearDolly() {
+        for (Entity e : dolly) e.remove();
+        dolly.clear();
     }
 
     private void cancelTimer() {
@@ -471,7 +534,9 @@ final class RouletteTable extends Table {
         label = null;
         dealer = null;
         chips.clear();
-        dolly = null;
+        dolly.clear();
+        head = null;
+        packBall = null;
     }
 
     // --- Signs ---

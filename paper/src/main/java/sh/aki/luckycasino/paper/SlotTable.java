@@ -28,8 +28,11 @@ import sh.aki.luckycasino.core.SlotRules;
 /** A slot machine in the world: cabinet, 3×3 window, lever and a sign on top. */
 final class SlotTable extends Table {
     private static final float[] REEL_X = {-0.22f, 0f, 0.22f};
-    private static final float[] ROW_Y = {1.01f, 0.82f, 0.63f};
-    private static final float CELL = 0.18f;
+    // The reels are drums: rows sit on a circle round an axis behind the window, tilted to match (top row first).
+    // Same numbers as tools/draw-slot.py.
+    private static final float REEL_Y = 0.96f, REEL_R = 0.34f, AXIS_Z = -0.01f;
+    private static final float[] ROW_ANGLE = {(float) Math.toRadians(30), 0f, (float) Math.toRadians(-30)};
+    private static final float CELL = 0.17f;
 
     private ItemDisplay[][] cells;
     private BlockDisplay[] lever;
@@ -57,21 +60,37 @@ final class SlotTable extends Table {
 
     @Override
     protected void build(LuckyCasinoPlugin plugin, World w, Location at) {
-        Material body = Material.RED_CONCRETE, trim = Material.GOLD_BLOCK;
         model(plugin, at, Settings.SLOT_MACHINE, new Vector3f(0, 0, 0), 1f, 0);
-        plainBlock(plugin, at, body, new Vector3f(0, 0.6f, 0), new Vector3f(0.9f, 1.2f, 0.7f));
-        plainBlock(plugin, at, trim, new Vector3f(0, 1.275f, 0), new Vector3f(0.94f, 0.15f, 0.74f));
-        plainBlock(plugin, at, trim, new Vector3f(0, 0.04f, 0), new Vector3f(0.94f, 0.08f, 0.74f));
-        plainBlock(plugin, at, Material.BLACK_CONCRETE, new Vector3f(0, 0.82f, 0.354f), new Vector3f(0.78f, 0.66f, 0.008f));
-        plainBlock(plugin, at, Material.WHITE_CONCRETE, new Vector3f(0, 0.82f, 0.36f), new Vector3f(0.7f, 0.58f, 0.008f));
-        for (float side : new float[] {-0.37f, 0.37f}) {
-            plainBlock(plugin, at, Material.RED_CONCRETE, new Vector3f(side, ROW_Y[1], 0.366f), new Vector3f(0.04f, 0.04f, 0.01f));
+        // Without the pack: the same shape in blocks, open in front of the drums.
+        Material body = Material.GRAY_CONCRETE, trim = Material.GOLD_BLOCK;
+        plainBlock(plugin, at, Material.IRON_BLOCK, new Vector3f(0, 0.05f, 0), new Vector3f(0.94f, 0.1f, 0.7f));
+        plainBlock(plugin, at, body, new Vector3f(0, 0.36f, 0), new Vector3f(0.9f, 0.52f, 0.66f));
+        plainBlock(plugin, at, Material.BLACK_CONCRETE, new Vector3f(0, 0.65f, 0.07f), new Vector3f(0.92f, 0.06f, 0.82f));
+        plainBlock(plugin, at, body, new Vector3f(0, 1.02f, -0.28f), new Vector3f(0.9f, 0.68f, 0.12f));
+        plainBlock(plugin, at, Material.BLACK_CONCRETE, new Vector3f(0, 0.96f, -0.21f), new Vector3f(0.67f, 0.54f, 0.02f));
+        for (float side : new float[] {-1, 1}) {
+            plainBlock(plugin, at, body, new Vector3f(side * 0.3875f, 1.02f, 0.07f), new Vector3f(0.125f, 0.68f, 0.58f));
+        }
+        plainBlock(plugin, at, trim, new Vector3f(0, 1.295f, 0.07f), new Vector3f(0.65f, 0.13f, 0.58f));
+        plainBlock(plugin, at, Material.BLACK_CONCRETE, new Vector3f(0, 1.44f, 0.01f), new Vector3f(0.9f, 0.16f, 0.68f));
+        plainBlock(plugin, at, body, new Vector3f(0, 1.65f, 0f), new Vector3f(0.92f, 0.26f, 0.66f));
+        plainBlock(plugin, at, Material.IRON_BLOCK, new Vector3f(0, 1.79f, 0f), new Vector3f(0.94f, 0.02f, 0.68f));
+        for (float side : new float[] {-1, 1}) {
+            plainBlock(plugin, at, Material.RED_CONCRETE, new Vector3f(side * 0.31f, REEL_Y, 0.345f), new Vector3f(0.03f, 0.03f, 0.01f));
+        }
+        // Drum faces behind the symbols, for everyone.
+        for (float x : REEL_X) {
+            for (float a : ROW_ANGLE) {
+                Vector3f c = rowPoint(x, a, -0.008f);
+                block(plugin, at, Material.WHITE_CONCRETE, c, new Vector3f(0.205f, 0.19f, 0.004f)).setTransformation(
+                        box(c, new Vector3f(0.205f, 0.19f, 0.004f), c, -a));
+            }
         }
         lever = new BlockDisplay[] {
-                block(plugin, at, Material.BLACK_CONCRETE, new Vector3f(0.49f, 0.97f, 0), new Vector3f(0.05f, 0.34f, 0.05f)),
+                block(plugin, at, Material.IRON_BLOCK, new Vector3f(0.49f, 0.97f, 0), new Vector3f(0.04f, 0.34f, 0.04f)),
                 block(plugin, at, Material.RED_CONCRETE, new Vector3f(0.49f, 1.17f, 0), new Vector3f(0.12f, 0.12f, 0.12f)),
         };
-        block(plugin, at, Material.GOLD_BLOCK, new Vector3f(0.47f, 0.8f, 0), new Vector3f(0.06f, 0.1f, 0.1f));
+        block(plugin, at, Material.IRON_BLOCK, new Vector3f(0.475f, 0.8f, 0), new Vector3f(0.05f, 0.12f, 0.12f));
 
         SlotRules rules = plugin.slots().settings().rules();
         int reelsShown = Math.min(REEL_X.length, rules.reels().size());
@@ -82,13 +101,27 @@ final class SlotTable extends Table {
             for (int row = 0; row < 3; row++) {
                 String symbol = rules.symbolAt(reel, stop, row - 1);
                 cells[reel][row] = itemDisplay(plugin, at, plugin.slots().symbol(symbol),
-                        item(new Vector3f(REEL_X[reel], ROW_Y[row], 0.37f), CELL));
+                        cellTransform(reel, row));
             }
         }
 
-        label = text(plugin, at.clone().add(0, 1.85, 0), 0.6f);
+        label = text(plugin, at.clone().add(0, 2.0, 0), 0.45f);
         idleLabel(plugin);
-        hit = clickable(plugin, at, 1.0f, 1.45f);
+        hit = clickable(plugin, at, 1.0f, 2.0f);
+    }
+
+    /** A point on a drum: {@code a} radians up from the front, {@code out} further out from the axis. */
+    private static Vector3f rowPoint(float x, float a, float out) {
+        float r = REEL_R + out;
+        return new Vector3f(x, REEL_Y + (float) Math.sin(a) * r, AXIS_Z + (float) Math.cos(a) * r);
+    }
+
+    /** A symbol on its drum, tilted back above the middle row and forward below it. */
+    private Transformation cellTransform(int reel, int row) {
+        float a = ROW_ANGLE[row];
+        Vector3f c = rowPoint(REEL_X[reel], a, 0).rotate(turn());
+        Quaternionf rot = new Quaternionf(turn()).rotateX(-a);
+        return new Transformation(c, rot, new Vector3f(CELL), new Quaternionf());
     }
 
     private void pullLever(boolean down) {

@@ -131,8 +131,9 @@ check(!!await waitLine(a, /You left the table\. ¥10 was returned/), 'leaving re
 await wait(300);
 check(await balance(a) === before, 'money back after leaving');
 
-await a.lookAt(seats[1].position.offset(0, 0.5, 0), true);
+await a.lookAt(seats[1].position.offset(0, 0.06, 0), true); // the betting circle
 a.lines = [];
+await wait(300); // let the look reach the server first
 a.chat('/casino remove');
 check(!!await waitLine(a, /Removed/), 'table removed');
 await wait(800);

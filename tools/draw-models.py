@@ -1,4 +1,5 @@
-"""Builds the 3D models in the bundled resource pack: the slot cabinet, the printed blackjack felt and the dealer.
+"""Builds the 3D models in the bundled resource pack: the dealer.
+The slot machine is in draw-slot.py, the blackjack table in draw-blackjack.py, the roulette models in draw-roulette.py.
 
 Run from the repository root: python3 tools/draw-models.py
 Needs Pillow (10.1 or newer, for its built-in font). Writes model JSON and textures.
@@ -43,127 +44,6 @@ def box(frm, to, uv, faces=None, south=None):
         r = south if (n == "south" and south) else uv
         out[n] = {"uv": u(r), "texture": "#t"}
     return {"from": frm, "to": to, "faces": out}
-
-
-# --- Slot cabinet --------------------------------------------------------------------------------
-
-RED, DARK, GOLD, BLACK = (0, 0, 16, 16), (16, 0, 32, 16), (32, 0, 48, 16), (48, 0, 64, 16)
-WHITE, B_RED, B_YELLOW, B_GREEN = (0, 16, 16, 32), (16, 16, 32, 32), (32, 16, 48, 32), (48, 16, 64, 32)
-MARQUEE, CHROME, PANEL = (0, 32, 64, 48), (0, 48, 16, 64), (16, 48, 48, 64)
-
-
-def slot_texture():
-    img = Image.new("RGBA", (64, 64))
-    d = ImageDraw.Draw(img)
-    rnd = random.Random(3)
-
-    def fill(r, c, noise=10):
-        for y in range(r[1], r[3]):
-            for x in range(r[0], r[2]):
-                n = rnd.randint(-noise, noise)
-                img.putpixel((x, y), (max(0, min(255, c[0] + n)), max(0, min(255, c[1] + n)), max(0, min(255, c[2] + n)), 255))
-
-    fill(RED, (200, 30, 42))
-    fill(DARK, (130, 16, 26))
-    fill(GOLD, (232, 184, 60), 14)
-    for x in range(32, 48):  # a shine line on the gold
-        img.putpixel((x, 3), (255, 236, 150, 255))
-    fill(BLACK, (24, 22, 28), 4)
-    fill(WHITE, (246, 244, 236), 3)
-    fill(B_RED, (230, 40, 40), 6)
-    fill(B_YELLOW, (250, 210, 40), 6)
-    fill(B_GREEN, (60, 200, 70), 6)
-    fill(CHROME, (190, 195, 205), 12)
-    # Panel on the lower cabinet: red with a gold inset line.
-    fill(PANEL, (190, 26, 38))
-    d.rectangle([18, 50, 45, 61], outline=(232, 184, 60, 255))
-    # Marquee: dark sign with lit letters.
-    fill(MARQUEE, (40, 10, 50), 6)
-    d.rectangle([0, 32, 63, 47], outline=(232, 184, 60, 255))
-    for i, x in enumerate(range(3, 62, 4)):  # bulbs along the top and bottom
-        c = (255, 240, 160, 255) if i % 2 == 0 else (255, 120, 60, 255)
-        img.putpixel((x, 33), c)
-        img.putpixel((x, 46), c)
-    f = font(10)
-    text = "LUCKY 7"
-    w = d.textlength(text, font=f)
-    d.text(((64 - w) / 2, 34), text, font=f, fill=(255, 220, 80, 255))
-    return img
-
-
-def slot_model():
-    e = [
-        box([0.5, 0, 1.5], [15.5, 1.5, 14.5], GOLD),                     # plinth
-        box([1, 1.5, 2], [15, 7, 13.5], RED, south=PANEL),               # lower cabinet
-        box([3.5, 2.5, 13.5], [12.5, 4, 15], CHROME),                    # coin tray
-        box([0.5, 7, 2], [15.5, 8.5, 15.5], GOLD),                       # shelf
-        box([3, 8.5, 14.5], [5, 9.2, 15.5], B_RED),                      # buttons
-        box([7, 8.5, 14.5], [9, 9.2, 15.5], B_YELLOW),
-        box([11, 8.5, 14.5], [13, 9.2, 15.5], B_GREEN),
-        box([1, 8.5, 2], [15, 19.5, 12], RED),                           # upper cabinet
-        box([3, 8.5, 12], [13, 18, 12.5], WHITE),                        # behind the reels
-        box([1, 8.5, 12], [3, 19.5, 14], DARK),                          # window frame
-        box([13, 8.5, 12], [15, 19.5, 14], DARK),
-        box([3, 18, 12], [13, 19.5, 14], DARK),
-        box([0.5, 19.5, 1.5], [15.5, 24, 14.5], GOLD, south=MARQUEE),    # sign
-        box([5, 24, 6], [11, 25.5, 10], GOLD),                           # light on top
-    ]
-    save_model("slot_machine", "slot_machine", e)
-    slot_texture().save(os.path.join(TEXTURES, "slot_machine.png"))
-
-
-# --- Blackjack felt --------------------------------------------------------------------------------
-
-# The felt is 2.8 x 1.6 blocks: x -1.4..1.4, z -0.8..0.8 in the table's frame (z towards the players).
-FELT_W, FELT_D = 2.8, 1.6
-FELT_PX = 512
-
-
-def felt_texture():
-    h = int(FELT_PX * FELT_D / FELT_W)
-    img = Image.new("RGBA", (FELT_PX, FELT_PX), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    rnd = random.Random(5)
-    for y in range(h):
-        for x in range(FELT_PX):
-            n = rnd.randint(-6, 6)
-            img.putpixel((x, y), (26 + n, 104 + n, 58 + n, 255))
-    gold = (226, 190, 92, 255)
-    cream = (236, 228, 200, 255)
-
-    def px(lx, lz):
-        return ((lx + FELT_W / 2) / FELT_W * FELT_PX, (lz + FELT_D / 2) / FELT_D * h)
-
-    # The arc the players sit around, and the insurance arc inside it.
-    cx, cy = px(0, -1.3)
-    for r, width in ((px(0, 0.5)[1] - cy, 3), (px(0, 0.17)[1] - cy, 2)):
-        d.arc([cx - r * 1.6, cy - r, cx + r * 1.6, cy + r], 18, 162, fill=gold, width=width)
-    for text, z, fnt, color in (("BLACKJACK PAYS 3 TO 2", -0.22, font(22), cream),
-                                ("Dealer must draw to 16 and stand on all 17s", -0.09, font(15), cream),
-                                ("LUCKY CASINO", -0.7, font(14), gold)):
-        w = d.textlength(text, font=fnt)
-        x, y = px(0, z)
-        d.text((x - w / 2, y - fnt.size / 2), text, font=fnt, fill=color)
-    # Betting circles at the three seats (the chip spots).
-    for sx in (0.9, 0.0, -0.9):
-        x, y = px(sx, 0.62)
-        r = 0.13 / FELT_W * FELT_PX
-        d.ellipse([x - r, y - r, x + r, y + r], outline=cream, width=3)
-    return img, h
-
-
-def felt_model():
-    img, h = felt_texture()
-    img.save(os.path.join(TEXTURES, "bj_felt.png"))
-    half_w, half_d = FELT_W / 2 * 16, FELT_D / 2 * 16
-    up = {"uv": [0, 0, 16, 16 * h / FELT_PX], "texture": "#t"}
-    model = {
-        "textures": {"t": "luckycasino:item/bj_felt", "particle": "luckycasino:item/bj_felt"},
-        "display": DISPLAY,
-        "elements": [{"from": [8 - half_w, 0, 8 - half_d], "to": [8 + half_w, 0, 8 + half_d], "faces": {"up": up}}],
-    }
-    with open(os.path.join(MODELS, "bj_felt.json"), "w") as f:
-        json.dump(model, f, separators=(",", ":"))
 
 
 # --- Dealer ---------------------------------------------------------------------------------------
@@ -227,55 +107,11 @@ def dealer_model():
     dealer_texture().save(os.path.join(TEXTURES, "dealer.png"))
 
 
-# --- Roulette bowl ---------------------------------------------------------------------------------
-
-WOOD, WOOD_DARK, FELT, BRASS = (0, 0, 16, 16), (16, 0, 32, 16), (32, 0, 48, 16), (48, 0, 64, 16)
-
-
-def bowl_texture():
-    img = Image.new("RGBA", (64, 64))
-    rnd = random.Random(7)
-    for r, c, noise in ((WOOD, (120, 70, 36), 10), (WOOD_DARK, (70, 38, 20), 8), (FELT, (24, 110, 56), 6), (BRASS, (214, 172, 70), 14)):
-        for y in range(r[1], r[3]):
-            for x in range(r[0], r[2]):
-                n = rnd.randint(-noise, noise) + (6 if (y - r[1]) % 4 == 0 and r[0] < 32 else 0)  # wood grain
-                img.putpixel((x, y), (max(0, min(255, c[0] + n)), max(0, min(255, c[1] + n)), max(0, min(255, c[2] + n)), 255))
-    return img
-
-
-def bowl_model():
-    """An eight-sided bowl about a block across, flat enough for the number tiles to lie on its rim."""
-    def octagon(size, y0, y1, uv):
-        lo, hi = 8 - size / 2, 8 + size / 2
-        out = []
-        for angle in (0, 45):
-            e = box([lo, y0, lo], [hi, y1, hi], uv)
-            if angle:
-                e["rotation"] = {"angle": 45, "axis": "y", "origin": [8, 0, 8]}
-            out.append(e)
-        return out
-    e = octagon(17, 0, 0.5, WOOD) + octagon(9.6, 0.5, 0.6, FELT)
-    # A raised rim of dark wood around the edge: four bars on each of the two squares.
-    for angle in (0, 45):
-        for frm, to in (([-0.5, 0, -0.5], [16.5, 1.4, 0.4]), ([-0.5, 0, 15.6], [16.5, 1.4, 16.5]),
-                        ([-0.5, 0, 0.4], [0.4, 1.4, 15.6]), ([15.6, 0, 0.4], [16.5, 1.4, 15.6])):
-            b = box(frm, to, WOOD_DARK)
-            if angle:
-                b["rotation"] = {"angle": 45, "axis": "y", "origin": [8, 0, 8]}
-            e.append(b)
-    e.append(box([7, 0.6, 7], [9, 1.6, 9], BRASS))  # the turret in the middle
-    save_model("roulette_bowl", "roulette_bowl", e)
-    bowl_texture().save(os.path.join(TEXTURES, "roulette_bowl.png"))
-
-
 def main():
     os.makedirs(MODELS, exist_ok=True)
     os.makedirs(TEXTURES, exist_ok=True)
-    slot_model()
-    felt_model()
     dealer_model()
-    bowl_model()
-    print("wrote slot_machine, bj_felt, dealer, roulette_bowl")
+    print("wrote dealer")
 
 
 if __name__ == "__main__":

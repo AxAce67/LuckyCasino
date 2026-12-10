@@ -83,8 +83,10 @@ final class CasinoCommand implements TabExecutor {
                     lang.send(sender, "players-only");
                     return true;
                 }
-                Entity e = p.getTargetEntity(5);
-                Table t = e == null ? null : plugin.tables().byPart(e);
+                // A little slack round the ray: some click boxes are thin (the betting circles).
+                var hit = p.getWorld().rayTraceEntities(p.getEyeLocation(), p.getEyeLocation().getDirection(), 6, 0.25,
+                        e -> plugin.tables().byPart(e) != null);
+                Table t = hit == null || hit.getHitEntity() == null ? null : plugin.tables().byPart(hit.getHitEntity());
                 if (t == null || !plugin.tables().remove(t)) lang.send(p, "no-table");
                 else lang.send(p, "removed");
             }

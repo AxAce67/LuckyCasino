@@ -33,9 +33,14 @@ import sh.aki.luckycasino.core.blackjack.Shoe;
 final class BlackjackTable extends Table implements Blackjack.Game {
     private static final float TOP = 0.955f;
     // Dealt from the players' right, as at a real table.
-    private static final float[] SEAT_X = {0.9f, 0f, -0.9f};
-    private static final float CARD = 0.32f;
-    private static final Vector3f SHOE = new Vector3f(1.1f, TOP + 0.1f, -0.5f);
+    // The table is round on the players' side: its edges face every 22.5 degrees round (0, CZ), APOTHEM away,
+    // and the dealer's edge is straight at z = -DEPTH. Same numbers as tools/draw-blackjack.py.
+    private static final float CZ = -0.65f, APOTHEM = 1.45f, DEPTH = 0.8f, RAIL = 0.15f;
+    /** Seats round the curve, as angles from +z towards +x; dealt from the players' right, as at a real table. */
+    private static final float[] SEAT_ANGLE = {(float) Math.toRadians(45), 0f, (float) Math.toRadians(-45)};
+    private static final float SPOT_R = 1.05f, CARD_R = 0.78f;
+    private static final float CARD = 0.3f;
+    private static final Vector3f SHOE = new Vector3f(1.08f, TOP + 0.1f, -0.5f);
 
     private enum Phase { IDLE, BETTING, PLAYING, RESULTS }
 
@@ -86,24 +91,21 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     protected void build(LuckyCasinoPlugin plugin, World w, Location at) {
         this.plugin = plugin;
         if (seq == null) seq = new Sequence(plugin);
-        Material wood = Material.DARK_OAK_PLANKS;
-        block(plugin, at, wood, new Vector3f(0, 0.42f, 0), new Vector3f(2.5f, 0.84f, 1.3f));
-        block(plugin, at, Material.GREEN_WOOL, new Vector3f(0, 0.905f, 0), new Vector3f(2.8f, 0.1f, 1.6f));
-        block(plugin, at, wood, new Vector3f(0, 0.93f, 0.86f), new Vector3f(3.0f, 0.14f, 0.12f));
-        block(plugin, at, wood, new Vector3f(0, 0.93f, -0.86f), new Vector3f(3.0f, 0.14f, 0.12f));
-        block(plugin, at, wood, new Vector3f(-1.46f, 0.93f, 0), new Vector3f(0.12f, 0.14f, 1.84f));
-        block(plugin, at, wood, new Vector3f(1.46f, 0.93f, 0), new Vector3f(0.12f, 0.14f, 1.84f));
-        plainBlock(plugin, at, Material.GOLD_BLOCK, new Vector3f(0, TOP + 0.001f, 0.08f), new Vector3f(2.4f, 0.002f, 0.015f));
-        model(plugin, at, Settings.BJ_FELT, new Vector3f(0, TOP + 0.0008f, 0), 1f, 0);
+        model(plugin, at, Settings.BJ_TABLE, new Vector3f(0, 0, 0), 1f, 0);
+        plainTable(plugin, at);
         dealer = new Dealer(plugin, this, at, new Vector3f(0, 0, -1.3f));
-        block(plugin, at, Material.BLACK_CONCRETE, new Vector3f(SHOE.x, TOP + 0.08f, SHOE.z), new Vector3f(0.3f, 0.16f, 0.36f));
+        plainBlock(plugin, at, Material.BLACK_CONCRETE, new Vector3f(SHOE.x, TOP + 0.065f, SHOE.z), new Vector3f(0.22f, 0.13f, 0.32f));
         for (int s = 0; s < 3; s++) {
-            plainBlock(plugin, at, Material.WHITE_CONCRETE, new Vector3f(SEAT_X[s], TOP + 0.001f, 0.62f), new Vector3f(0.26f, 0.002f, 0.26f));
-            plainBlock(plugin, at, Material.GREEN_WOOL, new Vector3f(SEAT_X[s], TOP + 0.002f, 0.62f), new Vector3f(0.22f, 0.002f, 0.22f));
-            seatHit[s] = clickable(plugin, at(w, SEAT_X[s], 0, 0.55f), 0.85f, 1.05f);
-            seatLabel[s] = text(plugin, at(w, SEAT_X[s], TOP + 0.5f, 0.62f), 0.4f);
+            Vector3f spot = spot(s, SPOT_R);
+            float a = SEAT_ANGLE[s];
+            plainTurned(plugin, at, Material.WHITE_CONCRETE, new Vector3f(spot.x, TOP + 0.001f, spot.z), new Vector3f(0.26f, 0.002f, 0.26f), a);
+            plainTurned(plugin, at, Material.GREEN_WOOL, new Vector3f(spot.x, TOP + 0.002f, spot.z), new Vector3f(0.22f, 0.002f, 0.22f), a);
+            // Click the betting circle: a click box where players stand would hold them inside it, and a box
+            // you are inside cannot be clicked.
+            seatHit[s] = clickable(plugin, at(w, spot.x, TOP - 0.06f, spot.z), 0.42f, 0.12f);
+            seatLabel[s] = text(plugin, at(w, spot.x, TOP + 0.32f, spot.z), 0.25f);
         }
-        dealerLabel = text(plugin, at(w, 0, TOP + 0.8f, -0.55f), 0.55f);
+        dealerLabel = text(plugin, at(w, 0, TOP + 1.15f, -1.3f), 0.4f);
         // A table that was mid-round when its chunk unloaded has been settled; start clean.
         clearCards();
         labels();
@@ -201,7 +203,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         bets[s] = bet;
         ready[s] = false;
         seatResult[s] = null;
-        chips[s] = itemDisplay(plugin, base(seatHit[s].getWorld()), bj().chip(), flat(new Vector3f(SEAT_X[s], TOP + 0.004f, 0.62f), 0.2f, 0));
+        chips[s] = itemDisplay(plugin, base(seatHit[s].getWorld()), bj().chip(), flat(new Vector3f(spot(s, SPOT_R).x, TOP + 0.004f, spot(s, SPOT_R).z), 0.2f, SEAT_ANGLE[s]));
         lang.send(p, "bj.seated", Lang.tag("bet", bj().money(bet)));
         p.playSound(p, Sound.BLOCK_CHAIN_PLACE, 0.8f, 1.5f);
         if (phase == Phase.IDLE) startBetting();
@@ -306,7 +308,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
                 awaiting = false;
                 return;
             }
-            if (dealer != null) dealer.look(SEAT_X[roundSeats[round.seat()]], 0.9f);
+            if (dealer != null) dealer.look(spot(roundSeats[round.seat()], SPOT_R).x, spot(roundSeats[round.seat()], SPOT_R).z);
             bj().prompt(p, round.current(), round.dealer().cards().getFirst(), round.allowed(), round.cost(Action.DOUBLE));
             countdown = bj().settings().turnSeconds();
             cancelTimer();
@@ -428,16 +430,63 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         return new Vector3f(-0.25f + i * 0.2f, TOP + 0.003f + i * 0.002f, -0.45f);
     }
 
+    /** A point {@code r} out from the table's centre of curvature, towards seat {@code s}. */
+    private static Vector3f spot(int s, float r) {
+        return new Vector3f((float) Math.sin(SEAT_ANGLE[s]) * r, TOP, CZ + (float) Math.cos(SEAT_ANGLE[s]) * r);
+    }
+
+    /** Card {@code i} of a hand: hands side by side along the curve, each card overlapping the last towards the dealer. */
     private Vector3f seatSpot(int s, int hand, int hands, int i) {
-        float hx = SEAT_X[s] + (hand - (hands - 1) / 2f) * 0.3f;
-        return new Vector3f(hx - 0.04f + i * 0.07f, TOP + 0.003f + i * 0.002f, 0.36f - i * 0.06f);
+        float a = SEAT_ANGLE[s];
+        float side = (hand - (hands - 1) / 2f) * 0.28f - 0.04f + i * 0.07f; // along the curve, to the players' right
+        float in = CARD_R - i * 0.05f;
+        return new Vector3f((float) (Math.sin(a) * in + Math.cos(a) * side), TOP + 0.003f + i * 0.002f,
+                (float) (CZ + Math.cos(a) * in - Math.sin(a) * side));
+    }
+
+    /** How a card at {@code p} lies: its top towards the dealer, square to the curve in front of a seat. */
+    private static float cardSpin(Vector3f p) {
+        return p.z < -0.35f ? 0 : (float) Math.atan2(p.x, p.z - CZ);
+    }
+
+    /** The table without the pack: the same outline, from turned blocks. */
+    private void plainTable(LuckyCasinoPlugin plugin, Location at) {
+        float step = (float) Math.toRadians(22.5);
+        float half = APOTHEM * (float) Math.tan(step / 2) + 0.005f;
+        float sideTop = CZ + APOTHEM * (float) Math.tan(step / 2);
+        for (int i = 0; i <= 8; i++) {
+            float a = (float) Math.toRadians(-90 + 22.5 * i);
+            if (i == 0 || i == 8) {
+                float side = i == 8 ? 1 : -1;
+                float len = sideTop + DEPTH;
+                float zc = (sideTop - DEPTH) / 2;
+                plainBlock(plugin, at, Material.GREEN_WOOL, new Vector3f(side * APOTHEM / 2, TOP - 0.05f, zc), new Vector3f(APOTHEM, 0.1f, len));
+                plainBlock(plugin, at, Material.DARK_OAK_PLANKS, new Vector3f(side * (APOTHEM - 0.3f) / 2, 0.45f, zc), new Vector3f(APOTHEM - 0.3f, 0.8f, len - 0.1f));
+                plainBlock(plugin, at, Material.BROWN_TERRACOTTA, new Vector3f(side * (APOTHEM - RAIL / 2), TOP, zc), new Vector3f(RAIL, 0.12f, len));
+                continue;
+            }
+            float mid = APOTHEM / 2;
+            plainTurned(plugin, at, Material.GREEN_WOOL, new Vector3f((float) Math.sin(a) * mid, TOP - 0.05f, CZ + (float) Math.cos(a) * mid),
+                    new Vector3f(2 * half, 0.1f, APOTHEM), a);
+            float body = (APOTHEM - 0.3f) / 2;
+            plainTurned(plugin, at, Material.DARK_OAK_PLANKS, new Vector3f((float) Math.sin(a) * body, 0.45f, CZ + (float) Math.cos(a) * body),
+                    new Vector3f(2 * half * 0.8f, 0.8f, APOTHEM - 0.3f), a);
+            float rail = APOTHEM - RAIL / 2;
+            plainTurned(plugin, at, Material.BROWN_TERRACOTTA, new Vector3f((float) Math.sin(a) * rail, TOP, CZ + (float) Math.cos(a) * rail),
+                    new Vector3f(2 * half, 0.12f, RAIL), a);
+        }
+        // Between the centre of the curve and the dealer's edge.
+        float zc = (CZ - DEPTH) / 2;
+        plainBlock(plugin, at, Material.GREEN_WOOL, new Vector3f(0, TOP - 0.05f, zc), new Vector3f(2 * APOTHEM, 0.1f, CZ + DEPTH + 0.01f));
+        plainBlock(plugin, at, Material.DARK_OAK_PLANKS, new Vector3f(0, 0.45f, zc), new Vector3f(2 * APOTHEM - 0.6f, 0.8f, CZ + DEPTH));
+        plainBlock(plugin, at, Material.DARK_OAK_PLANKS, new Vector3f(0, TOP - 0.02f, -DEPTH + 0.025f), new Vector3f(2 * APOTHEM, 0.1f, 0.05f));
     }
 
     /** A card that slides from the shoe to its spot. */
     private ItemDisplay deal(ItemStack item, Vector3f to) {
         World w = dealerLabel.getWorld();
         ItemDisplay d = itemDisplay(plugin, base(w), item, flat(SHOE, CARD, 0));
-        Transformation end = flat(to, CARD, 0);
+        Transformation end = flat(to, CARD, cardSpin(to));
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!d.isValid()) return;
             d.setInterpolationDelay(0);
@@ -452,7 +501,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         if (!d.isValid()) return;
         d.setInterpolationDelay(0);
         d.setInterpolationDuration(5);
-        d.setTransformation(flat(to, CARD, 0));
+        d.setTransformation(flat(to, CARD, cardSpin(to)));
     }
 
     private void show(List<BlackjackRound.Event> events, int delay) {
@@ -515,7 +564,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         if (!spawned()) return;
         StringBuilder d = new StringBuilder("<gold><b>BLACKJACK</b>");
         switch (phase) {
-            case IDLE -> d.append("\n<gray>Right-click a seat to bet");
+            case IDLE -> d.append("\n<gray>Right-click a circle to bet");
             case BETTING -> d.append("\n<yellow>Bets close in ").append(countdown);
             case PLAYING, RESULTS -> {
                 if (!dealerShown.isEmpty()) {

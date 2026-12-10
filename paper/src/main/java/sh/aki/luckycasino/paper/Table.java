@@ -131,6 +131,24 @@ abstract class Table {
         d.setBrightness(new Display.Brightness(15, 15));
     }
 
+    /**
+     * A block part seen only without the pack, centred on {@code c} and turned by {@code yaw} radians about y
+     * (turning +z towards +x).
+     */
+    protected BlockDisplay plainTurned(LuckyCasinoPlugin plugin, Location at, Material m, Vector3f c, Vector3f s, float yaw) {
+        Quaternionf spin = new Quaternionf().rotationY(yaw);
+        Vector3f corner = new Vector3f(s).mul(-0.5f).rotate(spin).add(c).rotate(turn());
+        Transformation t = new Transformation(corner, new Quaternionf(turn()).mul(spin), new Vector3f(s), new Quaternionf());
+        BlockData data = m.createBlockData();
+        BlockDisplay d = at.getWorld().spawn(at, BlockDisplay.class, b -> {
+            prepare(plugin, b);
+            b.setBlock(data);
+            b.setTransformation(t);
+        });
+        parts.add(d);
+        return plugin.looks().plainOnly(d);
+    }
+
     protected BlockDisplay block(LuckyCasinoPlugin plugin, Location at, Material m, Vector3f c, Vector3f s) {
         BlockData data = m.createBlockData();
         Transformation t = box(c, s, null, 0);
