@@ -1,0 +1,9 @@
+{
+  "name": "luckycasino-e2e",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "mineflayer": "4.39.0",
+    "minecraft-data": "3.119.0"
+  }
+}

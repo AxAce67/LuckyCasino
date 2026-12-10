@@ -1,0 +1,77 @@
+<div align="center">
+
+# Lucky Casino
+
+Casino games for Minecraft servers (Paper / Purpur), on machines in the world and in menus
+
+[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
+![Minecraft](https://img.shields.io/badge/Minecraft-1.21.8%2B-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
+
+**English** | [日本語](README.ja.md)
+
+</div>
+
+Slot machines that stand in your world, with spinning reels and a lever, and the same game in a chest menu.
+Bets and wins go through your economy plugin (Vault), so it works with Ballast Economy, EssentialsX and others.
+Blackjack and roulette are next.
+
+- **Machines in the world**: built from display entities, no mods needed. Right-click to spin, left-click to change the bet
+- **Menu**: `/casino` opens the same slots in a chest menu
+- **Pictures**: a resource pack handed out by the plugin itself. Players who decline it still play and see plain items
+- **Fair and open**: the result is decided when you spin; `/casino odds` shows the exact return and the chance of each pay
+- **Yours to change**: reels, pays, bets and pictures are all in the config
+- **Safe with money**: the bet is taken first and the win paid at the end; leaving or a restart mid-spin pays at once
+- English and Japanese, per player
+
+In-game money only. Selling chips or spins for real money breaks the Minecraft EULA.
+
+## Requirements
+
+- Paper 1.21.8 or newer, or a fork such as Purpur. Tested with bots on 1.21.8. Spigot and Folia are not supported.
+- Java 21 or newer
+- Vault or VaultUnlocked, and an economy plugin
+
+## Getting started
+
+1. Put `LuckyCasino.jar` in `plugins/` and start the server.
+2. Open port 8174 (TCP) so players can download the pictures, or set `pack.url` (see below).
+3. Look at the floor and run `/casino place slot`. The machine faces you.
+
+## Commands
+
+| Command | What it does | Permission |
+|---|---|---|
+| `/casino` | Slots in a menu | `luckycasino.menu` |
+| `/casino odds` | Return, chance of each pay, and the totals so far | `luckycasino.play` |
+| `/casino place slot` | Put a machine on the block you look at | `luckycasino.admin` |
+| `/casino remove` | Remove the machine you look at | `luckycasino.admin` |
+| `/casino reload` | Read config.yml again | `luckycasino.admin` |
+
+`luckycasino.play` (default: everyone) lets players use the machines.
+
+## Odds
+
+With the default reels the slots return 95.8% of bets and 18.1% of spins win something. The jackpot
+(three sevens, 250 times the bet) comes 1 in 9,680 spins. Change `slot.reels` and `slot.pays` in
+`config.yml`, then `/casino odds` shows the new figures; they are counted over every way the reels can stop.
+
+## The resource pack
+
+The plugin builds `plugins/LuckyCasino/luckycasino.zip` from `plugins/LuckyCasino/pack/` and hands it out on join.
+
+- Pictures are drawn over plain items (sweet berries, gold ingot and so on) by their custom_model_data, so
+  your other packs stay as they are, unless they change those same items.
+- Change the pictures by replacing the PNGs in `plugins/LuckyCasino/pack/assets/luckycasino/textures/item/`, then `/casino reload`.
+- Behind Velocity or BungeeCord, or to use your own web server, upload `luckycasino.zip` and set `pack.url`.
+
+## Building
+
+```sh
+./gradlew build
+```
+
+The jar is `paper/build/libs/LuckyCasino-<version>.jar`. `e2e/` holds the bot test.
+
+## License
+
+MIT

@@ -1,0 +1,54 @@
+# Lucky Casino settings. After editing, run /casino reload.
+
+# Resource pack with the pictures (slot symbols and more).
+# Players who decline it still play: they see the plain items the pictures are drawn over.
+pack:
+  enabled: true
+  # Ask players to accept the pack, and kick those who decline.
+  required: false
+  # Built-in web server that hands out the pack. Players download it from
+  # http://<the address they joined with>:<port>/luckycasino.zip
+  # Open this port in your firewall. Behind a proxy (Velocity, BungeeCord), set url instead.
+  port: 8174
+  bind: 0.0.0.0
+  # Your own address for the pack, for example https://example.com/luckycasino.zip.
+  # Upload plugins/LuckyCasino/luckycasino.zip there; it is rebuilt from plugins/LuckyCasino/pack/ on start and on reload.
+  # Leave empty to use the built-in server.
+  url: ""
+
+slot:
+  # Bets players choose from, in your currency. Players start on the first one.
+  bets: [10, 50, 100, 500, 1000]
+  # Seconds between spins for the same player.
+  cooldown: 0.5
+  # Pay of this many times the bet or more is told to everyone nearby (0: never).
+  announce-multiplier: 50
+
+  # Symbols: the plain item, and the picture in the pack (custom_model_data string).
+  symbols:
+    cherry: { item: sweet_berries, model: "luckycasino:cherry" }
+    lemon:  { item: glow_berries,  model: "luckycasino:lemon" }
+    grape:  { item: chorus_fruit,  model: "luckycasino:grape" }
+    bell:   { item: bell,          model: "luckycasino:bell" }
+    bar:    { item: gold_ingot,    model: "luckycasino:bar" }
+    seven:  { item: redstone,      model: "luckycasino:seven" }
+
+  # Reel strips, top to bottom. Each spin stops each reel at a random place on its strip.
+  # More copies of a symbol make it land more often. /casino odds shows the return of these settings.
+  reels:
+    - [seven, lemon, grape, cherry, lemon, bell, grape, lemon, bar, cherry, lemon, grape, bell, lemon, grape, cherry, lemon, bell, bar, grape, lemon, bell]
+    - [seven, grape, lemon, cherry, bell, grape, bar, lemon, grape, cherry, bell, lemon, grape, bell, lemon, bar, cherry, grape, bell, lemon]
+    - [seven, lemon, bell, grape, cherry, lemon, grape, bar, bell, lemon, grape, cherry, lemon, bell, grape, bar, lemon, grape, cherry, bell, lemon, grape]
+
+  # Pays along the middle line, checked from the top; the first that matches is paid (bet times the multiplier).
+  # * is any symbol, a|b is either. jackpot: true plays the big fanfare.
+  # With these reels the return is 95.8% and 18.1% of spins win something.
+  pays:
+    - { line: "seven seven seven", pays: 250, jackpot: true }
+    - { line: "bar bar bar", pays: 50 }
+    - { line: "bell bell bell", pays: 20 }
+    - { line: "grape grape grape", pays: 14 }
+    - { line: "lemon lemon lemon", pays: 10 }
+    - { line: "cherry cherry cherry", pays: 8 }
+    - { line: "cherry cherry *", pays: 4 }
+    - { line: "cherry * *", pays: 2 }

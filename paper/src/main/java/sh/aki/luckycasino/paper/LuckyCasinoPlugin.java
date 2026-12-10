@@ -1,0 +1,172 @@
+package sh.aki.luckycasino.paper;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.UUID;
+import java.util.logging.Level;
+import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.HumanEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.server.ServiceRegisterEvent;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
+    private Settings settings;
+    private Lang lang;
+    private Money money;
+    private Stats stats;
+    private Slots slots;
+    private SlotTables tables;
+    private Pack pack;
+    private NamespacedKey tableKey;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        settings = Settings.read(getConfig());
+        lang = new Lang();
+        tableKey = new NamespacedKey(this, "table");
+        stats = new Stats(new File(getDataFolder(), "stats.yml"), getLogger());
+        slots = new Slots(this);
+        findMoney();
+
+        pack = new Pack(this, getFile());
+        try {
+            pack.unpackDefaults();
+            pack.build(settings);
+            pack.startServer(settings.pack());
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "Could not prepare the resource pack", e);
+        }
+
+        tables = new SlotTables(this);
+        tables.load();
+
+        getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(tables, this);
+        getServer().getPluginManager().registerEvents(pack, this);
+        CasinoCommand command = new CasinoCommand(this);
+        var cmd = getCommand("casino");
+        if (cmd != null) {
+            cmd.setExecutor(command);
+            cmd.setTabCompleter(command);
+        }
+        Bukkit.getScheduler().runTaskTimer(this, stats::save, 20 * 300, 20 * 300);
+    }
+
+    @Override
+    public void onDisable() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof SlotMenu menu) {
+                menu.close();
+                p.closeInventory();
+            }
+        }
+        if (tables != null) tables.shutdown();
+        if (pack != null) pack.stopServer();
+        if (stats != null) stats.save();
+    }
+
+    private void findMoney() {
+        if (Bukkit.getPluginManager().getPlugin("Vault") == null && Bukkit.getPluginManager().getPlugin("VaultUnlocked") == null) {
+            getLogger().warning("Vault (or VaultUnlocked) is not installed, so the games are closed.");
+            return;
+        }
+        money = Money.find();
+        if (money == null) getLogger().warning("No economy plugin is registered with Vault yet; the games stay closed until one is.");
+        else getLogger().info("Using " + money.name() + " for money");
+    }
+
+    @EventHandler
+    public void onService(ServiceRegisterEvent e) {
+        // An economy plugin that loads after us.
+        if (money == null && e.getProvider().getService().getName().equals("net.milkbowl.vault.economy.Economy")) findMoney();
+    }
+
+    /** Reads config.yml again. A bad file is refused and the running settings stay. */
+    void reload() throws IOException {
+        reloadConfig();
+        Settings next = Settings.read(getConfig());
+        settings = next;
+        if (pack.build(next)) pack.sendAll();
+        pack.startServer(next.pack());
+        tables.respawn();
+    }
+
+    Settings settings() {
+        return settings;
+    }
+
+    Lang lang() {
+        return lang;
+    }
+
+    Money money() {
+        return money;
+    }
+
+    Stats stats() {
+        return stats;
+    }
+
+    Slots slots() {
+        return slots;
+    }
+
+    SlotTables tables() {
+        return tables;
+    }
+
+    NamespacedKey tableKey() {
+        return tableKey;
+    }
+
+    void tag(Entity e, UUID table) {
+        e.getPersistentDataContainer().set(tableKey, PersistentDataType.STRING, table.toString());
+    }
+
+    String tableId(Entity e) {
+        return e.getPersistentDataContainer().get(tableKey, PersistentDataType.STRING);
+    }
+
+    void openSlots(Player p) {
+        if (money == null) {
+            lang.send(p, "no-economy");
+            return;
+        }
+        new SlotMenu(this, p).open();
+    }
+
+    @EventHandler
+    public void onClick(InventoryClickEvent e) {
+        if (!(e.getView().getTopInventory().getHolder(false) instanceof SlotMenu menu)) return;
+        e.setCancelled(true);
+        if (e.getClickedInventory() == e.getView().getTopInventory()) menu.click(e.getSlot());
+    }
+
+    @EventHandler
+    public void onDrag(InventoryDragEvent e) {
+        if (e.getView().getTopInventory().getHolder(false) instanceof SlotMenu) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onClose(InventoryCloseEvent e) {
+        if (e.getInventory().getHolder(false) instanceof SlotMenu menu) menu.close();
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        HumanEntity p = e.getPlayer();
+        if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof SlotMenu menu) menu.close();
+        slots.forget(e.getPlayer());
+    }
+}

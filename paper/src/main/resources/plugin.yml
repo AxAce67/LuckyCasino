@@ -1,0 +1,25 @@
+name: LuckyCasino
+version: '${version}'
+main: sh.aki.luckycasino.paper.LuckyCasinoPlugin
+api-version: '1.21.8'
+description: Casino games on tables in the world and in menus.
+authors: [AxAce67]
+website: https://github.com/AxAce67/LuckyCasino
+# Money comes through Vault: Vault or VaultUnlocked, with an economy plugin such as Ballast Economy.
+softdepend: [Vault, VaultUnlocked, BallastEconomy]
+
+commands:
+  casino:
+    description: Casino games.
+    usage: /casino [slot|odds|place|remove|reload]
+
+permissions:
+  luckycasino.play:
+    description: Play the games.
+    default: true
+  luckycasino.menu:
+    description: Open the games as menus with /casino.
+    default: true
+  luckycasino.admin:
+    description: Place and remove tables, and reload the settings.
+    default: op

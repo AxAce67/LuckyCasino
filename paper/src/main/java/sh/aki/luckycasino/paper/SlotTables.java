@@ -1,0 +1,171 @@
+package sh.aki.luckycasino.paper;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.logging.Level;
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.World;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.ChunkUnloadEvent;
+import org.bukkit.inventory.EquipmentSlot;
+
+/** The machines placed in the world, kept in tables.yml. */
+final class SlotTables implements Listener {
+    private final LuckyCasinoPlugin plugin;
+    private final File file;
+    private final Map<UUID, SlotTable> tables = new LinkedHashMap<>();
+
+    SlotTables(LuckyCasinoPlugin plugin) {
+        this.plugin = plugin;
+        this.file = new File(plugin.getDataFolder(), "tables.yml");
+    }
+
+    void load() {
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        for (Map<?, ?> m : yaml.getMapList("tables")) {
+            try {
+                SlotTable t = new SlotTable(UUID.fromString(String.valueOf(m.get("id"))), String.valueOf(m.get("world")),
+                        ((Number) m.get("x")).intValue(), ((Number) m.get("y")).intValue(), ((Number) m.get("z")).intValue(),
+                        ((Number) m.get("facing")).intValue());
+                tables.put(t.id, t);
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("Skipping a bad entry in tables.yml: " + m);
+            }
+        }
+        // Leftovers from a crash: parts are not saved with chunks, but be sure.
+        for (World w : Bukkit.getWorlds()) {
+            for (Entity e : w.getEntities()) if (SlotTable.isPart(plugin, e)) e.remove();
+        }
+        spawnLoaded();
+    }
+
+    void spawnLoaded() {
+        for (SlotTable t : tables.values()) {
+            World w = Bukkit.getWorld(t.world);
+            if (w != null && w.isChunkLoaded(t.x >> 4, t.z >> 4)) t.spawn(plugin);
+        }
+    }
+
+    private void save() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (SlotTable t : tables.values()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", t.id.toString());
+            m.put("game", "slot");
+            m.put("world", t.world);
+            m.put("x", t.x);
+            m.put("y", t.y);
+            m.put("z", t.z);
+            m.put("facing", t.facing);
+            list.add(m);
+        }
+        yaml.set("tables", list);
+        try {
+            yaml.save(file);
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.WARNING, "Could not save tables.yml", e);
+        }
+    }
+
+    SlotTable place(World w, int x, int y, int z, int facing) {
+        SlotTable t = new SlotTable(UUID.randomUUID(), w.getName(), x, y, z, facing);
+        tables.put(t.id, t);
+        save();
+        t.spawn(plugin);
+        return t;
+    }
+
+    boolean remove(SlotTable t) {
+        if (tables.remove(t.id) == null) return false;
+        t.finish(plugin);
+        t.despawn();
+        save();
+        return true;
+    }
+
+    SlotTable byPart(Entity e) {
+        String id = plugin.tableId(e);
+        if (id == null) return null;
+        try {
+            return tables.get(UUID.fromString(id));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    /** Rebuilds every machine, for a reload that may have changed the symbols. */
+    void respawn() {
+        for (SlotTable t : tables.values()) {
+            t.finish(plugin);
+            t.despawn();
+        }
+        spawnLoaded();
+    }
+
+    void shutdown() {
+        for (SlotTable t : tables.values()) {
+            t.finish(plugin);
+            t.despawn();
+        }
+    }
+
+    @EventHandler
+    public void onUse(PlayerInteractEntityEvent e) {
+        SlotTable t = byPart(e.getRightClicked());
+        if (t == null) return;
+        e.setCancelled(true);
+        if (e.getHand() != EquipmentSlot.HAND) return;
+        Player p = e.getPlayer();
+        if (!p.hasPermission("luckycasino.play")) {
+            plugin.lang().send(p, "no-permission");
+            return;
+        }
+        if (plugin.money() == null) {
+            plugin.lang().send(p, "no-economy");
+            return;
+        }
+        t.use(plugin, p);
+    }
+
+    @EventHandler
+    public void onHit(PrePlayerAttackEntityEvent e) {
+        SlotTable t = byPart(e.getAttacked());
+        if (t == null) return;
+        e.setCancelled(true);
+        Player p = e.getPlayer();
+        if (p.hasPermission("luckycasino.play") && plugin.money() != null) t.changeBet(plugin, p);
+    }
+
+    @EventHandler
+    public void onChunkLoad(ChunkLoadEvent e) {
+        Chunk c = e.getChunk();
+        for (SlotTable t : tables.values()) {
+            if (t.inChunk(c.getWorld(), c.getX(), c.getZ())) t.spawn(plugin);
+        }
+    }
+
+    @EventHandler
+    public void onChunkUnload(ChunkUnloadEvent e) {
+        Chunk c = e.getChunk();
+        for (SlotTable t : tables.values()) {
+            if (t.inChunk(c.getWorld(), c.getX(), c.getZ())) {
+                t.finish(plugin);
+                t.despawn();
+            }
+        }
+    }
+}

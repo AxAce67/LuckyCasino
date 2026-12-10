@@ -1,0 +1,15 @@
+# End-to-end check
+
+`slots.mjs` plays the slots with two bots on a running test server: the menu, a machine in the world, the
+money and the resource pack.
+
+The server needs Paper 1.21.8, Vault, an economy plugin and Lucky Casino, `online-mode=false`, port 25670, and
+must read console commands from a file (`tail -f cmds | java -jar paper.jar --nogui`).
+
+```sh
+npm install
+CMDS=/path/to/server/cmds node slots.mjs
+```
+
+The bots give themselves money with `ballast set` (Ballast Economy). For another economy plugin, set
+`SET_MONEY`, for example `SET_MONEY='eco set {player} {amount}'`.
