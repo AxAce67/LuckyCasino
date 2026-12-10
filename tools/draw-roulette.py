@@ -209,21 +209,6 @@ def pockets_texture():
     return done(ring_mask(img, R_POCKET_IN, R_NUM_IN + 0.02, HEAD_EXTENT))
 
 
-def frets_texture():
-    """The metal walls between pockets, and the rims either side. Stacked a few times for height."""
-    img = canvas()
-    d = ImageDraw.Draw(img)
-    step = 360 / 37
-    for i in range(37):
-        a = pocket_angle(i) + step / 2
-        d.line([at(R_POCKET_IN, a, HEAD_EXTENT), at(R_NUM_IN, a, HEAD_EXTENT)], fill=SILVER + (255,), width=9)
-    k = SIZE / 2 / HEAD_EXTENT
-    c = SIZE / 2
-    for r in (R_POCKET_IN + 0.06, R_NUM_IN - 0.06):
-        d.ellipse([c - r * k, c - r * k, c + r * k, c + r * k], outline=SILVER + (255,), width=10)
-    return done(img)
-
-
 def cone_texture(r):
     """One step of the cone in the middle: polished wood with four gold spokes."""
     img = grain(Image.new("RGBA", (SIZE, SIZE)), WOOD_LIGHT, 8, seed=int(r * 10), rings=True)
@@ -250,12 +235,19 @@ def head_model():
     t = {
         "num": tex("rl_numbers", numbers_texture()),
         "pocket": tex("rl_pockets", pockets_texture()),
-        "fret": tex("rl_frets", frets_texture()),
         "gold": tex("rl_gold", metal_texture(GOLD, 3)),
+        "silver": tex("rl_silver", metal_texture(SILVER, 4)),
+        "wood": "luckycasino:item/rl_wood_dark",
     }
     e = [disc(HEAD_EXTENT, 1.45, "num"), disc(HEAD_EXTENT, 0.9, "pocket")]
-    for y in (1.0, 1.1, 1.2, 1.3, 1.4):  # pocket walls
-        e.append(disc(HEAD_EXTENT, y, "fret"))
+    # Real walls round the pockets: a silver rim inside, the number ring's edge outside, and the ring's
+    # outer face in dark wood. The walls between pockets are the roulette_fret model, one per gap.
+    for k in range(16):
+        a = k * 22.5
+        e.append(ring_piece(a, R_POCKET_IN - 0.2, R_POCKET_IN, 0.6, 1.32, "silver",
+                            R_POCKET_IN * math.tan(math.radians(11.25)) + 0.01))
+        e.append(ring_piece(a, R_NUM_IN, R_NUM_OUT - 0.12, 0.6, 1.43, "wood",
+                            R_NUM_IN * math.tan(math.radians(11.25)) + 0.01))
     # The cone: steps getting smaller and higher.
     for i, (r, y) in enumerate(((3.8, 1.15), (3.1, 1.5), (2.4, 1.85), (1.7, 2.15), (1.05, 2.4))):
         name = "cone%d" % i
@@ -269,6 +261,9 @@ def head_model():
         e.append(cube([x - 0.35, 3.0, z - 0.35], [x + 0.35, 3.65, z + 0.35], "gold"))
     e.append(cube([7.45, 3.6, 7.45], [8.55, 4.2, 8.55], "gold"))
     model("roulette_head", t, e)
+    # One fret: a thin wall from the inner rim to the number ring, along +z (the texture's angle 0).
+    model("roulette_fret", {"silver": "luckycasino:item/rl_silver"},
+          [cube([7.88, 0.9, 8 + R_POCKET_IN - 0.05], [8.12, 1.38, 8 + R_NUM_IN + 0.02], "silver")])
 
 
 # --- Bowl (stays put) -----------------------------------------------------------------------------------

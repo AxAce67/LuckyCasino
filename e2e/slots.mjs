@@ -83,7 +83,7 @@ check(!!await waitLine(a, /Placed/), 'machine placed');
 await wait(1000);
 const parts = Object.values(a.entities).filter(e => ['item_display', 'block_display', 'text_display', 'interaction'].includes(e.name) && near(e));
 check(parts.filter(e => e.name === 'item_display').length === 9, `9 symbol cells (${parts.length} parts in all)`);
-const hit = parts.find(e => e.name === 'interaction');
+const hit = parts.filter(e => e.name === 'interaction').sort((p, q) => q.position.y - p.position.y)[0]; // the machine, not a button
 check(!!hit, 'clickable part');
 
 a.lines = [];

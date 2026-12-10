@@ -33,11 +33,17 @@ final class SlotTable extends Table {
     private static final float REEL_Y = 0.96f, REEL_R = 0.34f, AXIS_Z = -0.01f;
     private static final float[] ROW_ANGLE = {(float) Math.toRadians(30), 0f, (float) Math.toRadians(-30)};
     private static final float CELL = 0.17f;
+    /** Button x and size, left to right: BET, MAX, SPIN. */
+    private static final float[][] BUTTONS = {{-0.29f, 0.12f}, {-0.11f, 0.12f}, {0.21f, 0.14f}};
 
     private ItemDisplay[][] cells;
     private BlockDisplay[] lever;
     private TextDisplay label;
     private Interaction hit;
+    /** BET, MAX and SPIN: the caps, their click boxes, and the lever's click box. */
+    private final ItemDisplay[] buttons = new ItemDisplay[3];
+    private final Interaction[] buttonHits = new Interaction[3];
+    private Interaction leverHit, hitTop;
 
     private Slots.Play play;
     private Reels reels;
@@ -61,6 +67,15 @@ final class SlotTable extends Table {
     @Override
     protected void build(LuckyCasinoPlugin plugin, World w, Location at) {
         model(plugin, at, Settings.SLOT_MACHINE, new Vector3f(0, 0, 0), 1f, 0);
+        // Buttons on the deck: BET, MAX, SPIN.
+        String[] ids = {Settings.SLOT_BET, Settings.SLOT_MAX, Settings.SLOT_SPIN};
+        for (int i = 0; i < 3; i++) {
+            float sc = BUTTONS[i][1];
+            this.buttons[i] = model(plugin, at, ids[i], new Vector3f(BUTTONS[i][0], 0.68f - 0.40f * sc, 0.435f), sc, 0);
+            plainBlock(plugin, at, new Material[] {Material.YELLOW_CONCRETE, Material.ORANGE_CONCRETE, Material.LIME_CONCRETE}[i],
+                    new Vector3f(BUTTONS[i][0], 0.69f, 0.435f), new Vector3f(sc, 0.02f, 0.09f));
+            buttonHits[i] = clickable(plugin, at(w, BUTTONS[i][0], 0.665f, 0.435f), sc + 0.02f, 0.06f);
+        }
         // Without the pack: the same shape in blocks, open in front of the drums.
         Material body = Material.GRAY_CONCRETE, trim = Material.GOLD_BLOCK;
         plainBlock(plugin, at, Material.IRON_BLOCK, new Vector3f(0, 0.05f, 0), new Vector3f(0.94f, 0.1f, 0.7f));
@@ -107,7 +122,10 @@ final class SlotTable extends Table {
 
         label = text(plugin, at.clone().add(0, 2.0, 0), 0.45f);
         idleLabel(plugin);
-        hit = clickable(plugin, at, 1.0f, 2.0f);
+        hit = clickable(plugin, at(w, 0, 0.72f, -0.12f), 0.76f, 1.1f);
+        // Round the barrier in the upper block, so clicks reach the machine rather than the barrier.
+        hitTop = clickable(plugin, at(w, 0, 1.0f, 0), 1.04f, 0.85f);
+        leverHit = clickable(plugin, at(w, 0.49f, 0.74f, 0), 0.16f, 0.52f);
     }
 
     /** A point on a drum: {@code a} radians up from the front, {@code out} further out from the axis. */
@@ -124,8 +142,29 @@ final class SlotTable extends Table {
         return new Transformation(c, rot, new Vector3f(CELL), new Quaternionf());
     }
 
+    private boolean leverDown;
+
+    /** A button goes down and comes back up. */
+    private void press(LuckyCasinoPlugin plugin, int i) {
+        ItemDisplay b = buttons[i];
+        if (b == null || !b.isValid()) return;
+        Transformation up = b.getTransformation();
+        Vector3f down = new Vector3f(0, -0.012f, 0).add(up.getTranslation());
+        b.setInterpolationDelay(0);
+        b.setInterpolationDuration(2);
+        b.setTransformation(new Transformation(down, up.getLeftRotation(), up.getScale(), up.getRightRotation()));
+        b.getWorld().playSound(b.getLocation(), Sound.BLOCK_STONE_BUTTON_CLICK_ON, 0.6f, 1.6f);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!b.isValid()) return;
+            b.setInterpolationDelay(0);
+            b.setInterpolationDuration(3);
+            b.setTransformation(up);
+        }, 4);
+    }
+
     private void pullLever(boolean down) {
-        if (lever == null) return;
+        if (lever == null || down == leverDown) return;
+        leverDown = down;
         Vector3f pivot = new Vector3f(0.49f, 0.8f, 0);
         float tip = down ? (float) Math.toRadians(70) : 0f;
         Vector3f[][] shapes = {
@@ -147,10 +186,21 @@ final class SlotTable extends Table {
                 .append(MiniText.of("<gray>Right-click: spin  Left-click: bet")).build());
     }
 
+    /** Only the upper block: the lower one keeps the button deck clickable. A player can't fit under it anyway. */
+    @Override
+    protected List<Solid> solids() {
+        return List.of(new Solid(-0.45f, -0.35f, 0.45f, 0.35f, 1, 2));
+    }
+
     @Override
     protected void cleared() {
         cells = null;
         lever = null;
+        leverDown = false;
+        java.util.Arrays.fill(buttons, null);
+        java.util.Arrays.fill(buttonHits, null);
+        leverHit = null;
+        hitTop = null;
         label = null;
         hit = null;
     }
@@ -166,12 +216,27 @@ final class SlotTable extends Table {
 
     @Override
     void hit(LuckyCasinoPlugin plugin, Player p, Entity part) {
+        if (part == buttonHits[0] || part == buttonHits[1] || part == buttonHits[2]) {
+            use(plugin, p, part);
+            return;
+        }
         changeBet(plugin, p);
     }
 
     @Override
     void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
         Slots slots = plugin.slots();
+        for (int i = 0; i < 2; i++) {
+            if (part == buttonHits[i]) {
+                press(plugin, i);
+                if (play != null && play.player == p) return;
+                if (i == 0) slots.changeBet(p, 1);
+                else slots.maxBet(p);
+                slots.showStatus(p);
+                return;
+            }
+        }
+        if (part == buttonHits[2]) press(plugin, 2);
         if (p.isSneaking()) {
             changeBet(plugin, p);
             return;

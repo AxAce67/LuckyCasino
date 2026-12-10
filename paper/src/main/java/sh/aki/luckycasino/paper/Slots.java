@@ -45,6 +45,13 @@ final class Slots {
         return settings().bet(i);
     }
 
+    /** The biggest bet. */
+    long maxBet(Player p) {
+        int i = settings().bets().size() - 1;
+        betIndex.put(p.getUniqueId(), i);
+        return settings().bet(i);
+    }
+
     String money(double amount) {
         return plugin.money().format(amount);
     }

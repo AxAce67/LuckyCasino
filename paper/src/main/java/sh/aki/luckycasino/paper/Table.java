@@ -71,6 +71,60 @@ abstract class Table {
         if (w == null || spawned()) return;
         despawn();
         build(plugin, w, base(w));
+        // Not while the chunk is still loading.
+        Bukkit.getScheduler().runTask(plugin, () -> placeBarriers(w));
+    }
+
+    /**
+     * A solid part of the table, in its frame: blocks whose centre falls inside get a barrier, from {@code from}
+     * blocks above the base up to {@code to}. Display entities have no collision; barriers stop players walking
+     * through and keep clicks from reaching the ground behind.
+     */
+    protected record Solid(float x0, float z0, float x1, float z1, int from, int to) {}
+
+    protected List<Solid> solids() {
+        return List.of();
+    }
+
+    /** The blocks this table fills with barriers. */
+    final List<org.bukkit.block.Block> footprint(World w) {
+        List<org.bukkit.block.Block> out = new ArrayList<>();
+        Quaternionf back = new Quaternionf(turn()).conjugate();
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                Vector3f local = new Vector3f(dx, 0, dz).rotate(back);
+                for (Solid s : solids()) {
+                    if (local.x < s.x0() - 1e-3 || local.x > s.x1() + 1e-3 || local.z < s.z0() - 1e-3 || local.z > s.z1() + 1e-3) continue;
+                    for (int h = s.from(); h < s.to(); h++) out.add(w.getBlockAt(x + dx, y + h, z + dz));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Barriers go only where there is air, so nothing built there is lost. */
+    final void placeBarriers(World w) {
+        for (org.bukkit.block.Block b : footprint(w)) {
+            if (b.getType().isAir()) b.setType(Material.BARRIER, false);
+        }
+    }
+
+    final void clearBarriers(World w) {
+        for (org.bukkit.block.Block b : footprint(w)) {
+            if (b.getType() == Material.BARRIER) b.setType(Material.AIR, false);
+        }
+    }
+
+    /** Whether a block is part of the table, or the ground under it: not to be broken or built on. */
+    final boolean covers(org.bukkit.block.Block block) {
+        if (!block.getWorld().getName().equals(world)) return false;
+        int dx = block.getX() - x, dy = block.getY() - y, dz = block.getZ() - z;
+        if (Math.abs(dx) > 4 || Math.abs(dz) > 4 || dy < -1 || dy > 2) return false;
+        Vector3f local = new Vector3f(dx, 0, dz).rotate(new Quaternionf(turn()).conjugate());
+        for (Solid s : solids()) {
+            if (local.x >= s.x0() - 1e-3 && local.x <= s.x1() + 1e-3 && local.z >= s.z0() - 1e-3 && local.z <= s.z1() + 1e-3) return true;
+        }
+        return false;
     }
 
     final void despawn() {

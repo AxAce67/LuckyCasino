@@ -51,10 +51,11 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
     static final String ROULETTE_HEAD = "luckycasino:roulette_head";
     static final String ROULETTE_BALL = "luckycasino:roulette_ball";
     static final String ROULETTE_DOLLY = "luckycasino:roulette_dolly";
-    static final String ROULETTE_TABLE = "luckycasino:roulette_table";
+    static final String ROULETTE_TABLE = "luckycasino:roulette_table", ROULETTE_FRET = "luckycasino:roulette_fret";
+    static final String SLOT_BET = "luckycasino:slot_button_bet", SLOT_MAX = "luckycasino:slot_button_max", SLOT_SPIN = "luckycasino:slot_button_spin";
     /** 3D models, drawn over the card item. */
     static final List<String> MODELS = List.of(SLOT_MACHINE, BJ_TABLE, DEALER, ROULETTE_BOWL, ROULETTE_HEAD, ROULETTE_BALL,
-            ROULETTE_DOLLY, ROULETTE_TABLE);
+            ROULETTE_DOLLY, ROULETTE_TABLE, ROULETTE_FRET, SLOT_BET, SLOT_MAX, SLOT_SPIN);
     /** Roulette chips, smallest value first; the chip values in the config take these colours in turn. */
     static final List<String> CHIP_COLOURS = List.of("white", "red", "green", "black", "purple");
 

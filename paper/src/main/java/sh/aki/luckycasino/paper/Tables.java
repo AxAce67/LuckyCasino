@@ -106,6 +106,8 @@ final class Tables implements Listener {
         if (tables.remove(t.id) == null) return false;
         t.finish(plugin);
         t.despawn();
+        World w = Bukkit.getWorld(t.world);
+        if (w != null) t.clearBarriers(w);
         save();
         return true;
     }
@@ -167,6 +169,22 @@ final class Tables implements Listener {
         e.setCancelled(true);
         Player p = e.getPlayer();
         if (p.hasPermission("luckycasino.play") && plugin.money() != null) t.hit(plugin, p, e.getAttacked());
+    }
+
+    /** Clicking at a table must not break the ground under it or its barriers, nor build into it. */
+    @EventHandler(ignoreCancelled = true)
+    public void onBreak(org.bukkit.event.block.BlockBreakEvent e) {
+        if (covered(e.getBlock())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlace(org.bukkit.event.block.BlockPlaceEvent e) {
+        if (covered(e.getBlock())) e.setCancelled(true);
+    }
+
+    private boolean covered(org.bukkit.block.Block b) {
+        for (Table t : tables.values()) if (t.covers(b)) return true;
+        return false;
     }
 
     @EventHandler

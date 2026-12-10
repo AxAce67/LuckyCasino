@@ -64,6 +64,7 @@ final class RouletteTable extends Table {
     private final TextDisplay[] pockets = new TextDisplay[37];
     private BlockDisplay ball;
     private ItemDisplay head, packBall;
+    private final ItemDisplay[] frets = new ItemDisplay[37];
     private TextDisplay label;
     private Dealer dealer;
     private final List<Entity> chips = new ArrayList<>();
@@ -163,6 +164,10 @@ final class RouletteTable extends Table {
         model(plugin, at, Settings.ROULETTE_BOWL, new Vector3f(WHEEL.x, TOP, WHEEL.z), WHEEL_SIZE, 0);
         head = model(plugin, at, Settings.ROULETTE_HEAD, new Vector3f(WHEEL.x, TOP, WHEEL.z), WHEEL_SIZE, 0);
         head.setTransformation(headTransform(wheelAngle));
+        for (int i = 0; i < 37; i++) {
+            frets[i] = model(plugin, at, Settings.ROULETTE_FRET, new Vector3f(WHEEL.x, TOP, WHEEL.z), WHEEL_SIZE, 0);
+            frets[i].setTransformation(headTransform(wheelAngle + fretAngle(i)));
+        }
         plainBlock(plugin, at, Material.GOLD_BLOCK, new Vector3f(WHEEL.x, TOP + 0.07f, WHEEL.z), new Vector3f(0.12f, 0.08f, 0.12f));
         plainBlock(plugin, at, Material.GOLD_BLOCK, new Vector3f(WHEEL.x, TOP + 0.13f, WHEEL.z), new Vector3f(0.04f, 0.06f, 0.04f));
         for (int i = 0; i < 37; i++) {
@@ -263,7 +268,7 @@ final class RouletteTable extends Table {
         for (int i = 0; i < spots; i++) {
             for (int j = 0; j < deep; j++) {
                 float sx = c.x - w / 2 + CELL * (i + 0.5f), sz = c.z - d / 2 + CELL * (j + 0.5f);
-                cells.put(clickable(plugin, at(at.getWorld(), sx, TOP - 0.02f, sz), CELL - 0.01f, 0.04f), b);
+                cells.put(clickable(plugin, at(at.getWorld(), sx, TOP - 0.02f, sz), CELL - 0.01f, 0.075f), b); // above the barrier
             }
         }
     }
@@ -273,6 +278,11 @@ final class RouletteTable extends Table {
     /** Where pocket {@code i} (along the wheel from zero) is on the wheel, in degrees; clockwise seen from above. */
     private static float pocketAngle(int i) {
         return (float) (-i * 360.0 / 37);
+    }
+
+    /** The wall after pocket {@code i}, between it and the next. */
+    private static float fretAngle(int i) {
+        return pocketAngle(i) - 180f / 37;
     }
 
     private Transformation headTransform(float wheel) {
@@ -312,6 +322,13 @@ final class RouletteTable extends Table {
             head.setTransformation(headTransform(wheelAngle));
         }
         for (int i = 0; i < 37; i++) {
+            ItemDisplay f = frets[i];
+            if (f == null || !f.isValid()) continue;
+            f.setInterpolationDelay(0);
+            f.setInterpolationDuration(ticks);
+            f.setTransformation(headTransform(wheelAngle + fretAngle(i)));
+        }
+        for (int i = 0; i < 37; i++) {
             TextDisplay t = pockets[i];
             if (t == null || !t.isValid()) continue;
             t.setInterpolationDelay(0);
@@ -343,6 +360,13 @@ final class RouletteTable extends Table {
     @Override
     void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
         theGame(plugin);
+        if (part == wheelHit && p.isSneaking() && phase == Phase.BETTING) {
+            // Sneak + right-click the wheel: no more bets, spin now (for anyone with a bet down).
+            Map<Bet, Long> mine = game.all().get(p.getUniqueId());
+            if (mine != null && !mine.isEmpty()) spin();
+            else plugin.lang().send(p, "roulette.spin-needs-bet");
+            return;
+        }
         if (part == wheelHit) {
             new RouletteBoard(plugin, p, game, () -> status(p)).open();
             return;
@@ -526,10 +550,16 @@ final class RouletteTable extends Table {
     }
 
     @Override
+    protected List<Solid> solids() {
+        return List.of(new Solid(TABLE_X0, -TABLE_Z, TABLE_X1, TABLE_Z, 0, 1));
+    }
+
+    @Override
     protected void cleared() {
         cells.clear();
         wheelHit = null;
         java.util.Arrays.fill(pockets, null);
+        java.util.Arrays.fill(frets, null);
         ball = null;
         label = null;
         dealer = null;
@@ -556,7 +586,7 @@ final class RouletteTable extends Table {
         StringBuilder s = new StringBuilder("<gold><b>ROULETTE</b>\n");
         switch (phase) {
             case IDLE -> s.append("<gray>Right-click the layout to bet\nRight-click the wheel for the board");
-            case BETTING -> s.append("<yellow>Bets close in ").append(countdown);
+            case BETTING -> s.append("<yellow>Bets close in ").append(countdown).append("\n<gray>Sneak + right-click the wheel to spin now");
             case SPINNING -> s.append("<white>No more bets");
             case RESULT -> s.append(Roulette.mini(result)).append(" <white>").append(Roulette.colour(result).toUpperCase(java.util.Locale.ROOT));
         }

@@ -112,6 +112,11 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     }
 
     @Override
+    protected List<Solid> solids() {
+        return List.of(new Solid(-APOTHEM, -DEPTH, APOTHEM, 0.3f, 0, 1));
+    }
+
+    @Override
     protected void cleared() {
         dealerLabel = null;
         dealer = null;
@@ -153,6 +158,8 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         if (phase == Phase.RESULTS) return;
         if (players[s] == null) {
             sit(p, s);
+        } else if (players[s].getUniqueId().equals(p.getUniqueId()) && p.isSneaking()) {
+            rebet(p, s);
         } else if (players[s].getUniqueId().equals(p.getUniqueId())) {
             ready[s] = true;
             p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.4f);
@@ -207,6 +214,25 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         lang.send(p, "bj.seated", Lang.tag("bet", bj().money(bet)));
         p.playSound(p, Sound.BLOCK_CHAIN_PLACE, 0.8f, 1.5f);
         if (phase == Phase.IDLE) startBetting();
+        labels();
+    }
+
+    /** Sneak + right-click your circle before the round: the next bet amount, the old bet back. */
+    private void rebet(Player p, int s) {
+        long old = bets[s];
+        long next = bj().changeBet(p, 1);
+        plugin.money().give(p, old);
+        if (!plugin.money().take(p, next)) {
+            plugin.money().take(p, old);
+            bj().changeBet(p, -1);
+            plugin.lang().send(p, "no-money", Lang.tag("bet", bj().money(next)));
+            return;
+        }
+        bets[s] = next;
+        ready[s] = false;
+        p.sendActionBar(plugin.lang().get(p, "status",
+                Lang.tag("amount", bj().money(plugin.money().balance(p))), Lang.tag("bet", bj().money(next))));
+        p.playSound(p, Sound.BLOCK_CHAIN_PLACE, 0.6f, 1.8f);
         labels();
     }
 

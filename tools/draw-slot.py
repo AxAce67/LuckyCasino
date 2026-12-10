@@ -113,15 +113,11 @@ def belly():
     for y in range(H):  # soft light from above
         k = 1.25 - 0.5 * y / H
         d.line([(0, y), (W, y)], fill=(int(22 * k), int(20 * k), int(30 * k), 255))
-    d.rectangle([18, 18, W - 19, H - 19], outline=GOLD + (255,), width=3)
-    f = font(96)
-    t = "7"
-    w = d.textlength(t, font=f)
-    d.text(((W - w) / 2, 40), t, font=f, fill=GOLD + (255,))
-    f2 = font(40)
+    d.rectangle([18, 18, W - 19, H - 19], outline=(120, 104, 64, 255), width=2)
+    f2 = font(30)
     t = "LUCKY CASINO"
     w = d.textlength(t, font=f2)
-    d.text(((W - w) / 2, 170), t, font=f2, fill=(220, 210, 190, 255))
+    d.text(((W - w) / 2, H / 2 - 18), t, font=f2, fill=(170, 150, 100, 255))
     return wide(img)
 
 
@@ -149,10 +145,10 @@ def led():
     for y in range(0, H, 6):
         for x in range(0, W, 6):
             d.point((x + 2, y + 2), fill=(45, 12, 12, 255))
-    f = font(50)
-    t = "JACKPOT 7 7 7"
+    f = font(36)
+    t = "GOOD LUCK"
     w = d.textlength(t, font=f)
-    d.text(((W - w) / 2, (H - 50) / 2 - 4), t, font=f, fill=(255, 60, 40, 255))
+    d.text(((W - w) / 2, (H - 36) / 2 - 3), t, font=f, fill=(220, 90, 50, 255))
     d.rectangle([2, 2, W - 3, H - 3], outline=(120, 120, 130, 255), width=5)
     return wide(img)
 
@@ -165,11 +161,11 @@ def topper():
     for y in range(H):
         k = 0.8 + 0.5 * math.sin(math.pi * y / H)
         d.line([(0, y), (W, y)], fill=(int(18 * k), int(16 * k), int(26 * k), 255))
-    d.rectangle([10, 10, W - 11, H - 11], outline=GOLD + (255,), width=3)
-    f = font(78)
-    t = "LUCKY 7"
+    d.rectangle([10, 10, W - 11, H - 11], outline=(120, 104, 64, 255), width=2)
+    f = font(48)
+    t = "SLOTS"
     w = d.textlength(t, font=f)
-    d.text(((W - w) / 2, (H - 78) / 2 - 6), t, font=f, fill=GOLD + (255,))
+    d.text(((W - w) / 2, (H - 48) / 2 - 4), t, font=f, fill=(200, 176, 110, 255))
     return wide(img)
 
 
@@ -198,9 +194,6 @@ def slot_model():
         "gold": tex("slot_gold", gloss(GOLD, 32, 3)),
         "belly": tex("slot_belly", belly()[0]),
         "deck": tex("slot_deck", deck()),
-        "bet": tex("slot_btn_bet", button((200, 170, 70), "BET")),
-        "max": tex("slot_btn_max", button((190, 110, 50), "MAX")),
-        "spin": tex("slot_btn_spin", button((70, 160, 90), "SPIN")),
         "led": tex("slot_led", led()[0]),
         "topper": tex("slot_topper", topper()[0]),
         "glass": tex("slot_glass", glass_red()),
@@ -217,9 +210,7 @@ def slot_model():
     e.append(box(-0.24, 0.14, FRONT - 0.04, 0.24, 0.25, FRONT + 0.06, "chrome", up="black"))
     # Button deck sticking out, buttons on top.
     e.append(box(-hw - 0.01, 0.62, BACK, hw + 0.01, 0.68, FRONT + 0.14, "deck", sides="chrome"))
-    e.append(box(-0.36, 0.68, FRONT + 0.03, -0.22, 0.70, FRONT + 0.12, "black", up="bet"))
-    e.append(box(-0.18, 0.68, FRONT + 0.03, -0.04, 0.70, FRONT + 0.12, "black", up="max"))
-    e.append(box(0.08, 0.68, FRONT + 0.02, 0.34, 0.705, FRONT + 0.13, "black", up="spin"))
+    # The buttons are models of their own (slot_button_*), so they can be pressed.
     # Upper cabinet: a back, pillars either side of the window, a sill and a header, all leaving room for the drums.
     e.append(box(-hw, 0.68, BACK, hw, 1.36, -0.22, "red", sides="side"))
     e.append(box(-WINDOW_X - 0.02, WINDOW_LO, -0.22, WINDOW_X + 0.02, WINDOW_HI, -0.2, "black"))
@@ -250,10 +241,24 @@ def slot_model():
     print("slot_machine: %d elements" % len(e))
 
 
+def button_models():
+    """One button each: a 16 pixel cap, shown at the size SlotTable gives it."""
+    for name, colour, text in (("bet", (196, 168, 80), "BET"), ("max", (186, 112, 56), "MAX"), ("spin", (72, 150, 92), "SPIN")):
+        t = tex("slot_btn_" + name, button(colour, text))
+        faces = {n: {"uv": [0, 0, 16, 16], "texture": "#cap"} for n in ("up",)}
+        faces.update({n: {"uv": [0, 0, 16, 3], "texture": "#rim"} for n in ("north", "south", "east", "west")})
+        faces["down"] = {"uv": [0, 0, 16, 16], "texture": "#rim"}
+        m = {"textures": {"cap": t, "rim": "luckycasino:item/slot_black", "particle": t}, "display": DISPLAY,
+             "elements": [{"from": [0, 6.5, 0], "to": [16, 9.5, 16], "faces": faces}]}
+        with open(os.path.join(MODELS, "slot_button_%s.json" % name), "w") as f:
+            json.dump(m, f, separators=(",", ":"))
+
+
 def main():
     os.makedirs(MODELS, exist_ok=True)
     os.makedirs(TEXTURES, exist_ok=True)
     slot_model()
+    button_models()
 
 
 if __name__ == "__main__":
