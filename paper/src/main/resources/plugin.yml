@@ -11,7 +11,7 @@ softdepend: [Vault, VaultUnlocked, BallastEconomy, PlaceholderAPI]
 commands:
   casino:
     description: Casino games.
-    usage: /casino [game|odds|top|stats|vip|limit|pause|log|place|remove|reload]
+    usage: /casino [game|bet|odds|top|stats|vip|limit|pause|log|place|remove|reload]
 
 permissions:
   luckycasino.play:

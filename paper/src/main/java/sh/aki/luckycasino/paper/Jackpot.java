@@ -62,9 +62,8 @@ final class Jackpot {
     /** Pays out the pool for a jackpot on {@code bet}; returns the amount (0 when switched off). */
     long win(long bet) {
         if (!enabled()) return 0;
-        java.util.List<Long> bets = plugin.settings().slot().bets();
         beforeWin = pool.poolHundredths();
-        long paid = pool.win(bet, java.util.Collections.max(bets));
+        long paid = pool.win(bet, plugin.chips().biggest());
         dirty = true;
         save();
         return paid;

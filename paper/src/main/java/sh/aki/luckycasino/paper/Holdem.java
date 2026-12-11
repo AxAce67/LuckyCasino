@@ -18,7 +18,6 @@ import sh.aki.luckycasino.core.holdem.PokerHand;
 final class Holdem {
     private final LuckyCasinoPlugin plugin;
     private final SecureRandom random = new SecureRandom();
-    private final Map<UUID, Integer> anteIndex = new HashMap<>();
 
     Holdem(LuckyCasinoPlugin plugin) {
         this.plugin = plugin;
@@ -29,17 +28,14 @@ final class Holdem {
     }
 
     long ante(Player p) {
-        return settings().ante(anteIndex.getOrDefault(p.getUniqueId(), 0));
+        return plugin.chips().get(p);
     }
 
     long changeAnte(Player p, int by) {
-        int i = Math.floorMod(anteIndex.getOrDefault(p.getUniqueId(), 0) + by, settings().antes().size());
-        anteIndex.put(p.getUniqueId(), i);
-        return settings().ante(i);
+        return plugin.chips().step(p, by);
     }
 
     void forget(Player p) {
-        anteIndex.remove(p.getUniqueId());
     }
 
     String money(double amount) {

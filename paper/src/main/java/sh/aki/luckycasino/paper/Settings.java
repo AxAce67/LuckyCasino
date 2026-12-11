@@ -16,7 +16,7 @@ import sh.aki.luckycasino.core.blackjack.Shoe;
 /** config.yml, checked as a whole: a bad edit is refused and the old settings stay. */
 record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, BlackjackSettings blackjack, RouletteSettings roulette,
                 TableGameSettings baccarat, TableGameSettings sicbo, TableGameSettings bigsix, TableGameSettings craps, TableGameSettings race, HoldemSettings holdem, KenoSettings keno,
-                AnnounceSettings announce, LogSettings log, VipSettings vip, String language) {
+                AnnounceSettings announce, LogSettings log, VipSettings vip, String language, List<Long> chips) {
 
     /** Big wins told to everyone: won at least {@code minWin}, or paid {@code multiplier} times the bet (0: never). */
     record AnnounceSettings(long minWin, long multiplier, String webhook) {}
@@ -98,7 +98,7 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
             BAC_TABLE, SICBO_TABLE, SICBO_SHAKER, BIGSIX_TABLE, BIGSIX_WHEEL, BIGSIX_STAND, HOLDEM_TABLE, CRAPS_TABLE, RACE_TABLE,
             horseModel(1), horseModel(2), horseModel(3), horseModel(4), horseModel(5));
     /** Roulette chips, smallest value first; the chip values in the config take these colours in turn. */
-    static final List<String> CHIP_COLOURS = List.of("white", "red", "green", "black", "purple");
+    static final List<String> CHIP_COLOURS = List.of("white", "red", "green", "black", "purple", "orange", "yellow");
 
     static String chipModel(int index) {
         return "luckycasino:chip_" + CHIP_COLOURS.get(Math.floorMod(index, CHIP_COLOURS.size()));
@@ -142,11 +142,30 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
                 c.getString("pack.bind", "0.0.0.0"),
                 c.getString("pack.url", "").trim());
         if (pack.port() < 1 || pack.port() > 65535) throw new IllegalArgumentException("pack.port must be 1-65535");
-        return new Settings(pack, limits(c.getConfigurationSection("limits")), slot(c.getConfigurationSection("slot")), blackjack(c.getConfigurationSection("blackjack")),
-                roulette(c.getConfigurationSection("roulette")), tableGame(c, "baccarat", 15), tableGame(c, "sicbo", 20),
-                tableGame(c, "bigsix", 20), tableGame(c, "craps", 20), tableGame(c, "race", 20), holdem(c.getConfigurationSection("holdem")), keno(c.getConfigurationSection("keno")),
-                announce(c.getConfigurationSection("announce")), log(c.getConfigurationSection("log")), vip(c.getConfigurationSection("vip")),
-                language(c.getString("language", "auto")));
+        List<Long> chips = chips(c);
+        return new Settings(pack, limits(c.getConfigurationSection("limits")), slot(c.getConfigurationSection("slot"), chips),
+                blackjack(c.getConfigurationSection("blackjack"), chips), roulette(c.getConfigurationSection("roulette"), chips),
+                tableGame(c, "baccarat", 15, chips), tableGame(c, "sicbo", 20, chips), tableGame(c, "bigsix", 20, chips),
+                tableGame(c, "craps", 20, chips), tableGame(c, "race", 20, chips), holdem(c.getConfigurationSection("holdem"), chips),
+                new KenoSettings(chips), announce(c.getConfigurationSection("announce")), log(c.getConfigurationSection("log")),
+                vip(c.getConfigurationSection("vip")), language(c.getString("language", "auto")), chips);
+    }
+
+    static final List<Long> DEFAULT_CHIPS = List.of(100L, 500L, 1_000L, 5_000L, 10_000L, 50_000L, 100_000L);
+
+    /** The amounts players bet in, every game alike, smallest first. */
+    private static List<Long> chips(FileConfiguration c) {
+        if (!c.contains("chips")) return DEFAULT_CHIPS;
+        List<Long> chips = c.getLongList("chips");
+        if (chips.isEmpty() || chips.size() > CHIP_COLOURS.size()) {
+            throw new IllegalArgumentException("chips needs 1 to " + CHIP_COLOURS.size() + " amounts");
+        }
+        for (int i = 0; i < chips.size(); i++) {
+            if (chips.get(i) <= 0 || (i > 0 && chips.get(i) <= chips.get(i - 1))) {
+                throw new IllegalArgumentException("chips must be positive and go up, smallest first");
+            }
+        }
+        return List.copyOf(chips);
     }
 
     private static String language(String s) {
@@ -204,7 +223,7 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
         return new LimitSettings(bet, loss, s.getBoolean("self", true), pause);
     }
 
-    private static SlotSettings slot(ConfigurationSection s) {
+    private static SlotSettings slot(ConfigurationSection s, List<Long> bets) {
         if (s == null) throw new IllegalArgumentException("slot is missing");
 
         Map<String, Look> looks = new LinkedHashMap<>();
@@ -246,9 +265,6 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
         SlotRules rules = new SlotRules(reels, pays);
         rules.odds(); // refuses tables too large to count
 
-        List<Long> bets = s.getLongList("bets");
-        if (bets.isEmpty() || bets.stream().anyMatch(b -> b <= 0)) throw new IllegalArgumentException("slot.bets needs positive amounts");
-
         double cooldown = s.getDouble("cooldown", 0.5);
         if (cooldown < 0) throw new IllegalArgumentException("slot.cooldown cannot be negative");
         ConfigurationSection j = s.getConfigurationSection("progressive");
@@ -257,11 +273,11 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
         long seed = j == null ? 10_000 : j.getLong("seed", 10_000);
         if (rate < 0 || rate > 0.5) throw new IllegalArgumentException("slot.progressive.share must be between 0 and 0.5");
         if (seed < 0) throw new IllegalArgumentException("slot.progressive.seed cannot be negative");
-        return new SlotSettings(rules, List.copyOf(bets), Math.round(cooldown * 1000),
+        return new SlotSettings(rules, bets, Math.round(cooldown * 1000),
                 Math.max(0, s.getLong("announce-multiplier", 50)), Map.copyOf(looks), new Progressive(on, rate, seed));
     }
 
-    private static BlackjackSettings blackjack(ConfigurationSection s) {
+    private static BlackjackSettings blackjack(ConfigurationSection s, List<Long> bets) {
         if (s == null) throw new IllegalArgumentException("blackjack is missing");
         String pays = s.getString("blackjack-pays", "3:2");
         String[] ratio = pays.split(":");
@@ -275,52 +291,37 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("blackjack.blackjack-pays must look like 3:2");
         }
-        List<Long> bets = s.getLongList("bets");
-        if (bets.isEmpty() || bets.stream().anyMatch(b -> b <= 0)) throw new IllegalArgumentException("blackjack.bets needs positive amounts");
         int betting = s.getInt("betting-seconds", 8), turn = s.getInt("turn-seconds", 20);
         if (betting < 1 || turn < 5) throw new IllegalArgumentException("blackjack.betting-seconds must be 1 or more and turn-seconds 5 or more");
-        return new BlackjackSettings(rules, List.copyOf(bets), betting, turn,
+        return new BlackjackSettings(rules, bets, betting, turn,
                 item(s, "card-item", "paper"), item(s, "chip-item", "red_dye"));
     }
 
-    private static RouletteSettings roulette(ConfigurationSection s) {
+    private static RouletteSettings roulette(ConfigurationSection s, List<Long> chips) {
         if (s == null) throw new IllegalArgumentException("roulette is missing");
-        List<Long> chips = s.getLongList("chips");
-        if (chips.isEmpty() || chips.stream().anyMatch(b -> b <= 0)) throw new IllegalArgumentException("roulette.chips needs positive amounts");
         int betting = s.getInt("betting-seconds", 20);
         if (betting < 5) throw new IllegalArgumentException("roulette.betting-seconds must be 5 or more");
         long max = s.getLong("max-bet", 0);
         if (max < 0) throw new IllegalArgumentException("roulette.max-bet cannot be negative");
-        return new RouletteSettings(List.copyOf(chips), betting, max);
+        return new RouletteSettings(chips, betting, max);
     }
 
     /** A missing section takes the defaults, so configs from older versions keep working. */
-    private static TableGameSettings tableGame(FileConfiguration c, String name, int seconds) {
+    private static TableGameSettings tableGame(FileConfiguration c, String name, int seconds, List<Long> chips) {
         ConfigurationSection s = c.getConfigurationSection(name);
-        if (s == null) return new TableGameSettings(List.of(10L, 50L, 100L, 500L, 1000L), seconds, 0);
-        List<Long> chips = s.getLongList("chips");
-        if (chips.isEmpty() || chips.stream().anyMatch(b -> b <= 0)) throw new IllegalArgumentException(name + ".chips needs positive amounts");
+        if (s == null) return new TableGameSettings(chips, seconds, 0);
         int betting = s.getInt("betting-seconds", seconds);
         if (betting < 5) throw new IllegalArgumentException(name + ".betting-seconds must be 5 or more");
         long max = s.getLong("max-bet", 0);
         if (max < 0) throw new IllegalArgumentException(name + ".max-bet cannot be negative");
-        return new TableGameSettings(List.copyOf(chips), betting, max);
+        return new TableGameSettings(chips, betting, max);
     }
 
-    private static KenoSettings keno(ConfigurationSection s) {
-        if (s == null) return new KenoSettings(List.of(10L, 50L, 100L, 500L, 1000L));
-        List<Long> bets = s.getLongList("bets");
-        if (bets.isEmpty() || bets.stream().anyMatch(b -> b <= 0)) throw new IllegalArgumentException("keno.bets needs positive amounts");
-        return new KenoSettings(List.copyOf(bets));
-    }
-
-    private static HoldemSettings holdem(ConfigurationSection s) {
-        if (s == null) return new HoldemSettings(List.of(10L, 50L, 100L, 500L, 1000L), 20);
-        List<Long> antes = s.getLongList("antes");
-        if (antes.isEmpty() || antes.stream().anyMatch(b -> b <= 0)) throw new IllegalArgumentException("holdem.antes needs positive amounts");
+    private static HoldemSettings holdem(ConfigurationSection s, List<Long> antes) {
+        if (s == null) return new HoldemSettings(antes, 20);
         int turn = s.getInt("turn-seconds", 20);
         if (turn < 5) throw new IllegalArgumentException("holdem.turn-seconds must be 5 or more");
-        return new HoldemSettings(List.copyOf(antes), turn);
+        return new HoldemSettings(antes, turn);
     }
 
     private static Material item(ConfigurationSection s, String key, String fallback) {

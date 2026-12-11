@@ -163,8 +163,6 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         if (phase == Phase.RESULTS) reset();
         if (players[s] == null) {
             sit(p, s);
-        } else if (players[s].getUniqueId().equals(p.getUniqueId()) && p.isSneaking()) {
-            rebet(p, s);
         } else if (players[s].getUniqueId().equals(p.getUniqueId())) {
             ready[s] = true;
             p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.4f);
@@ -249,14 +247,23 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         chips.get(s).clear();
     }
 
-    /** Sneak + right-click your circle before the round: the next bet amount, the old bet back. */
+    /** A new chip picked while sitting before the round: the bet becomes it. */
+    @Override
+    protected void chipChanged(LuckyCasinoPlugin plugin, Player p) {
+        this.plugin = plugin;
+        int s = seatOfPlayer(p);
+        if (s >= 0 && (phase == Phase.IDLE || phase == Phase.BETTING) && players[s] != null && bets[s] != bj().bet(p)) rebet(p, s);
+        else super.chipChanged(plugin, p);
+    }
+
+    /** The bet in seat {@code s} to the player's chip; the old bet back. */
     private void rebet(Player p, int s) {
         long old = bets[s];
-        long next = bj().changeBet(p, 1);
+        long next = bj().bet(p);
         // Only the difference changes hands, so nothing is left half done if the economy says no.
         boolean ok = next >= old ? plugin.stake(p, next - old) : plugin.money().give(p, old - next);
         if (!ok) {
-            bj().changeBet(p, -1);
+            plugin.chips().set(p, old);
             if (next < old) plugin.lang().send(p, "refund-failed");
             else if (!plugin.limits().justRefused(p)) plugin.lang().send(p, "no-money", Lang.tag("bet", bj().money(next)));
             return;
@@ -681,7 +688,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         });
         StringBuilder d = new StringBuilder("<gold><b>" + sign(plugin, "sign.title.blackjack") + "</b>");
         switch (phase) {
-            case IDLE -> d.append("\n").append(sign(plugin, "sign.bj.idle"));
+            case IDLE -> d.append("\n").append(sign(plugin, "sign.bj.idle")).append("\n").append(sign(plugin, "sign.chips"));
             case BETTING -> d.append("\n").append(sign(plugin, "sign.closing", "seconds", countdown));
             case PLAYING, RESULTS -> {
                 if (!dealerShown.isEmpty()) {

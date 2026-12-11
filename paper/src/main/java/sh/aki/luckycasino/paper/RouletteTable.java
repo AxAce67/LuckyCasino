@@ -362,8 +362,8 @@ final class RouletteTable extends Table {
     void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
         theGame(plugin);
         // The wheel: with a bet down, right-click says you're ready (it spins when everyone betting is);
-        // otherwise, or sneaking, it opens the board.
-        if (part == wheelHit && !p.isSneaking() && phase == Phase.BETTING && !game.of(p.getUniqueId()).isEmpty()) {
+        // otherwise it opens the board (also a button in the chip menu).
+        if (part == wheelHit && phase == Phase.BETTING && !game.of(p.getUniqueId()).isEmpty()) {
             spinNow(p);
             return;
         }
@@ -379,6 +379,13 @@ final class RouletteTable extends Table {
             clearResult();
         }
         if (game.place(p, b) && phase == Phase.IDLE) startBetting();
+    }
+
+    @Override
+    protected java.util.List<ChipMenu.Extra> extras(LuckyCasinoPlugin plugin, Player p) {
+        theGame(plugin);
+        return java.util.List.of(ChipMenu.extra(org.bukkit.Material.MAP, plugin.lang().get(p, "chips.board"),
+                () -> new RouletteBoard(plugin, p, game, () -> status(p), () -> spinNow(p)).open()));
     }
 
     @Override
@@ -693,7 +700,8 @@ final class RouletteTable extends Table {
         });
         StringBuilder s = new StringBuilder("<gold><b>" + sign(plugin, "sign.title.roulette") + "</b>\n");
         switch (phase) {
-            case IDLE -> s.append(sign(plugin, "sign.idle")).append("\n").append(sign(plugin, "sign.roulette.board"));
+            case IDLE -> s.append(sign(plugin, "sign.idle")).append("\n").append(sign(plugin, "sign.roulette.board"))
+                    .append("\n").append(sign(plugin, "sign.chips"));
             case BETTING -> s.append(sign(plugin, "sign.closing", "seconds", countdown)).append("\n")
                     .append(sign(plugin, "sign.roulette.spin", "ready", readyCount(), "all", game.all().size()));
             case SPINNING -> s.append(sign(plugin, "sign.no-more"));

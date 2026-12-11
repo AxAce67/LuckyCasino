@@ -87,6 +87,22 @@ abstract class Table {
     /** Left-click on one of the table's clickable parts. */
     abstract void hit(LuckyCasinoPlugin plugin, Player p, Entity part);
 
+    /** Sneak + right-click, the same at every table: the chips to bet with, and this table's own buttons. */
+    void sneak(LuckyCasinoPlugin plugin, Player p, Entity part) {
+        new ChipMenu(plugin, p, () -> chipChanged(plugin, p), extras(plugin, p)).open();
+    }
+
+    /** A chip was picked in the menu. */
+    protected void chipChanged(LuckyCasinoPlugin plugin, Player p) {
+        p.sendActionBar(plugin.lang().get(p, "status", Lang.tag("amount", plugin.money().format(plugin.money().balance(p))),
+                Lang.tag("bet", plugin.money().format(plugin.chips().get(p)))));
+    }
+
+    /** Buttons of this table's own under the chips. */
+    protected java.util.List<ChipMenu.Extra> extras(LuckyCasinoPlugin plugin, Player p) {
+        return java.util.List.of();
+    }
+
     /** Forgets references to the entities once they are removed. */
     protected void cleared() {}
 

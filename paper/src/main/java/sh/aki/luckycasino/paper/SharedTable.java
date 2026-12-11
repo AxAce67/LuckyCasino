@@ -181,8 +181,8 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         // Done looking at the result: on to the next round.
         if (phase == Phase.RESULT) endResult();
         if (part == main) {
-            // With a bet down: ready (the round plays once everyone betting is); otherwise, or sneaking, the board.
-            if (!p.isSneaking() && phase == Phase.BETTING && !book.of(p.getUniqueId()).isEmpty()) {
+            // With a bet down: ready (the round plays once everyone betting is); otherwise the board (also in the chip menu).
+            if (phase == Phase.BETTING && !book.of(p.getUniqueId()).isEmpty()) {
                 ready(p);
                 return;
             }
@@ -197,6 +197,13 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         }
         playerEnd.put(p.getUniqueId(), cellEnd.getOrDefault(part, 0));
         book.place(p, b);
+    }
+
+    @Override
+    protected java.util.List<ChipMenu.Extra> extras(LuckyCasinoPlugin plugin, Player p) {
+        book(plugin);
+        return java.util.List.of(ChipMenu.extra(org.bukkit.Material.MAP, plugin.lang().get(p, "chips.board"),
+                () -> board(p, book, () -> status(p), () -> ready(p)).open()));
     }
 
     @Override
@@ -516,7 +523,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         });
         StringBuilder s = new StringBuilder("<gold><b>" + sign(plugin, "sign.title." + game()) + "</b>\n");
         switch (phase) {
-            case IDLE -> s.append(sign(plugin, "sign.idle"));
+            case IDLE -> s.append(sign(plugin, "sign.idle")).append("\n").append(sign(plugin, "sign.chips"));
             case BETTING -> s.append(sign(plugin, "sign.closing", "seconds", countdown)).append("\n")
                     .append(sign(plugin, "sign.start", "part", sign(plugin, "sign.part." + mainName()), "ready", readyCount(), "all", book.all().size()));
             case PLAYING -> s.append(sign(plugin, "sign.no-more"));

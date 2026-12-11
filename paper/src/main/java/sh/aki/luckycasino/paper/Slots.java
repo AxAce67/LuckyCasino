@@ -22,7 +22,6 @@ import sh.aki.luckycasino.core.SlotRules;
 final class Slots {
     private final LuckyCasinoPlugin plugin;
     private final SecureRandom random = new SecureRandom();
-    private final Map<UUID, Integer> betIndex = new HashMap<>();
     private final Map<UUID, Long> lastSpin = new HashMap<>();
     private final Set<UUID> playing = new HashSet<>();
 
@@ -35,21 +34,16 @@ final class Slots {
     }
 
     long bet(Player p) {
-        return settings().bet(betIndex.getOrDefault(p.getUniqueId(), 0));
+        return plugin.chips().get(p);
     }
 
     long changeBet(Player p, int by) {
-        int size = settings().bets().size();
-        int i = Math.floorMod(betIndex.getOrDefault(p.getUniqueId(), 0) + by, size);
-        betIndex.put(p.getUniqueId(), i);
-        return settings().bet(i);
+        return plugin.chips().step(p, by);
     }
 
     /** The biggest bet. */
     long maxBet(Player p) {
-        int i = settings().bets().size() - 1;
-        betIndex.put(p.getUniqueId(), i);
-        return settings().bet(i);
+        return plugin.chips().max(p);
     }
 
     String money(double amount) {
@@ -155,7 +149,6 @@ final class Slots {
     }
 
     void forget(Player p) {
-        betIndex.remove(p.getUniqueId());
         lastSpin.remove(p.getUniqueId());
     }
 

@@ -14,7 +14,6 @@ import sh.aki.luckycasino.core.Wager;
 abstract class SharedGame<B extends Wager<O>, O> {
     protected final LuckyCasinoPlugin plugin;
     protected final SecureRandom random = new SecureRandom();
-    private final Map<UUID, Integer> chipIndex = new HashMap<>();
 
     SharedGame(LuckyCasinoPlugin plugin) {
         this.plugin = plugin;
@@ -65,17 +64,14 @@ abstract class SharedGame<B extends Wager<O>, O> {
     abstract String pays(B bet);
 
     long chip(Player p) {
-        return settings().chip(chipIndex.getOrDefault(p.getUniqueId(), 0));
+        return plugin.chips().get(p);
     }
 
     long changeChip(Player p, int by) {
-        int i = Math.floorMod(chipIndex.getOrDefault(p.getUniqueId(), 0) + by, settings().chips().size());
-        chipIndex.put(p.getUniqueId(), i);
-        return settings().chip(i);
+        return plugin.chips().step(p, by);
     }
 
     void forget(Player p) {
-        chipIndex.remove(p.getUniqueId());
     }
 
     String money(double amount) {

@@ -25,6 +25,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     private Money money;
     private Stats stats;
     private Jackpot jackpot;
+    private Chips chips;
     private Limits limits;
     private Announcer announcer;
     private AuditLog audit;
@@ -53,6 +54,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         tableKey = new NamespacedKey(this, "table");
         stats = new Stats(new File(getDataFolder(), "stats.yml"), getLogger());
         jackpot = new Jackpot(this);
+        chips = new Chips(this);
         limits = new Limits(this);
         announcer = new Announcer(this);
         audit = new AuditLog(this, new File(getDataFolder(), "logs"));
@@ -233,6 +235,10 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         if (!money.take(p, amount)) return false;
         limits.staked(p.getUniqueId(), amount);
         return true;
+    }
+
+    Chips chips() {
+        return chips;
     }
 
     Jackpot jackpot() {

@@ -446,7 +446,7 @@ final class HoldemTable extends Table {
         StringBuilder s = new StringBuilder("<gold><b>" + sign(plugin, "sign.title.holdem") + "</b>\n");
         String name = player == null ? "" : player.getName();
         switch (phase) {
-            case IDLE -> s.append(sign(plugin, "sign.holdem.idle"));
+            case IDLE -> s.append(sign(plugin, "sign.holdem.idle")).append("\n").append(sign(plugin, "sign.chips"));
             case DEALING -> s.append("<white>").append(name).append(" <gray>- ").append(sign(plugin, "sign.holdem.ante", "amount", MiniText.escape(holdem().money(ante))));
             case DECIDING -> s.append("<white>").append(name).append(" <gray>- ").append(sign(plugin, "sign.holdem.decide", "seconds", countdown));
             case SHOWDOWN -> s.append(sign(plugin, called ? "sign.holdem.called" : "sign.holdem.folded"));

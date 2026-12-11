@@ -14,7 +14,6 @@ final class KenoGame {
     private final LuckyCasinoPlugin plugin;
     private final RandomGenerator random = new java.security.SecureRandom();
     private final Map<UUID, TreeSet<Integer>> picks = new HashMap<>();
-    private final Map<UUID, Integer> betIndex = new HashMap<>();
     /** The last draw anyone saw, for the boards; null before the first. */
     private int[] lastDraw;
     private String lastPlayer;
@@ -28,12 +27,11 @@ final class KenoGame {
     }
 
     long bet(Player p) {
-        java.util.List<Long> bets = plugin.settings().keno().bets();
-        return bets.get(Math.floorMod(betIndex.getOrDefault(p.getUniqueId(), 0), bets.size()));
+        return plugin.chips().get(p);
     }
 
     void changeBet(Player p, int by) {
-        betIndex.merge(p.getUniqueId(), by, Integer::sum);
+        plugin.chips().step(p, by);
     }
 
     /** Marks or unmarks a number; false when the card is full. */
@@ -123,6 +121,5 @@ final class KenoGame {
 
     void forget(Player p) {
         picks.remove(p.getUniqueId());
-        betIndex.remove(p.getUniqueId());
     }
 }

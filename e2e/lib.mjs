@@ -23,11 +23,14 @@ export const flatText = n => {
 export const join = name => new Promise((ok, fail) => {
   const b = mineflayer.createBot({ host: '127.0.0.1', port: PORT, username: name, version: VERSION, auth: 'offline' });
   b.lines = [];
-  b.on('message', m => { const t = m.toString(); if (t.trim()) { b.lines.push(t); console.log(`  [${name}] ${t}`); } });
+  b.raw = [];
+  // Chat comes with the casino's mark ("[Casino] ") or a list bar (" ┃ "); tests match what follows it.
+  b.on('message', m => { const r = m.toString(); const t = r.replace(/^\[(Casino|カジノ)\] /, '').replace(/^ ┃ /, ''); if (t.trim()) { b.raw.push(r); b.lines.push(t); console.log(`  [${name}] ${r}`); } });
   // Action bar text arrives as an NBT text component; mineflayer does not read it on 1.21.8.
   b._client.on('action_bar', p => { const t = flatText(p.text); b.lines.push(t); console.log(`  [${name} action bar] ${t}`); });
   b._client.on('add_resource_pack', p => { b.pack = p; });
-  b.once('spawn', () => ok(b));
+  // The chip is kept with the player across runs: start every bot on the smallest, as a new player would.
+  b.once('spawn', async () => { await wait(300); b.chat('/casino bet 10'); await wait(400); b.lines = []; b.raw = []; ok(b); });
   b.once('kicked', r => fail(new Error('kicked ' + JSON.stringify(r))));
 });
 export const waitLine = async (b, re, ms = 5000) => {

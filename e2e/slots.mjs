@@ -88,7 +88,7 @@ check(!!hit, 'clickable part');
 
 a.lines = [];
 a.attack(hit);
-check(!!await waitLine(a, /Money: ¥[0-9,]+ +Bet: ¥100/), 'left-click changes the bet and shows money and bet');
+check(!!await waitLine(a, /Balance ¥[0-9,]+.*Bet ¥100/), 'left-click changes the bet and shows money and bet');
 await wait(300);
 
 const before = await balance(a);

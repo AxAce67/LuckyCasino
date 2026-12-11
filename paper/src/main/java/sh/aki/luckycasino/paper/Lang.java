@@ -62,8 +62,32 @@ final class Lang {
                 .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
 
+    /**
+     * Chat, all in one look: each message starts with the casino's mark, and the lines of a list (/casino stats,
+     * top, odds, vip, log, limit) under their heading with a bar instead, so a block reads as one.
+     */
     void send(Audience to, String key, TagResolver... tags) {
-        to.sendMessage(get(to, key, tags));
+        to.sendMessage(Component.text().append(row(key) ? get(to, "chat.row") : prefix(to)).append(get(to, key, tags)).build());
+    }
+
+    Component prefix(Audience to) {
+        return get(to, "chat.prefix");
+    }
+
+    private static final java.util.Set<String> ROWS = java.util.Set.of(
+            "me.week", "me.all", "top.line", "top.empty", "odds.line", "odds.stats", "odds.jackpot", "log.line",
+            "limits.own-is", "limits.own-none", "limits.server-bet", "limits.server-loss");
+
+    private static boolean row(String key) {
+        if (ROWS.contains(key)) return true;
+        if (key.startsWith("stats.")) return !key.equals("stats.header") && !key.equals("stats.unknown");
+        if (key.startsWith("vip.")) {
+            return switch (key) {
+                case "vip.header", "vip.up", "vip.up.all", "vip.claimed", "vip.failed", "vip.nothing", "vip.off" -> false;
+                default -> true;
+            };
+        }
+        return false;
     }
 
     static TagResolver tag(String name, Object value) {

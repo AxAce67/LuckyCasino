@@ -225,7 +225,8 @@ final class Tables implements Listener {
             plugin.lang().send(p, "no-economy");
             return;
         }
-        t.use(plugin, p, e.getRightClicked());
+        if (p.isSneaking()) t.sneak(plugin, p, e.getRightClicked());
+        else t.use(plugin, p, e.getRightClicked());
     }
 
     @EventHandler

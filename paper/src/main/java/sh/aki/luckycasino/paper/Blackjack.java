@@ -36,7 +36,6 @@ final class Blackjack {
 
     private final LuckyCasinoPlugin plugin;
     private final SecureRandom random = new SecureRandom();
-    private final Map<UUID, Integer> betIndex = new HashMap<>();
     private final Map<UUID, Game> seated = new HashMap<>();
     private volatile double edge = Double.NaN;
     private BlackjackRules edgeFor;
@@ -50,13 +49,11 @@ final class Blackjack {
     }
 
     long bet(Player p) {
-        return settings().bet(betIndex.getOrDefault(p.getUniqueId(), 0));
+        return plugin.chips().get(p);
     }
 
     long changeBet(Player p, int by) {
-        int i = Math.floorMod(betIndex.getOrDefault(p.getUniqueId(), 0) + by, settings().bets().size());
-        betIndex.put(p.getUniqueId(), i);
-        return settings().bet(i);
+        return plugin.chips().step(p, by);
     }
 
     String money(double amount) {
@@ -85,7 +82,6 @@ final class Blackjack {
     }
 
     void forget(Player p) {
-        betIndex.remove(p.getUniqueId());
     }
 
     /** Takes {@code amount} for a double or split, or says why not. */
@@ -139,7 +135,7 @@ final class Blackjack {
             }
             line = line.append(Component.space()).append(button);
         }
-        p.sendMessage(line);
+        p.sendMessage(Component.text().append(lang.prefix(p)).append(line).build());
         p.playSound(p, Sound.BLOCK_NOTE_BLOCK_PLING, 0.5f, 1.4f);
     }
 

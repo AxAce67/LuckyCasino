@@ -187,7 +187,7 @@ final class SlotTable extends Table {
         if (label == null) return;
         // Text displays are seen by everyone, so the hint is in the server's language; players get their own in chat.
         label.text(Component.text().append(MiniText.of("<gold><b>" + sign(plugin, "sign.title.slot") + "</b>")).appendNewline()
-                .append(MiniText.of(sign(plugin, "sign.slot"))).build());
+                .append(MiniText.of(sign(plugin, "sign.slot"))).appendNewline().append(MiniText.of(sign(plugin, "sign.chips"))).build());
     }
 
     /** Only the upper block: the lower one keeps the button deck clickable. A player can't fit under it anyway. */
@@ -202,7 +202,7 @@ final class SlotTable extends Table {
         // Free: the sign glows in turn, calling players over.
         String title = beat % 2 == 0 ? "<gold><b>" + sign(plugin, "sign.title.slot") + "</b>" : "<yellow><b>" + sign(plugin, "sign.title.slot") + "</b>";
         label.text(Component.text().append(MiniText.of(title)).appendNewline()
-                .append(MiniText.of(sign(plugin, "sign.slot"))).build());
+                .append(MiniText.of(sign(plugin, "sign.slot"))).appendNewline().append(MiniText.of(sign(plugin, "sign.chips"))).build());
     }
 
     /** Takes down the last win: the words go and the symbols stop glowing. */
@@ -259,10 +259,6 @@ final class SlotTable extends Table {
             }
         }
         if (part == buttonHits[2]) press(plugin, 2);
-        if (p.isSneaking()) {
-            changeBet(plugin, p);
-            return;
-        }
         if (play != null) {
             // Your own spin: a second press stops the reels at once, as on a real machine.
             if (play.player != p) plugin.lang().send(p, "busy");

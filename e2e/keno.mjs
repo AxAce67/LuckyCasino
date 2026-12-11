@@ -115,9 +115,9 @@ for (const c of cellBoxes.slice(0, 3)) {
   a.activateEntity(c);
   await wait(250);
 }
-const boardMarked = a.lines.filter(l => /marked/.test(l)).pop();
+const boardMarked = a.lines.filter(l => /Marked \d+/.test(l)).pop();
 check(!!boardMarked, `marking on the board: ${boardMarked}`);
-const markedCount = Number(boardMarked?.match(/(\d+) marked/)?.[1] ?? 0);
+const markedCount = Number(boardMarked?.match(/Marked (\d+)/)?.[1] ?? 0);
 start = await balance(a);
 a.lines = [];
 a.activateEntity(drawButton);

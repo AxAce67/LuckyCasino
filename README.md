@@ -64,6 +64,7 @@ In-game money only. Selling chips or spins for real money breaks the Minecraft E
 | `/casino blackjack` | Blackjack in a menu | `luckycasino.menu` |
 | `/casino roulette` | Roulette in a menu, on your own | `luckycasino.menu` |
 | `/casino baccarat`, `sicbo`, `bigsix`, `holdem`, `craps`, `race`, `keno` | The other games in a menu | `luckycasino.menu` |
+| `/casino bet [amount]` | Pick the amount you bet, the same at every game (no amount: the chip menu) | `luckycasino.play` |
 | `/casino odds` | Return, chance of each pay, and the totals so far | `luckycasino.play` |
 | `/casino top [week\|all\|best]` | Leaderboards | `luckycasino.play` |
 | `/casino stats [player]` | Your record: this week, all time, VIP rank and each game (`me` works too). Another player's needs `luckycasino.stats.others` | `luckycasino.play` |
@@ -136,11 +137,19 @@ The plugin builds `plugins/LuckyCasino/luckycasino.zip` from `plugins/LuckyCasin
 - Change the pictures by replacing the PNGs in `plugins/LuckyCasino/pack/assets/luckycasino/textures/item/`, then `/casino reload`.
 - Behind Velocity or BungeeCord, or to use your own web server, upload `luckycasino.zip` and set `pack.url`.
 
+## Choosing your bet
+
+One amount for every game: a chip on a layout, a slot spin, a blackjack hand, the hold'em ante. Sneak and
+right-click any table (or type `/casino bet`) for the chips, from ¥100 to ¥100,000 by default, and click one.
+Left-click at a table still steps through them one by one. `chips` in the config sets the amounts; there is no
+most per bet unless a game's `max-bet` sets one. At roulette and the other shared tables, the chip menu also
+opens the betting board; at keno, the game in a menu.
+
 ## Blackjack at a table
 
 Each seat has a betting circle on the felt; you click the circle.
 
-1. Right-click a circle to sit with your bet (left-click it first to change the bet).
+1. Right-click a circle to sit with your bet. Pick another chip before the deal and your bet changes with it.
 2. The cards are dealt when the betting time ends, or when everyone seated right-clicks their circle again.
 3. On your turn: right-click your circle to hit, left-click to stand, or use the buttons in chat (hit, stand, double, split).
 4. If you leave or wait too long, you stand. Before the deal, left-click your circle to leave with your bet back.
@@ -156,7 +165,7 @@ Each seat has a betting circle on the felt; you click the circle.
 These work like roulette: everyone at the table bets on the same coup, roll or spin.
 
 1. Right-click a place on the layout to put a chip there; left-click to take your chips off it.
-2. Left-click the shoe, the shaker or the wheel to change your chip; sneak and right-click it for the whole layout as a menu.
+2. Left-click the shoe, the shaker or the wheel to change your chip; right-click it with no bet down for the whole layout as a menu.
 3. The round starts when the betting time runs out, or as soon as everyone betting right-clicks the shoe, shaker or wheel.
 4. Walk more than five blocks away before then and your chips come back.
 
@@ -178,7 +187,7 @@ Horse racing is a shared table too: put chips on a horse, then ring the bell or 
 Keno is played in a keno lounge (`/casino place keno`) or with `/casino keno`. At the lounge, click numbers on the
 board to mark them (only you see your marks), set the bet (right-click BET for more, left-click for less), use QUICK
 PICK or CLEAR, and press DRAW. The blower tumbles its balls, the 20 drawn roll out onto the rack and light up on the
-board; your hits turn gold. Sneak and press DRAW for the same game in a menu.
+board; your hits turn gold. The chip menu (sneak + right-click) opens the same game in a menu.
 
 ## Casino hold'em at a table
 

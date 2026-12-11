@@ -241,7 +241,7 @@ final class KenoMachine extends Table {
             }
         }
         String line;
-        if (drawn == null) line = sign(plugin, "sign.keno.idle");
+        if (drawn == null) line = sign(plugin, "sign.keno.idle") + "  " + sign(plugin, "sign.chips");
         else if (drawMarks.isEmpty()) line = sign(plugin, "sign.keno.last") + (who == null ? "" : ": <white>" + MiniText.escape(who));
         else line = "<white>" + MiniText.escape(who) + "  " + sign(plugin, "sign.keno.hits", "hits", hits, "marks", drawMarks.size(), "out", out, "of", Keno.DRAWN);
         caption.text(MiniText.of(line));
@@ -267,6 +267,16 @@ final class KenoMachine extends Table {
             mine.put(n, plate);
         }
         render();
+    }
+
+    @Override
+    protected java.util.List<ChipMenu.Extra> extras(LuckyCasinoPlugin plugin, Player p) {
+        return java.util.List.of(ChipMenu.extra(org.bukkit.Material.BOOK, plugin.lang().get(p, "chips.keno-menu"), () -> new KenoMenu(plugin, p, this).open()));
+    }
+
+    @Override
+    protected void chipChanged(LuckyCasinoPlugin plugin, Player p) {
+        status(p);
     }
 
     private void status(Player p) {
@@ -329,10 +339,6 @@ final class KenoMachine extends Table {
                 drawMarks(p);
             }
             case DRAW -> {
-                if (p.isSneaking()) {
-                    new KenoMenu(plugin, p, this).open();
-                    return;
-                }
                 if (playing != null) {
                     plugin.lang().send(p, "keno.busy");
                     return;

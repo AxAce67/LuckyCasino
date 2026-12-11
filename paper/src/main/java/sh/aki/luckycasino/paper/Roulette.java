@@ -18,7 +18,6 @@ import sh.aki.luckycasino.core.roulette.Wheel;
 final class Roulette {
     private final LuckyCasinoPlugin plugin;
     private final SecureRandom random = new SecureRandom();
-    private final Map<UUID, Integer> chipIndex = new HashMap<>();
 
     Roulette(LuckyCasinoPlugin plugin) {
         this.plugin = plugin;
@@ -29,17 +28,14 @@ final class Roulette {
     }
 
     long chip(Player p) {
-        return settings().chip(chipIndex.getOrDefault(p.getUniqueId(), 0));
+        return plugin.chips().get(p);
     }
 
     long changeChip(Player p, int by) {
-        int i = Math.floorMod(chipIndex.getOrDefault(p.getUniqueId(), 0) + by, settings().chips().size());
-        chipIndex.put(p.getUniqueId(), i);
-        return settings().chip(i);
+        return plugin.chips().step(p, by);
     }
 
     void forget(Player p) {
-        chipIndex.remove(p.getUniqueId());
     }
 
     String money(double amount) {

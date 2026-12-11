@@ -412,6 +412,12 @@ final class TopBoard extends Table {
         lights = null;
     }
 
+    /** Nothing to bet here: sneaking is just a click. */
+    @Override
+    void sneak(LuckyCasinoPlugin plugin, Player p, Entity part) {
+        use(plugin, p, part);
+    }
+
     @Override
     void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
         if (!hits.contains(part)) return;

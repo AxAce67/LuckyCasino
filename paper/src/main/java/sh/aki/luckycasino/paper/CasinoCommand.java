@@ -63,6 +63,7 @@ final class CasinoCommand implements TabExecutor {
                     plugin.openGame(p, canonical(sub));
                 }
             }
+            case "bet", "chip", "chips" -> bet(sender, args);
             case "odds" -> odds(sender);
             case "top", "rank", "ranking" -> top(plugin, sender, args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "week");
             case "limit", "limits" -> {
@@ -357,12 +358,42 @@ final class CasinoCommand implements TabExecutor {
         }
     }
 
+    /** /casino bet: the chip menu; /casino bet 5000: that chip, for every game. */
+    private void bet(CommandSender sender, String[] args) {
+        Lang lang = plugin.lang();
+        if (!(sender instanceof Player p)) {
+            lang.send(sender, "players-only");
+            return;
+        }
+        if (plugin.money() == null) {
+            lang.send(p, "no-economy");
+            return;
+        }
+        if (args.length < 2) {
+            new ChipMenu(plugin, p).open();
+            return;
+        }
+        long amount;
+        try {
+            amount = Long.parseLong(args[1].replace(",", "").replace("_", ""));
+        } catch (NumberFormatException e) {
+            amount = -1;
+        }
+        if (!plugin.chips().values().contains(amount)) {
+            lang.send(p, "chips.unknown", Lang.tag("amounts", String.join(", ",
+                    plugin.chips().values().stream().map(v -> plugin.money().format(v)).toList())));
+            return;
+        }
+        plugin.chips().set(p, amount);
+        lang.send(p, "chips.set", Lang.tag("amount", plugin.money().format(amount)));
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> subs = sender.hasPermission("luckycasino.admin")
-                    ? List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "odds", "top", "stats", "vip", "limit", "pause", "log", "place", "remove", "reload")
-                    : List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "odds", "top", "stats", "vip", "limit", "pause");
+                    ? List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "bet", "odds", "top", "stats", "vip", "limit", "pause", "log", "place", "remove", "reload")
+                    : List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "bet", "odds", "top", "stats", "vip", "limit", "pause");
             return subs.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("place")) return Tables.GAMES;
@@ -370,6 +401,9 @@ final class CasinoCommand implements TabExecutor {
         if (args.length == 2 && args[0].equalsIgnoreCase("limit")) return List.of("1000", "10000", "off");
         if (args.length == 2 && args[0].equalsIgnoreCase("pause")) return List.of("1", "24", "168");
         if (args.length == 2 && args[0].equalsIgnoreCase("vip")) return List.of("claim");
+        if (args.length == 2 && args[0].equalsIgnoreCase("bet")) {
+            return plugin.chips().values().stream().map(String::valueOf).filter(s -> s.startsWith(args[1])).toList();
+        }
         if (args.length == 2 && (args[0].equalsIgnoreCase("log") || (args[0].equalsIgnoreCase("stats") && sender.hasPermission("luckycasino.stats.others")))) {
             return org.bukkit.Bukkit.getOnlinePlayers().stream().map(Player::getName)
                     .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT))).toList();

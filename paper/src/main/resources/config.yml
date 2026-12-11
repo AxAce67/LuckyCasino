@@ -5,6 +5,12 @@
 # English), and what everyone sees at once (signs at the tables, the boards, Discord) in the server's (Java's) language.
 language: auto
 
+# Amounts players bet in, the same at every game: one chip on a layout, the bet on a slot spin or a blackjack
+# hand, the ante at hold'em. Smallest first, up to 7 (each has its own chip colour). Players pick theirs by
+# sneaking and right-clicking any table, or with /casino bet. The biggest one wins the whole slot jackpot.
+# No most per bet beyond this: chips on a layout add up (each game's max-bet can cap that; 0 is no cap).
+chips: [100, 500, 1000, 5000, 10000, 50000, 100000]
+
 # Resource pack with the pictures (slot symbols and more).
 # Players who decline it still play: they see the plain items the pictures are drawn over.
 pack:
@@ -65,8 +71,6 @@ vip:
     - { id: diamond, name: "<#5ce1e6>Diamond", bet: 10000000, rebate: 0.03 }
 
 slot:
-  # Bets players choose from, in your currency. Players start on the first one.
-  bets: [10, 50, 100, 500, 1000]
   # Seconds between spins for the same player.
   cooldown: 0.5
   # Pay of this many times the bet or more is told to everyone nearby (0: never).
@@ -109,8 +113,6 @@ slot:
     - { line: "cherry * *", pays: 2 }
 
 blackjack:
-  # Bets players choose from. Players start on the first one.
-  bets: [10, 50, 100, 500, 1000]
   # Decks in the shoe, and how far into it the dealer goes before shuffling (0.75: three quarters).
   decks: 6
   penetration: 0.75
@@ -129,48 +131,35 @@ blackjack:
   chip-item: red_dye
 
 roulette:
-  # Chip values players choose from. Players start on the first one.
-  chips: [10, 50, 100, 500, 1000]
   # At a table: seconds to bet after the first chip goes down.
   betting-seconds: 20
   # Most one player can bet on one spin, in total (0: no limit).
   max-bet: 0
 
 baccarat:
-  # Chip values players choose from. Players start on the first one.
-  chips: [10, 50, 100, 500, 1000]
   # At a table: seconds to bet after the first chip goes down.
   betting-seconds: 15
   # Most one player can bet on one coup, in total (0: no limit).
   max-bet: 0
 
 sicbo:
-  chips: [10, 50, 100, 500, 1000]
   betting-seconds: 20
   max-bet: 0
 
 bigsix:
-  chips: [10, 50, 100, 500, 1000]
   betting-seconds: 20
   max-bet: 0
 
 craps:
   # Place bets pay their odds rounded down, as at a casino: 7 to 6 on ¥10 pays ¥11. Chips in sixes and fives pay in full.
-  chips: [10, 50, 100, 500, 1000]
   betting-seconds: 20
   max-bet: 0
 
 race:
-  chips: [10, 50, 100, 500, 1000]
   betting-seconds: 20
   max-bet: 0
 
 holdem:
-  # Antes players choose from; the call is twice the ante.
-  antes: [10, 50, 100, 500, 1000]
+  # The ante is the player's chip (see chips above); the call is twice the ante.
   # At a table: seconds to call or fold after the flop before the hand folds on its own.
   turn-seconds: 20
-
-keno:
-  # Bets players choose from. Every number of picks returns 88% to 92% of what is bet.
-  bets: [10, 50, 100, 500, 1000]
