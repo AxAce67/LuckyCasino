@@ -3,7 +3,7 @@
 Run from the repository root: python3 tools/draw-tables.py
 Needs Pillow (10.1 or newer, for its built-in font).
 
-Geometry here must match the Java tables (BaccaratTable, SicBoTable, BigSixTable, HoldemTable, CrapsTable): sizes in blocks, x to the
+Geometry here must match the Java tables (BaccaratTable, SicBoTable, BigSixTable, HoldemTable, CrapsTable, RaceTable): sizes in blocks, x to the
 table's right, z towards the players, the table standing on y 0 with its top at TOP. Tables are built at half size
 and shown at scale 2, so they may be up to six blocks across.
 """
@@ -453,6 +453,73 @@ def craps_table():
     rect_table("craps_table", -CR_X, CR_X, CR_Z0, CR_Z1, f)
 
 
+# --- Horse racing (RaceTable) ---------------------------------------------------------------------------
+
+RC_X, RC_Z0, RC_Z1 = 1.8, -1.0, 0.7
+RC_START, RC_FINISH, RC_LANE0, RC_LANE = -1.45, 1.35, -0.75, 0.14
+RC_BET_Z, RC_BET_W, RC_BET_D = 0.3, 0.48, 0.4
+RC_SILKS = [(200, 40, 40), (60, 150, 220), (230, 200, 50), (60, 170, 80), (170, 70, 190)]
+RC_ODDS = [2, 3, 4, 5, 7]
+RC_NAMES = ["THUNDER", "COMET", "CLOVER", "BISCUIT", "MIDNIGHT"]
+
+
+def race_table():
+    f = Felt(-RC_X + RAIL, RC_X - RAIL, RC_Z0 + RAIL, RC_Z1 - RAIL)
+    # The track: dirt lanes with white rails, the start gate and the chequered finish.
+    top, bottom = RC_LANE0 - RC_LANE / 2, RC_LANE0 + RC_LANE * 4.5
+    x0, y0 = f.p(RC_START - 0.12, top)
+    x1, y1 = f.p(RC_FINISH + 0.12, bottom)
+    f.d.rectangle([x0, y0, x1, y1], fill=(150, 108, 66, 255))
+    for k in range(6):
+        _, y = f.p(0, top + RC_LANE * k)
+        f.d.line([(x0, y), (x1, y)], fill=CREAM + (255,), width=6)
+    xs, _ = f.p(RC_START, 0)
+    f.d.line([(xs, y0), (xs, y1)], fill=CREAM + (255,), width=10)
+    xf, _ = f.p(RC_FINISH, 0)
+    sq = (y1 - y0) / 12
+    for i in range(12):
+        for j in range(2):
+            c = (20, 20, 20) if (i + j) % 2 else (245, 245, 245)
+            f.d.rectangle([xf - sq + j * sq, y0 + i * sq, xf + j * sq, y0 + (i + 1) * sq], fill=c + (255,))
+    for k in range(5):
+        f.text(RC_START - 0.06, RC_LANE0 + RC_LANE * k, str(k + 1), 0.07, fill=RC_SILKS[k])
+    f.text(0, bottom + 0.1, "LUCKY DOWNS", 0.08, fill=GOLD)
+    for k in range(5):
+        x = -1.0 + 0.5 * k
+        f.rect(x, RC_BET_Z, RC_BET_W - 0.02, RC_BET_D - 0.02, outline=CREAM, fill=RC_SILKS[k], width=8, radius=24)
+        ink = (30, 24, 10) if k == 2 else CREAM
+        f.text(x, RC_BET_Z - 0.09, str(k + 1), 0.09, fill=ink)
+        f.text(x, RC_BET_Z + 0.02, RC_NAMES[k], 0.045, fill=ink, max_w=RC_BET_W - 0.08)
+        f.text(x, RC_BET_Z + 0.1, "%d:1" % RC_ODDS[k], 0.05, fill=ink)
+    x, y = f.p(1.5, RC_BET_Z)
+    r = 0.14 * f.k
+    f.d.ellipse([x - r, y - r, x + r, y + r], outline=GOLD + (255,), width=10)
+    rect_table("race_table", -RC_X, RC_X, RC_Z0, RC_Z1, f)
+
+
+def horses():
+    """Little horses with jockeys, nose towards model -x (the item's display turns it to run along +x)."""
+    coat = tex("race_coat", noise((120, 78, 44), 16, 10, 3))
+    mane = tex("race_mane", noise((40, 28, 20), 16, 6, 4))
+    for k, silk in enumerate(RC_SILKS):
+        t = {"coat": coat, "mane": mane, "silk": tex("race_silk_%d" % (k + 1), noise(silk, 16, 12, 10 + k)),
+             "skin": "luckycasino:item/race_mane"}
+
+        def b(x0, y0, z0, x1, y1, z1, tt):
+            return {"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": {n: face(tt) for n in ("north", "south", "east", "west", "up", "down")}}
+
+        e = [b(4, 5, 6, 12, 9, 10, "coat"),                      # body
+             b(4.5, 0, 6.3, 5.8, 5, 7.5, "coat"), b(4.5, 0, 8.5, 5.8, 5, 9.7, "coat"),      # front legs
+             b(10.2, 0, 6.3, 11.5, 5, 7.5, "coat"), b(10.2, 0, 8.5, 11.5, 5, 9.7, "coat"),  # back legs
+             b(2.5, 8, 6.8, 5, 12, 9.2, "coat"),                  # neck
+             b(0.5, 10.5, 6.9, 3.5, 12.8, 9.1, "coat"),           # head
+             b(3.5, 9, 7.6, 5.5, 13, 8.4, "mane"),                # mane
+             b(12, 6, 7.4, 13.5, 9, 8.6, "mane"),                 # tail
+             b(6.5, 9, 6.6, 9.5, 12.5, 9.4, "silk"),              # jockey
+             b(6.8, 12.5, 7, 8.8, 14, 9, "silk")]                 # cap
+        write("horse_%d" % (k + 1), t, e)
+
+
 # --- Dice -----------------------------------------------------------------------------------------------
 
 def die_face(n):
@@ -503,6 +570,8 @@ def main():
     bigsix_stand()
     holdem_table()
     craps_table()
+    race_table()
+    horses()
     dice()
     shaker()
 

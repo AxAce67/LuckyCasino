@@ -124,6 +124,11 @@ craps:
   betting-seconds: 20
   max-bet: 0
 
+race:
+  chips: [10, 50, 100, 500, 1000]
+  betting-seconds: 20
+  max-bet: 0
+
 holdem:
   # Antes players choose from; the call is twice the ante.
   antes: [10, 50, 100, 500, 1000]

@@ -15,7 +15,7 @@ import sh.aki.luckycasino.core.blackjack.Shoe;
 
 /** config.yml, checked as a whole: a bad edit is refused and the old settings stay. */
 record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, BlackjackSettings blackjack, RouletteSettings roulette,
-                TableGameSettings baccarat, TableGameSettings sicbo, TableGameSettings bigsix, TableGameSettings craps, HoldemSettings holdem) {
+                TableGameSettings baccarat, TableGameSettings sicbo, TableGameSettings bigsix, TableGameSettings craps, TableGameSettings race, HoldemSettings holdem) {
 
     /** The slots' progressive jackpot: share of each bet added to the pool, and where the pool starts. */
     record Progressive(boolean enabled, double rate, long seed) {}
@@ -78,16 +78,21 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
     static final String SLOT_BET = "luckycasino:slot_button_bet", SLOT_MAX = "luckycasino:slot_button_max", SLOT_SPIN = "luckycasino:slot_button_spin";
     static final String BAC_TABLE = "luckycasino:bac_table", SICBO_TABLE = "luckycasino:sicbo_table", SICBO_SHAKER = "luckycasino:sicbo_shaker";
     static final String BIGSIX_TABLE = "luckycasino:bigsix_table", BIGSIX_WHEEL = "luckycasino:bigsix_wheel", BIGSIX_STAND = "luckycasino:bigsix_stand";
-    static final String HOLDEM_TABLE = "luckycasino:holdem_table", CRAPS_TABLE = "luckycasino:craps_table";
+    static final String HOLDEM_TABLE = "luckycasino:holdem_table", CRAPS_TABLE = "luckycasino:craps_table", RACE_TABLE = "luckycasino:race_table";
     /** 3D models, drawn over the card item. */
     static final List<String> MODELS = List.of(SLOT_MACHINE, BJ_TABLE, DEALER, ROULETTE_BOWL, ROULETTE_HEAD, ROULETTE_BALL,
             ROULETTE_DOLLY, ROULETTE_TABLE, ROULETTE_FRET, SLOT_BET, SLOT_MAX, SLOT_SPIN,
-            BAC_TABLE, SICBO_TABLE, SICBO_SHAKER, BIGSIX_TABLE, BIGSIX_WHEEL, BIGSIX_STAND, HOLDEM_TABLE, CRAPS_TABLE);
+            BAC_TABLE, SICBO_TABLE, SICBO_SHAKER, BIGSIX_TABLE, BIGSIX_WHEEL, BIGSIX_STAND, HOLDEM_TABLE, CRAPS_TABLE, RACE_TABLE,
+            horseModel(1), horseModel(2), horseModel(3), horseModel(4), horseModel(5));
     /** Roulette chips, smallest value first; the chip values in the config take these colours in turn. */
     static final List<String> CHIP_COLOURS = List.of("white", "red", "green", "black", "purple");
 
     static String chipModel(int index) {
         return "luckycasino:chip_" + CHIP_COLOURS.get(Math.floorMod(index, CHIP_COLOURS.size()));
+    }
+
+    static String horseModel(int n) {
+        return "luckycasino:horse_" + n;
     }
 
     static String dieModel(int n) {
@@ -126,7 +131,7 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
         if (pack.port() < 1 || pack.port() > 65535) throw new IllegalArgumentException("pack.port must be 1-65535");
         return new Settings(pack, limits(c.getConfigurationSection("limits")), slot(c.getConfigurationSection("slot")), blackjack(c.getConfigurationSection("blackjack")),
                 roulette(c.getConfigurationSection("roulette")), tableGame(c, "baccarat", 15), tableGame(c, "sicbo", 20),
-                tableGame(c, "bigsix", 20), tableGame(c, "craps", 20), holdem(c.getConfigurationSection("holdem")));
+                tableGame(c, "bigsix", 20), tableGame(c, "craps", 20), tableGame(c, "race", 20), holdem(c.getConfigurationSection("holdem")));
     }
 
     private static LimitSettings limits(ConfigurationSection s) {
