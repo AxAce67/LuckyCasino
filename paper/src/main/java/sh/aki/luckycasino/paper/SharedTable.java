@@ -377,7 +377,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
                 if (c == null) continue;
                 Vector3f spot = chipSpot(c, seen.merge(c, 1, Integer::sum) - 1);
                 shown.addAll(settleStake(plugin, at, values, spot, chipSize(c), amount, back, tray, order++));
-                if (back > 0) lit.add(c);
+                if (back > amount) lit.add(c);
                 if (back <= 0 && lost == null) lost = spot;
                 if (back > amount && won == null) won = spot;
                 if (back <= 0) swept = true;
@@ -450,7 +450,9 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             settle();
         }
         cancelTimer();
-        if (phase == Phase.BETTING || phase == Phase.IDLE) book.refundAll();
+        // Whatever is left on the book after the round (bets put down while the result showed, craps bets
+        // carried over) goes back, or is rolled out if it can't be taken back.
+        book.close();
         phase = Phase.IDLE;
         clearShown();
     }

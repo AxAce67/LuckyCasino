@@ -85,7 +85,14 @@ abstract class Table {
         World w = Bukkit.getWorld(world);
         if (w == null || spawned()) return;
         despawn();
-        build(plugin, w, base(w));
+        try {
+            build(plugin, w, base(w));
+        } catch (RuntimeException e) {
+            // One broken table must not stop the plugin or leave half its entities behind.
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "Could not build the " + game() + " at " + x + " " + y + " " + z, e);
+            despawn();
+            return;
+        }
         // Not while the chunk is still loading.
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (placeBarriers(w)) plugin.tables().save();

@@ -180,8 +180,28 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         return payout(p, game, bet, paid, false);
     }
 
+    /**
+     * Gives a bet back. A refund the economy refuses is logged (severe, and "unrefunded" in the play log) so it can
+     * be made good by hand. Returns whether it went through.
+     */
+    boolean refund(org.bukkit.OfflinePlayer p, String game, long amount) {
+        if (amount <= 0 || p == null) return true;
+        if (money.give(p, amount)) {
+            limits.released(p.getUniqueId(), amount);
+            return true;
+        }
+        getLogger().severe("Could not give " + p.getName() + " their bet of " + amount + " back at " + game);
+        try {
+            audit.write(p, "unrefunded", game, amount, 0);
+        } catch (RuntimeException e) {
+            getLogger().log(Level.WARNING, "Could not log a refund", e);
+        }
+        return false;
+    }
+
     /** {@code jackpot}: the slots' jackpot was won, which has its own announcement. */
     boolean payout(org.bukkit.OfflinePlayer p, String game, long bet, long paid, boolean jackpot) {
+        if (p != null) limits.released(p.getUniqueId(), bet);
         boolean ok = paid <= 0 || money.give(p, paid);
         if (!ok) getLogger().severe("Could not pay " + p.getName() + " " + paid + " for " + game);
         stats.add(p, game, bet, paid);
@@ -203,7 +223,9 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     /** Takes a bet: within the player's limits, and if they have the money. A refused limit has told them why. */
     boolean stake(org.bukkit.entity.Player p, long amount) {
         if (limits.refuse(p, amount)) return false;
-        return money.take(p, amount);
+        if (!money.take(p, amount)) return false;
+        limits.staked(p.getUniqueId(), amount);
+        return true;
     }
 
     Jackpot jackpot() {

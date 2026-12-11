@@ -18,7 +18,16 @@ final class BigSixBoard extends SharedBoard<BigSix.Segment, BigSix.Segment> {
 
     BigSixBoard(LuckyCasinoPlugin plugin, Player player, Book<BigSix.Segment, BigSix.Segment> book, Supplier<Component> status, Runnable ready) {
         super(plugin, plugin.bigsix(), player, book, status, ready);
-        at = plugin.bigsix().lastIndex;
+        at = book.history().isEmpty() ? 0 : place(book.history().getFirst());
+    }
+
+    /**
+     * Where on the wheel to show {@code s}: the last spin's place if that is what it drew, else the first place with
+     * that segment (another table or menu may have spun since, and the last place belongs to it).
+     */
+    private int place(BigSix.Segment s) {
+        int last = ((BigSixGame) game).lastIndex;
+        return BigSix.WHEEL.get(last) == s ? last : BigSix.WHEEL.indexOf(s);
     }
 
     @Override
@@ -81,7 +90,7 @@ final class BigSixBoard extends SharedBoard<BigSix.Segment, BigSix.Segment> {
 
     @Override
     void showResult(BigSix.Segment s) {
-        at = ((BigSixGame) game).lastIndex;
+        at = place(s);
         super.showResult(s);
     }
 }

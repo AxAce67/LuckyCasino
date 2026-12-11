@@ -23,6 +23,8 @@ final class Jackpot {
     private boolean dirty;
     private final Set<TextDisplay> signs = Collections.newSetFromMap(new WeakHashMap<>());
     private long shown = -1;
+    /** The pool before the last win, to put back if the winner could not be paid. */
+    private long beforeWin = -1;
 
     Jackpot(LuckyCasinoPlugin plugin) {
         this.plugin = plugin;
@@ -61,10 +63,20 @@ final class Jackpot {
     long win(long bet) {
         if (!enabled()) return 0;
         java.util.List<Long> bets = plugin.settings().slot().bets();
+        beforeWin = pool.poolHundredths();
         long paid = pool.win(bet, java.util.Collections.max(bets));
         dirty = true;
         save();
         return paid;
+    }
+
+    /** The last win could not be paid: the pool goes back to what it was. */
+    void unwin() {
+        if (beforeWin < 0) return;
+        pool.restore(beforeWin);
+        beforeWin = -1;
+        dirty = true;
+        save();
     }
 
     void save() {
@@ -86,11 +98,14 @@ final class Jackpot {
     }
 
     private String text() {
-        return enabled() ? "<gold><b>JACKPOT</b> <yellow>" + MiniText.escape(plugin.money().format(pool())) : "";
+        if (!enabled()) return "";
+        // No economy yet (one that loads after us): the bare number until it comes.
+        String amount = plugin.money() == null ? String.format(java.util.Locale.ROOT, "%,d", pool()) : plugin.money().format(pool());
+        return "<gold><b>JACKPOT</b> <yellow>" + MiniText.escape(amount);
     }
 
     private void drawSigns() {
-        long now = enabled() ? pool() : -2;
+        long now = enabled() ? pool() * 2 + (plugin.money() == null ? 1 : 0) : -2;
         if (now == shown) return;
         shown = now;
         String t = text();

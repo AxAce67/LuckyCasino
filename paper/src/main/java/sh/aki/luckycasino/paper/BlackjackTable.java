@@ -253,13 +253,15 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     private void rebet(Player p, int s) {
         long old = bets[s];
         long next = bj().changeBet(p, 1);
-        plugin.money().give(p, old);
-        if (!plugin.stake(p, next)) {
-            plugin.money().take(p, old);
+        // Only the difference changes hands, so nothing is left half done if the economy says no.
+        boolean ok = next >= old ? plugin.stake(p, next - old) : plugin.money().give(p, old - next);
+        if (!ok) {
             bj().changeBet(p, -1);
-            if (!plugin.limits().justRefused(p)) plugin.lang().send(p, "no-money", Lang.tag("bet", bj().money(next)));
+            if (next < old) plugin.lang().send(p, "refund-failed");
+            else if (!plugin.limits().justRefused(p)) plugin.lang().send(p, "no-money", Lang.tag("bet", bj().money(next)));
             return;
         }
+        if (next < old) plugin.limits().released(p.getUniqueId(), old - next);
         bets[s] = next;
         ready[s] = false;
         drawChips(s);
@@ -282,7 +284,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         OfflinePlayer p = players[s];
         if (p == null) return;
         long bet = bets[s];
-        plugin.money().give(p, bet);
+        plugin.refund(p, "blackjack", bet);
         bj().leave(p, this);
         players[s] = null;
         bets[s] = 0;

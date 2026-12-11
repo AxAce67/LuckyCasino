@@ -91,6 +91,7 @@ final class Slots {
                 log.info(player.getName() + " hit the jackpot: " + paid + " on a bet of " + bet + " (" + pool + " from the progressive pool)");
             }
             this.paid = paid;
+            if (pool > 0 && !ok) plugin.jackpot().unwin();
             if (pool > 0 && ok) plugin.jackpot().announce(player, pool);
             if (!player.isOnline()) return;
             Lang lang = plugin.lang();

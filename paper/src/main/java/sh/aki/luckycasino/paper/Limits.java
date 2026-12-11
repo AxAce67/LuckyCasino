@@ -20,6 +20,26 @@ final class Limits {
     private final LuckyCasinoPlugin plugin;
     /** Players just refused a bet: the caller should not also say they lack the money. */
     private final Set<UUID> refused = new HashSet<>();
+    /**
+     * Money each player has down on rounds not settled yet. Counted against the caps as if lost, so chips spread
+     * over many places in one round can't go past a cap.
+     */
+    private final java.util.Map<UUID, Long> pending = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A bet was taken. */
+    void staked(UUID id, long amount) {
+        if (amount > 0) pending.merge(id, amount, Long::sum);
+    }
+
+    /** A bet was settled or given back. */
+    void released(UUID id, long amount) {
+        if (amount <= 0) return;
+        pending.computeIfPresent(id, (k, v) -> v - amount > 0 ? v - amount : null);
+    }
+
+    long pending(UUID id) {
+        return pending.getOrDefault(id, 0L);
+    }
 
     Limits(LuckyCasinoPlugin plugin) {
         this.plugin = plugin;
@@ -61,11 +81,13 @@ final class Limits {
         Lang lang = plugin.lang();
         Settings.LimitSettings s = settings();
         long[] day = plugin.stats().today(p.getUniqueId());
+        // Bets still on the table count as lost until their round is settled.
+        long down = pending(p.getUniqueId()), lost = Math.max(0, day[0] - day[1]) + down;
         switch (key) {
             case "limits.paused" -> lang.send(p, key, Lang.tag("time", hours(pauseLeft(p.getUniqueId()))));
-            case "limits.daily-bet" -> lang.send(p, key, Lang.tag("amount", money(s.dailyBet())), Lang.tag("bet", money(day[0])));
-            case "limits.daily-loss" -> lang.send(p, key, Lang.tag("amount", money(s.dailyLoss())), Lang.tag("bet", money(Math.max(0, day[0] - day[1]))));
-            default -> lang.send(p, key, Lang.tag("amount", money(own(p.getUniqueId()))), Lang.tag("bet", money(Math.max(0, day[0] - day[1]))));
+            case "limits.daily-bet" -> lang.send(p, key, Lang.tag("amount", money(s.dailyBet())), Lang.tag("bet", money(day[0] + down)));
+            case "limits.daily-loss" -> lang.send(p, key, Lang.tag("amount", money(s.dailyLoss())), Lang.tag("bet", money(lost)));
+            default -> lang.send(p, key, Lang.tag("amount", money(own(p.getUniqueId()))), Lang.tag("bet", money(lost)));
         }
         p.playSound(p, org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.5f);
         return true;
@@ -76,8 +98,9 @@ final class Limits {
         if (pauseLeft(id) > 0) return "limits.paused";
         Settings.LimitSettings s = settings();
         long[] day = plugin.stats().today(id);
-        long lost = Math.max(0, day[0] - day[1]);
-        if (s.dailyBet() > 0 && day[0] + amount > s.dailyBet()) return "limits.daily-bet";
+        long down = pending(id);
+        long lost = Math.max(0, day[0] - day[1]) + down;
+        if (s.dailyBet() > 0 && day[0] + down + amount > s.dailyBet()) return "limits.daily-bet";
         if (s.dailyLoss() > 0 && lost + amount > s.dailyLoss()) return "limits.daily-loss";
         long own = own(id);
         if (own > 0 && lost + amount > own) return "limits.own";

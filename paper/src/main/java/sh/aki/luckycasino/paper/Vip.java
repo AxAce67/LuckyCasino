@@ -122,12 +122,16 @@ final class Vip {
             lang.send(p, "vip.nothing");
             return;
         }
+        // Marked taken and saved before paying, so a crash after the payment can't let it be taken twice.
+        Stats s = plugin.stats();
+        s.setPlayerString(id, CLAIMED, lastWeekId());
+        s.save();
         if (!plugin.money().give(p, amount)) {
+            s.setPlayerString(id, CLAIMED, null);
+            s.save();
             lang.send(p, "vip.failed");
             return;
         }
-        Stats s = plugin.stats();
-        s.setPlayerString(id, CLAIMED, lastWeekId());
         s.setPlayerValue(id, REBATE_PAID, s.playerValue(id, REBATE_PAID, 0) + amount);
         plugin.audit().write(p, "rebate", "vip", 0, amount);
         lang.send(p, "vip.claimed", Lang.tag("amount", plugin.money().format(amount)));

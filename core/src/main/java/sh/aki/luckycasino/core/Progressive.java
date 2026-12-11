@@ -33,6 +33,11 @@ public final class Progressive {
         hundredths = Math.addExact(hundredths, Math.round(bet * 100 * rate));
     }
 
+    /** Puts the pool back as it was (a payout that could not be made). */
+    public void restore(long poolHundredths) {
+        hundredths = Math.max(poolHundredths, Math.multiplyExact(seed, 100));
+    }
+
     /** Pays the jackpot on {@code bet} where the biggest bet is {@code maxBet}; returns what it pays. */
     public long win(long bet, long maxBet) {
         if (bet <= 0 || maxBet <= 0) return 0;

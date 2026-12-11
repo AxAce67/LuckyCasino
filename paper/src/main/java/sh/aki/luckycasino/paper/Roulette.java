@@ -161,10 +161,15 @@ final class Roulette {
         long remove(Player p, Bet bet) {
             if (!open) return 0;
             Map<Bet, Long> mine = bets.get(p.getUniqueId());
-            Long amount = mine == null ? null : mine.remove(bet);
+            Long amount = mine == null ? null : mine.get(bet);
             if (amount == null) return 0;
+            if (!plugin.money().give(p, amount)) {
+                plugin.lang().send(p, "refund-failed");
+                return 0;
+            }
+            plugin.limits().released(p.getUniqueId(), amount);
+            mine.remove(bet);
             if (mine.isEmpty()) bets.remove(p.getUniqueId());
-            plugin.money().give(p, amount);
             p.sendActionBar(plugin.lang().get(p, "roulette.removed", Lang.tag("bet", money(amount)), Lang.tag("on", name(p, bet))));
             p.playSound(p, Sound.BLOCK_CHAIN_BREAK, 0.7f, 1.4f);
             changed();
@@ -188,7 +193,7 @@ final class Roulette {
         void refundAll() {
             for (Map.Entry<UUID, Map<Bet, Long>> e : bets.entrySet()) {
                 long sum = e.getValue().values().stream().mapToLong(Long::longValue).sum();
-                plugin.money().give(players.get(e.getKey()), sum);
+                plugin.refund(players.get(e.getKey()), "roulette", sum);
             }
             bets.clear();
             open = true;

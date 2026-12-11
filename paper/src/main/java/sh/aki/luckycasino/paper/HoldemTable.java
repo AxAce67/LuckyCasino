@@ -305,9 +305,7 @@ final class HoldemTable extends Table {
         if (phase == Phase.DEALING || phase == Phase.DECIDING) {
             // Cut short by the server, not by the player: the ante comes back.
             seq.cancel();
-            if (player != null && ante > 0 && !plugin.money().give(player, ante)) {
-                plugin.getLogger().severe("Could not give back " + player.getName() + "'s hold'em ante of " + ante);
-            }
+            plugin.refund(player, "holdem", ante);
             Player online = player == null ? null : player.getPlayer();
             if (online != null) plugin.lang().send(online, "holdem.table.refund", Lang.tag("bet", holdem().money(ante)));
         } else if (phase == Phase.SHOWDOWN) {

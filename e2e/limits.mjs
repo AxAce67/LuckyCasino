@@ -39,16 +39,29 @@ check(!!await waitLine(a, /You have no daily loss limit/, 3000), 'no limit at fi
 a.chat('/casino limit 30');
 check(!!await waitLine(a, /Your daily loss limit is now ¥30/, 3000), 'limit set to ¥30');
 
+// Chips on the roulette layout count as lost until the spin, so luck plays no part: three ¥10 chips go down,
+// the fourth is refused. Asking to raise the limit only takes effect tomorrow, so the next chip is refused too.
 const before = await balance(a);
-const r = await spinUntilRefused(a, 40, /your own daily loss limit/);
-check(!!r.refused, `a spin was refused: ${r.refused}`);
-const lost = before - await balance(a);
-check(lost <= 30 && lost + 10 > 30, `refused only when ¥10 more could pass ¥30 (lost ${lost})`);
+a.chat('/casino roulette');
+const rwin = await new Promise(r => a.once('windowOpen', r));
+await wait(500);
+const chip = async () => {
+  a.lines = [];
+  await a.clickWindow(16, 0, 0);
+  const l = await waitLine(a, /loss limit|Bet ¥/, 3000);
+  await wait(300);
+  return l && /your own daily loss limit/.test(l) ? l : null;
+};
+let placed = 0, refused = null;
+for (let i = 0; i < 5 && !refused; i++) { refused = await chip(); if (!refused) placed++; }
+check(!!refused && placed === 3, `three chips, then refused (${placed}): ${refused}`);
 a.lines = [];
 a.chat('/casino limit 1000');
 check(!!await waitLine(a, /goes up to ¥1,000 tomorrow/, 3000), 'raising waits until tomorrow');
-const r2 = await spinUntilRefused(a, 1, /your own daily loss limit/);
-check(!!r2.refused, 'still refused after asking to raise it');
+check(!!await chip(), 'still refused after asking to raise it');
+a.closeWindow(rwin);
+await wait(1500);
+check(await balance(a) === before, 'chips given back on closing');
 
 // A break: nothing at all until it ends.
 a.lines = [];

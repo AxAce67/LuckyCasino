@@ -140,10 +140,16 @@ final class Book<B extends Wager<O>, O> {
             return 0;
         }
         Map<B, Long> mine = bets.get(p.getUniqueId());
-        Long amount = mine == null ? null : mine.remove(bet);
+        Long amount = mine == null ? null : mine.get(bet);
         if (amount == null) return 0;
+        // The money first: a refund the economy refuses leaves the chips where they are.
+        if (!plugin.money().give(p, amount)) {
+            plugin.lang().send(p, "refund-failed");
+            return 0;
+        }
+        plugin.limits().released(p.getUniqueId(), amount);
+        mine.remove(bet);
         if (mine.isEmpty()) bets.remove(p.getUniqueId());
-        plugin.money().give(p, amount);
         p.sendActionBar(plugin.lang().get(p, "game.removed", Lang.tag("bet", game.money(amount)), Lang.tag("on", game.name(p, bet))));
         p.playSound(p, Sound.BLOCK_CHAIN_BREAK, 0.7f, 1.4f);
         changed();
@@ -175,11 +181,33 @@ final class Book<B extends Wager<O>, O> {
         }
     }
 
-    /** Gives every bet back (the table went away before the round). */
+    /**
+     * Ends the book for good (the table is removed, the server stops): bets that may be taken back are given back,
+     * and bets carried over a roll that can't be (a craps pass line on a point) are rolled out to the end, as they
+     * would have been at the table. Giving those back would let a player cash out a bet that is behind.
+     */
+    void close() {
+        for (Map.Entry<UUID, Map<B, Long>> e : bets.entrySet()) {
+            long sum = 0;
+            for (var it = e.getValue().entrySet().iterator(); it.hasNext(); ) {
+                var b = it.next();
+                if (locked(e.getKey(), b.getKey())) continue;
+                sum += b.getValue();
+                it.remove();
+            }
+            plugin.refund(players.get(e.getKey()), game.id(), sum);
+        }
+        bets.values().removeIf(Map::isEmpty);
+        open = true;
+        playOut();
+        refundAll();
+    }
+
+    /** Gives every bet back (the round never started). */
     void refundAll() {
         for (Map.Entry<UUID, Map<B, Long>> e : bets.entrySet()) {
             long sum = e.getValue().values().stream().mapToLong(Long::longValue).sum();
-            plugin.money().give(players.get(e.getKey()), sum);
+            plugin.refund(players.get(e.getKey()), game.id(), sum);
         }
         bets.clear();
         locked.clear();
@@ -242,7 +270,8 @@ final class Book<B extends Wager<O>, O> {
 
     /** Whether a bet won on the latest outcome (for highlighting). */
     static <B extends Wager<O>, O> boolean won(B bet, O outcome) {
-        return bet.payout(1, outcome) > 0;
+        // More back than was bet: a push (baccarat's tie for player and banker) only gives the bet back.
+        return bet.payout(1000, outcome) > 1000;
     }
 
 }

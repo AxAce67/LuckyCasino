@@ -634,11 +634,9 @@ final class RouletteTable extends Table {
     void finish(LuckyCasinoPlugin plugin) {
         theGame(plugin);
         cancelTimer();
-        switch (phase) {
-            case BETTING, IDLE -> game.refundAll();
-            case SPINNING -> finishSpin();
-            case RESULT -> { }
-        }
+        if (phase == Phase.SPINNING) finishSpin();
+        // Bets left after the spin (put down while the result showed) go back too.
+        game.refundAll();
         clearDolly();
         phase = Phase.IDLE;
     }
