@@ -68,7 +68,7 @@ PROPS
 tail -n0 -f cmds | "$JAVA" -Xmx2G -jar paper.jar --nogui >console.log 2>&1 &
 SERVER_PID=$!
 stop() {
-  echo stop >>cmds
+  echo stop >>"$DIR/cmds"
   for _ in $(seq 60); do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
   kill "$SERVER_PID" 2>/dev/null
   pkill -f "tail -n0 -f cmds" 2>/dev/null
