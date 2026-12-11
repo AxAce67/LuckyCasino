@@ -13,6 +13,7 @@ import sh.aki.luckycasino.core.SlotRules;
 import sh.aki.luckycasino.core.blackjack.BlackjackRound;
 import sh.aki.luckycasino.core.blackjack.BlackjackRules;
 
+/** {@code /casino}: the main menu, each game, the bet, records, limits and the admin commands, with tab completion. */
 final class CasinoCommand implements TabExecutor {
     private final LuckyCasinoPlugin plugin;
 

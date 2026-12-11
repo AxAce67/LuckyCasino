@@ -19,6 +19,10 @@ import org.bukkit.event.server.ServiceRegisterEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
+/**
+ * The plugin: loads the settings and the games, holds the shared services (money, chips, limits, stats, VIP,
+ * jackpot, language), takes every stake and pays every win, and routes menu clicks to their {@link Menu}.
+ */
 public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     private Settings settings;
     private Lang lang;

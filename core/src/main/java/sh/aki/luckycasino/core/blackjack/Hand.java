@@ -3,6 +3,7 @@ package sh.aki.luckycasino.core.blackjack;
 import java.util.ArrayList;
 import java.util.List;
 
+/** One blackjack hand: its cards, its bet, and whether it was doubled or split. Totals count one ace as 11 when that does not bust. */
 public final class Hand {
     final List<Card> cards = new ArrayList<>();
     long bet;

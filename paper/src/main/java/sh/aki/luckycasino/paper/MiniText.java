@@ -3,6 +3,7 @@ package sh.aki.luckycasino.paper;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 
+/** MiniMessage text without italics, and escaping for values put into it. */
 final class MiniText {
     private MiniText() {}
 

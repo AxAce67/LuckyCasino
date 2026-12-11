@@ -98,10 +98,6 @@ final class Vip {
         return plugin.stats().player(id, true).bet();
     }
 
-    long rebatePaid(UUID id) {
-        return plugin.stats().playerValue(id, REBATE_PAID, 0);
-    }
-
     /** A round settled, its totals already counted: marks a new rank. */
     void round(OfflinePlayer p, long bet) {
         if (p == null || !enabled()) return;
