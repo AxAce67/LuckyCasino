@@ -34,6 +34,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     private BigSixGame bigsix;
     private CrapsGame craps;
     private RaceGame race;
+    private KenoGame keno;
     private Holdem holdem;
     private Tables tables;
     private Looks looks;
@@ -57,6 +58,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         bigsix = new BigSixGame(this);
         craps = new CrapsGame(this);
         race = new RaceGame(this);
+        keno = new KenoGame(this);
         holdem = new Holdem(this);
         findMoney();
 
@@ -183,6 +185,10 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         return sicbo;
     }
 
+    KenoGame keno() {
+        return keno;
+    }
+
     RaceGame race() {
         return race;
     }
@@ -261,6 +267,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
             case "holdem" -> new HoldemMenu(this, p).open();
             case "craps" -> new CrapsBoard(this, p, craps.book(), null, null).open();
             case "race" -> new RaceBoard(this, p, race.book(), null, null).open();
+            case "keno" -> new KenoMenu(this, p).open();
             default -> throw new IllegalArgumentException(game);
         }
     }
@@ -294,6 +301,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         bigsix.forget(e.getPlayer());
         craps.forget(e.getPlayer());
         race.forget(e.getPlayer());
+        keno.forget(e.getPlayer());
         holdem.forget(e.getPlayer());
     }
 }

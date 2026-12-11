@@ -54,7 +54,7 @@ final class CasinoCommand implements TabExecutor {
                     plugin.openRoulette(p);
                 }
             }
-            case "baccarat", "bac", "sicbo", "dice", "bigsix", "wheel", "holdem", "poker", "craps", "race", "horses" -> {
+            case "baccarat", "bac", "sicbo", "dice", "bigsix", "wheel", "holdem", "poker", "craps", "race", "horses", "keno" -> {
                 if (!(sender instanceof Player p)) {
                     lang.send(sender, "players-only");
                 } else if (!p.hasPermission("luckycasino.menu") || !p.hasPermission("luckycasino.play")) {
@@ -202,6 +202,8 @@ final class CasinoCommand implements TabExecutor {
         stats(sender, "craps");
         lang.send(sender, "odds.race", Lang.tag("edge", Settings.percent(sh.aki.luckycasino.core.race.HorseRace.edge())));
         stats(sender, "race");
+        lang.send(sender, "odds.keno");
+        stats(sender, "keno");
     }
 
     /** The leaderboard in chat: "week" (this week's net winners), "all" (all time) or "best" (biggest single wins). */
@@ -248,8 +250,8 @@ final class CasinoCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> subs = sender.hasPermission("luckycasino.admin")
-                    ? List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "odds", "top", "me", "limit", "pause", "place", "remove", "reload")
-                    : List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "odds", "top", "me", "limit", "pause");
+                    ? List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "odds", "top", "me", "limit", "pause", "place", "remove", "reload")
+                    : List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "odds", "top", "me", "limit", "pause");
             return subs.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("place")) return Tables.GAMES;

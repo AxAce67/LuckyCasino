@@ -15,7 +15,7 @@ import sh.aki.luckycasino.core.blackjack.Shoe;
 
 /** config.yml, checked as a whole: a bad edit is refused and the old settings stay. */
 record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, BlackjackSettings blackjack, RouletteSettings roulette,
-                TableGameSettings baccarat, TableGameSettings sicbo, TableGameSettings bigsix, TableGameSettings craps, TableGameSettings race, HoldemSettings holdem) {
+                TableGameSettings baccarat, TableGameSettings sicbo, TableGameSettings bigsix, TableGameSettings craps, TableGameSettings race, HoldemSettings holdem, KenoSettings keno) {
 
     /** The slots' progressive jackpot: share of each bet added to the pool, and where the pool starts. */
     record Progressive(boolean enabled, double rate, long seed) {}
@@ -55,6 +55,8 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
             return chips.get(Math.floorMod(index, chips.size()));
         }
     }
+
+    record KenoSettings(List<Long> bets) {}
 
     record HoldemSettings(List<Long> antes, int turnSeconds) {
         long ante(int index) {
@@ -131,7 +133,7 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
         if (pack.port() < 1 || pack.port() > 65535) throw new IllegalArgumentException("pack.port must be 1-65535");
         return new Settings(pack, limits(c.getConfigurationSection("limits")), slot(c.getConfigurationSection("slot")), blackjack(c.getConfigurationSection("blackjack")),
                 roulette(c.getConfigurationSection("roulette")), tableGame(c, "baccarat", 15), tableGame(c, "sicbo", 20),
-                tableGame(c, "bigsix", 20), tableGame(c, "craps", 20), tableGame(c, "race", 20), holdem(c.getConfigurationSection("holdem")));
+                tableGame(c, "bigsix", 20), tableGame(c, "craps", 20), tableGame(c, "race", 20), holdem(c.getConfigurationSection("holdem")), keno(c.getConfigurationSection("keno")));
     }
 
     private static LimitSettings limits(ConfigurationSection s) {
@@ -244,6 +246,13 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
         long max = s.getLong("max-bet", 0);
         if (max < 0) throw new IllegalArgumentException(name + ".max-bet cannot be negative");
         return new TableGameSettings(List.copyOf(chips), betting, max);
+    }
+
+    private static KenoSettings keno(ConfigurationSection s) {
+        if (s == null) return new KenoSettings(List.of(10L, 50L, 100L, 500L, 1000L));
+        List<Long> bets = s.getLongList("bets");
+        if (bets.isEmpty() || bets.stream().anyMatch(b -> b <= 0)) throw new IllegalArgumentException("keno.bets needs positive amounts");
+        return new KenoSettings(List.copyOf(bets));
     }
 
     private static HoldemSettings holdem(ConfigurationSection s) {

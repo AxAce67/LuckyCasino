@@ -53,7 +53,7 @@ final class Tables implements Listener {
         spawnLoaded();
     }
 
-    static final java.util.List<String> GAMES = java.util.List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "top");
+    static final java.util.List<String> GAMES = java.util.List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "top");
 
     private static Table create(String game, UUID id, String world, int x, int y, int z, int facing) {
         return switch (game) {
@@ -66,6 +66,7 @@ final class Tables implements Listener {
             case "holdem" -> new HoldemTable(id, world, x, y, z, facing);
             case "craps" -> new CrapsTable(id, world, x, y, z, facing);
             case "race" -> new RaceTable(id, world, x, y, z, facing);
+            case "keno" -> new KenoSign(id, world, x, y, z, facing);
             case "top" -> new TopBoard(id, world, x, y, z, facing);
             default -> null;
         };

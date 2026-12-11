@@ -134,3 +134,7 @@ holdem:
   antes: [10, 50, 100, 500, 1000]
   # At a table: seconds to call or fold after the flop before the hand folds on its own.
   turn-seconds: 20
+
+keno:
+  # Bets players choose from. Every number of picks returns 88% to 92% of what is bet.
+  bets: [10, 50, 100, 500, 1000]
