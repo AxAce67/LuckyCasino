@@ -463,7 +463,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
                 }
                 if (net > 0) {
                     effects.add(winPlate(plugin, base(w), spot.x, TOP, spot.z, 0.26f, 0.26f));
-                    winners.add("<white>" + MiniText.escape(p.getName() == null ? "?" : p.getName()) + " <gold><b>+" + bj().money(paid));
+                    winners.add("<white>" + MiniText.escape(p.getName() == null ? "?" : p.getName()) + " <gold><b>+" + bj().money(net));
                 }
             }
             seatResult[s] = net > 0 ? "<green><b>+" + MiniText.escape(bj().money(net)) + "</b>"

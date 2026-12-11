@@ -336,7 +336,7 @@ final class SlotTable extends Table {
         if (label != null) {
             if (paid > 0) {
                 label.text(Component.text().append(MiniText.of("<gold><b>" + sign(plugin, "sign.title.slot") + "</b>")).appendNewline()
-                        .append(MiniText.of("<gold><b>+" + MiniText.escape(plugin.slots().money(paid)) + "</b>")).build());
+                        .append(MiniText.of("<gold><b>+" + MiniText.escape(plugin.slots().money(paid - done.bet)) + "</b>")).build());
             } else {
                 idleLabel(plugin);
             }
@@ -356,7 +356,7 @@ final class SlotTable extends Table {
                 }
             }
             effects.add(winText(plugin, at(w, 0, 0.62f, 0.5f),
-                    List.of("<white>" + MiniText.escape(done.player.getName()) + " <gold><b>+" + plugin.slots().money(paid)), 0.4f));
+                    List.of("<white>" + MiniText.escape(done.player.getName()) + " <gold><b>+" + plugin.slots().money(paid - done.bet)), 0.4f));
             // Coins dropping in the tray: a chime per step of the win, up to a short run.
             int steps = (int) Math.min(8, Math.max(1, paid / Math.max(1, done.bet)));
             for (int k = 0; k < steps; k++) {

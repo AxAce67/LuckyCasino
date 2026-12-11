@@ -392,9 +392,10 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
                 if (back <= 0) swept = true;
                 if (back > amount) pays = true;
             }
-            if (paid > 0) {
+            if (paid > staked) {
+                // What the player is up, the way the chat says it: the bets that won came back too.
                 String name = Bukkit.getOfflinePlayer(e.getKey()).getName();
-                winners.add("<white>" + MiniText.escape(name == null ? "?" : name) + " <gold><b>+" + service(plugin).money(paid));
+                winners.add("<white>" + MiniText.escape(name == null ? "?" : name) + " <gold><b>+" + service(plugin).money(paid - staked));
                 if (paid >= 10 * staked) big = true;
             }
         }

@@ -90,13 +90,13 @@ final class Slots {
             if (!player.isOnline()) return;
             Lang lang = plugin.lang();
             if (paid > 0) {
-                lang.send(player, "win", Lang.tag("amount", money(paid)), Lang.tag("multiplier", spin.multiplier()),
+                lang.send(player, "win", Lang.tag("amount", money(paid)), Lang.tag("net", money(paid - bet)), Lang.tag("multiplier", spin.multiplier()),
                         Lang.tag("line", line(player, spin.line())));
                 boolean jackpot = spin.pay().jackpot();
                 player.playSound(player, jackpot ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 1f, jackpot ? 1f : 1.4f);
                 if (jackpot) {
                     player.showTitle(Title.title(lang.get(player, "jackpot.title"),
-                            lang.get(player, "table.win", Lang.tag("amount", money(paid)))));
+                            lang.get(player, "table.win", Lang.tag("amount", money(paid - bet)))));
                 }
                 long announce = settings().announceMultiplier();
                 if (announce > 0 && spin.multiplier() >= announce && !plugin.announcer().big(bet, paid) && pool == 0) {

@@ -491,7 +491,7 @@ final class HoldemTable extends Table {
         if (back > staked && player != null) {
             String name = player.getName();
             shown.add(winText(plugin, at(w, 0, TOP + 0.75f, -0.3f),
-                    List.of("<white>" + MiniText.escape(name == null ? "?" : name) + " <gold><b>+" + holdem().money(back)), 0.45f));
+                    List.of("<white>" + MiniText.escape(name == null ? "?" : name) + " <gold><b>+" + holdem().money(back - staked)), 0.45f));
             if (back >= 10 * staked) bigWin(base(w).add(0, 1.4, 0));
         }
     }

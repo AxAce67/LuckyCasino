@@ -443,9 +443,10 @@ final class KenoMachine extends Table {
         long paid = Keno.payout(play.bet, play.marks.size(), hits);
         String colour = paid > 0 ? "<gold><b>" : "<gray>";
         drawShown.add(popText(plugin, at(w, -1.15f, RACK_Y, 0.15f), colour + sign(plugin, "sign.keno.hit", "hits", hits, "marks", play.marks.size()), 0.45f));
-        if (paid <= 0) return;
+        if (paid <= play.bet) return;
+        // What the player is up: the bet came back too.
         drawShown.add(winText(plugin, at(w, -1.15f, RACK_Y + 0.25f, 0.15f),
-                List.of("<white>" + MiniText.escape(play.player.getName()) + " <gold><b>+" + plugin.money().format(paid)), 0.45f));
+                List.of("<white>" + MiniText.escape(play.player.getName()) + " <gold><b>+" + plugin.money().format(paid - play.bet)), 0.45f));
         w.playSound(at(w, 0, RACK_Y, 0), Sound.BLOCK_CHAIN_PLACE, 0.8f, 1.5f);
         if (paid >= 10 * play.bet) bigWin(at(w, 0, RACK_Y + 0.8f, 0.2f));
     }
