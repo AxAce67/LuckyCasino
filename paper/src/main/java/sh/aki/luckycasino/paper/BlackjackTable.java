@@ -60,6 +60,8 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     private boolean holeHidden;
     private final List<List<List<Card>>> seatShown = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
     private final String[] seatResult = new String[3];
+    /** What the settling put on the table: chips moving, words over the seats; gone with the round. */
+    private final List<Entity> effects = new ArrayList<>();
 
     // Game
     private LuckyCasinoPlugin plugin;
@@ -286,8 +288,13 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             for (int s = 0; s < 3; s++) if (players[s] != null && away(players[s])) stand(s, true);
             if (phase != Phase.BETTING) return;
-            if (--countdown <= 0) startRound();
-            else labels();
+            if (--countdown <= 0) {
+                if (spawned()) closeBell(dealerLabel.getWorld());
+                startRound();
+            } else {
+                if (spawned()) tickAloud(dealerLabel.getWorld(), countdown);
+                labels();
+            }
         }, 20, 20);
     }
 
@@ -376,6 +383,12 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         round = null;
         awaiting = false;
         cancelTimer();
+        boolean live = spawned();
+        World w = live ? dealerLabel.getWorld() : null;
+        Vector3f tray = new Vector3f(0, TOP + 0.006f, -0.85f);
+        List<String> winners = new ArrayList<>();
+        boolean swept = false, pays = false;
+        int order = 0;
         for (int i = 0; i < roundSeats.length; i++) {
             int s = roundSeats[i];
             OfflinePlayer p = players[s];
@@ -383,20 +396,41 @@ final class BlackjackTable extends Table implements Blackjack.Game {
             bj().settle(p, done, i);
             bj().leave(p, this);
             long staked = 0, paid = 0;
+            boolean natural = false;
             for (BlackjackRound.Outcome o : done.outcomes()) {
                 if (o.seat() != i) continue;
                 staked += o.bet();
                 paid += o.payout();
+                natural |= o.result() == BlackjackRound.Result.BLACKJACK;
             }
             long net = paid - staked;
+            if (live) {
+                // The seat's chip becomes the stake on the felt: taken in, left (a push) or paid beside.
+                if (chips[s] != null) chips[s].remove();
+                chips[s] = null;
+                Vector3f spot = new Vector3f(spot(s, SPOT_R).x, TOP + 0.004f, spot(s, SPOT_R).z);
+                effects.addAll(settleStake(plugin, base(w), plugin.roulette().settings().chips(), spot, 0.2f, staked, paid, tray, order++));
+                swept |= paid <= 0;
+                pays |= paid > staked;
+                Vector3f over = spot(s, CARD_R);
+                if (natural) {
+                    effects.add(popText(plugin, at(w, over.x, TOP + 0.45f, over.z), "<gold><b>BLACKJACK", 0.45f));
+                    w.playSound(at(w, over.x, TOP, over.z), Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 1.6f);
+                }
+                if (net > 0) {
+                    effects.add(winPlate(plugin, base(w), spot.x, TOP, spot.z, 0.26f, 0.26f));
+                    winners.add("<white>" + MiniText.escape(p.getName() == null ? "?" : p.getName()) + " <gold><b>+" + bj().money(paid));
+                }
+            }
             seatResult[s] = net > 0 ? "<green><b>+" + MiniText.escape(bj().money(net)) + "</b>"
                     : net == 0 ? "<yellow><b>PUSH</b>" : "<red>-" + MiniText.escape(bj().money(-net));
         }
         phase = Phase.RESULTS;
         labels();
         if (spawned()) {
-            World w = dealerLabel.getWorld();
             w.playSound(at(w, 0, 1, 0), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.6f, 1.2f);
+            chipSounds(plugin, w, swept, pays);
+            if (!winners.isEmpty()) effects.add(winText(plugin, at(w, 0, TOP + 0.9f, -0.75f), winners, 0.45f));
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (phase == Phase.RESULTS) reset();
             }, RESULT_TICKS);
@@ -408,6 +442,8 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     /** Clears the table for the next round. */
     private void reset() {
         clearCards();
+        for (Entity e : effects) e.remove();
+        effects.clear();
         for (int s = 0; s < 3; s++) {
             if (chips[s] != null) chips[s].remove();
             chips[s] = null;

@@ -422,7 +422,24 @@ final class KenoMachine extends Table {
         out = drawn.length;
         render();
         blanking = Bukkit.getScheduler().runTaskLater(plugin, this::blank, SHOW_RESULT);
-        if (settle && play != null) play.settle();
+        if (settle && play != null) {
+            play.settle();
+            if (spawned()) result(play);
+        }
+    }
+
+    /** The count of hits beside the rack, and on a win the take rising over it; gone when the board blanks. */
+    private void result(KenoGame.Play play) {
+        World w = header.getWorld();
+        int hits = play.hits();
+        long paid = Keno.payout(play.bet, play.marks.size(), hits);
+        String colour = paid > 0 ? "<gold><b>" : "<gray>";
+        drawShown.add(popText(plugin, at(w, -1.15f, RACK_Y, 0.15f), colour + hits + " / " + play.marks.size() + " HIT", 0.45f));
+        if (paid <= 0) return;
+        drawShown.add(winText(plugin, at(w, -1.15f, RACK_Y + 0.25f, 0.15f),
+                List.of("<white>" + MiniText.escape(play.player.getName()) + " <gold><b>+" + plugin.money().format(paid)), 0.45f));
+        w.playSound(at(w, 0, RACK_Y, 0), Sound.BLOCK_CHAIN_PLACE, 0.8f, 1.5f);
+        if (paid >= 10 * play.bet) bigWin(at(w, 0, RACK_Y + 0.8f, 0.2f));
     }
 
     private void stop() {

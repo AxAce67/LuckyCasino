@@ -1,5 +1,6 @@
 package sh.aki.luckycasino.paper;
 
+import org.bukkit.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -46,6 +47,8 @@ final class SlotTable extends Table {
     private Interaction leverHit, hitTop;
 
     private Slots.Play play;
+    /** The last win's words and lit symbols; cleared on the next spin. */
+    private final List<Entity> effects = new ArrayList<>();
     private Reels reels;
     private BukkitTask task;
     private int ticks;
@@ -193,8 +196,17 @@ final class SlotTable extends Table {
         return List.of(new Solid(-0.45f, -0.35f, 0.45f, 0.35f, 1, 2));
     }
 
+    /** Takes down the last win: the words go and the symbols stop glowing. */
+    private void clearWin() {
+        for (Entity e : effects) e.remove();
+        effects.clear();
+        if (cells == null) return;
+        for (ItemDisplay[] reel : cells) for (ItemDisplay d : reel) if (d != null && d.isValid()) d.setGlowing(false);
+    }
+
     @Override
     protected void cleared() {
+        effects.clear();
         cells = null;
         lever = null;
         leverDown = false;
@@ -253,6 +265,7 @@ final class SlotTable extends Table {
         }
         play = slots.start(p);
         if (play == null) return;
+        clearWin();
         slots.showStatus(p);
         reels = new Reels(play.rules, play.spin.stops());
         World w = hit.getWorld();
@@ -326,9 +339,33 @@ final class SlotTable extends Table {
         if (paid > 0) {
             boolean jackpot = done.spin.pay().jackpot();
             w.spawnParticle(jackpot ? Particle.TOTEM_OF_UNDYING : Particle.HAPPY_VILLAGER, at, jackpot ? 80 : 15, 0.3, 0.3, 0.3, jackpot ? 0.4 : 0);
-            if (jackpot) w.playSound(at, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1f);
+            // The symbols that made the line glow gold.
+            if (cells != null && done.spin.pay() != null) {
+                List<String> pattern = done.spin.pay().pattern();
+                for (int reel = 0; reel < cells.length && reel < pattern.size(); reel++) {
+                    if (pattern.get(reel).equals("*")) continue;
+                    ItemDisplay d = cells[reel][1];
+                    if (d == null || !d.isValid()) continue;
+                    d.setGlowing(true);
+                    d.setGlowColorOverride(Color.fromRGB(0xffc83a));
+                }
+            }
+            effects.add(winText(plugin, at(w, 0, 0.62f, 0.5f),
+                    List.of("<white>" + MiniText.escape(done.player.getName()) + " <gold><b>+" + plugin.slots().money(paid)), 0.4f));
+            // Coins dropping in the tray: a chime per step of the win, up to a short run.
+            int steps = (int) Math.min(8, Math.max(1, paid / Math.max(1, done.bet)));
+            for (int k = 0; k < steps; k++) {
+                float pitch = 1.2f + 0.1f * k;
+                later(plugin, () -> {
+                    if (spawned()) w.playSound(at, Sound.BLOCK_CHAIN_PLACE, 0.6f, pitch);
+                }, 4L + 2L * k);
+            }
+            if (jackpot || paid >= 10 * done.bet) bigWin(base(w).add(0, 1.6, 0.3));
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (play == null) idleLabel(plugin);
+                if (play == null) {
+                    idleLabel(plugin);
+                    clearWin();
+                }
             }, RESULT_TICKS);
         }
     }

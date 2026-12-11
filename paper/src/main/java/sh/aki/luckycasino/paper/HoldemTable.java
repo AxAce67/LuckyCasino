@@ -55,6 +55,7 @@ final class HoldemTable extends Table {
     /** Cards and chips on the table this hand. */
     private final List<Entity> shown = new ArrayList<>();
     private final List<ItemDisplay> dealerCards = new ArrayList<>(), holeCards = new ArrayList<>();
+    private final List<ItemDisplay> anteChips = new ArrayList<>(), callChips = new ArrayList<>();
 
     HoldemTable(UUID id, String world, int x, int y, int z, int facing) {
         super(id, world, x, y, z, facing);
@@ -185,7 +186,8 @@ final class HoldemTable extends Table {
         for (int i = 0; i < 5; i++) board.add(deck.draw());
         phase = Phase.DEALING;
         clearShown();
-        chip(ANTE, ante);
+        anteChips.clear();
+        anteChips.addAll(chip(ANTE, ante));
         labels();
         World w = label.getWorld();
         for (int i = 0; i < 2; i++) {
@@ -254,7 +256,8 @@ final class HoldemTable extends Table {
         phase = Phase.SHOWDOWN;
         labels();
         if (call) {
-            chip(CALL, 2 * ante);
+            callChips.clear();
+            callChips.addAll(chip(CALL, 2 * ante));
             seq.then(12, () -> card(board.get(3), boardSpot(3), true));
             seq.then(12, () -> card(board.get(4), boardSpot(4), true));
         } else {
@@ -276,6 +279,7 @@ final class HoldemTable extends Table {
         result = r.outcome().name().toLowerCase(Locale.ROOT).replace('_', '-');
         phase = Phase.RESULT;
         if (dealer != null) dealer.rest();
+        if (spawned()) payout(r);
         labels();
         cancelTimer();
         timer = Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -340,19 +344,63 @@ final class HoldemTable extends Table {
         return d;
     }
 
-    private void chip(Vector3f spot, long amount) {
-        if (!spawned()) return;
-        Location at = base(label.getWorld());
-        List<Long> values = holdem().settings().antes();
-        int colour = 0;
-        for (int i = 0; i < values.size(); i++) if (values.get(i) <= amount) colour = i;
-        int height = (int) Math.min(6, Math.max(1, amount / values.get(colour)));
-        for (int h = 0; h < height; h++) {
-            Vector3f p = new Vector3f(spot.x, TOP + 0.006f + 0.008f * h, spot.z);
-            shown.add(itemDisplay(plugin, at, Blackjack.picture(plugin.settings().blackjack().chipItem(), Settings.chipModel(colour),
-                    Component.text("chip")), flat(p, 0.12f, h * 0.7f)));
-        }
+    private List<ItemDisplay> chip(Vector3f spot, long amount) {
+        if (!spawned()) return List.of();
+        List<ItemDisplay> pile = chipPile(plugin, base(label.getWorld()), holdem().settings().antes(),
+                new Vector3f(spot.x, TOP + 0.006f, spot.z), amount, 0.12f);
+        shown.addAll(pile);
         sound(Sound.BLOCK_STONE_BUTTON_CLICK_ON, 1.6f);
+        return pile;
+    }
+
+    /**
+     * The settling on the table: both hands named, the ante and call taken in or paid out beside the box,
+     * the winning boxes lit and the take floating over the table.
+     */
+    private void payout(CasinoHoldem.Result r) {
+        World w = label.getWorld();
+        Location at = base(w);
+        List<Long> values = holdem().settings().antes();
+        Vector3f tray = new Vector3f(0, TOP + 0.006f, DEALER_Z - 0.2f);
+        long call = called ? 2 * ante : 0;
+        long anteBack, callBack;
+        switch (r.outcome()) {
+            case WIN -> { anteBack = ante + ante * CasinoHoldem.antePays(r.player().category()); callBack = 2 * call; }
+            case NOT_QUALIFIED -> { anteBack = ante + ante * CasinoHoldem.antePays(r.player().category()); callBack = call; }
+            case PUSH -> { anteBack = ante; callBack = call; }
+            default -> { anteBack = 0; callBack = 0; }
+        }
+        boolean swept = false, pays = false;
+        int order = 0;
+        for (int i = 0; i < 2; i++) {
+            long amount = i == 0 ? ante : call, back = i == 0 ? anteBack : callBack;
+            if (amount <= 0) continue;
+            Vector3f box = i == 0 ? ANTE : CALL;
+            List<ItemDisplay> old = i == 0 ? anteChips : callChips;
+            old.forEach(Entity::remove);
+            old.clear();
+            shown.addAll(settleStake(plugin, at, values, new Vector3f(box.x, TOP + 0.006f, box.z), 0.12f, amount, back, tray, order++));
+            swept |= back <= 0;
+            pays |= back > amount;
+            if (back > amount) shown.add(winPlate(plugin, at, box.x, TOP, box.z, BOX - 0.02f, BOX - 0.02f));
+        }
+        chipSounds(plugin, w, swept, pays);
+        if (r.outcome() != CasinoHoldem.Outcome.FOLD) {
+            shown.add(popText(plugin, at(w, 0, TOP + 0.22f, HOLE_Z + 0.05f), "<aqua><b>" + handWords(r.player()), 0.3f));
+            shown.add(popText(plugin, at(w, 0, TOP + 0.22f, DEALER_Z - 0.05f),
+                    (CasinoHoldem.qualifies(r.dealer()) ? "<red><b>" : "<gray>") + handWords(r.dealer()), 0.3f));
+        }
+        long staked = ante + call, back = anteBack + callBack;
+        if (back > staked && player != null) {
+            String name = player.getName();
+            shown.add(winText(plugin, at(w, 0, TOP + 0.75f, -0.3f),
+                    List.of("<white>" + MiniText.escape(name == null ? "?" : name) + " <gold><b>+" + holdem().money(back)), 0.45f));
+            if (back >= 10 * staked) bigWin(base(w).add(0, 1.4, 0));
+        }
+    }
+
+    private static String handWords(PokerHand.Value v) {
+        return v.category().name().replace('_', ' ');
     }
 
     private void sound(Sound s, float pitch) {
@@ -366,6 +414,8 @@ final class HoldemTable extends Table {
         shown.clear();
         dealerCards.clear();
         holeCards.clear();
+        anteChips.clear();
+        callChips.clear();
         parts.removeIf(e -> !e.isValid());
     }
 

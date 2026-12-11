@@ -54,7 +54,12 @@ for (let i = 0; i < 10; i++) {
   rows.push(l);
 }
 const names = rows.map(r => r.split(' ')[1]).filter(n => n === 'HighRoller' || n === 'LowRoller');
-const expected = [['HighRoller', ra?.net], ['LowRoller', rb?.net]].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(x => x[0]);
+// The list shows ten at most and the week's stats pile up over runs, so a bot may be below the cut:
+// then it must not have beaten the last row shown.
+const lastNet = rows.length ? signed(rows[rows.length - 1].match(/([+-]¥[0-9,]+)/)[1]) : Infinity;
+const ours = [['HighRoller', ra?.net], ['LowRoller', rb?.net]];
+const expected = ours.filter(x => rows.length < 10 || x[1] >= lastNet || names.includes(x[0]))
+  .sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(x => x[0]);
 check(JSON.stringify(names) === JSON.stringify(expected), `top order ${names} (expected ${expected})`);
 
 // A leaderboard in the world: right-click lists this week's winners.

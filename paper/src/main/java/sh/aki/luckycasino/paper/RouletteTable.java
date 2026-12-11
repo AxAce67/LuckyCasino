@@ -471,8 +471,11 @@ final class RouletteTable extends Table {
                 }
             }
             if (game.empty()) return;
-            if (--countdown <= 0) spin();
-            else {
+            if (--countdown <= 0) {
+                if (spawned()) closeBell(label.getWorld());
+                spin();
+            } else {
+                if (spawned()) tickAloud(label.getWorld(), countdown);
                 labels();
                 game.touch();
             }
@@ -534,17 +537,74 @@ final class RouletteTable extends Table {
         if (phase != Phase.SPINNING) return;
         phase = Phase.RESULT;
         int n = result;
+        // What was on the layout, for the dealer to take in and pay out once the bets are settled.
+        Map<UUID, Map<Bet, Long>> before = new HashMap<>();
+        for (Map.Entry<UUID, Map<Bet, Long>> e : game.all().entrySet()) before.put(e.getKey(), new HashMap<>(e.getValue()));
         game.settle(n);
         labels();
         if (dealer != null) dealer.rest();
         if (!spawned()) return;
         World w = label.getWorld();
+        payout(w, before, n);
         Vector3f c = numberSpot(n);
         dolly.add(plainBlock(plugin, base(w), Material.GOLD_BLOCK, new Vector3f(c.x, TOP + 0.04f, c.z), new Vector3f(0.05f, 0.06f, 0.05f)));
         dolly.add(model(plugin, base(w), Settings.ROULETTE_DOLLY, new Vector3f(c.x, TOP + 0.004f, c.z), 0.12f, 0));
         Location l = at(w, c.x, TOP + 0.1f, c.z);
         w.spawnParticle(Particle.HAPPY_VILLAGER, l, 8, 0.05, 0.05, 0.05, 0);
         w.playSound(l, Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.2f);
+    }
+
+    /**
+     * The settling on the layout: winning places light up, losing chips go to the dealer, winnings are pushed out
+     * beside the chips that won them, and each winner's take floats over the table.
+     */
+    private void payout(World w, Map<UUID, Map<Bet, Long>> before, int n) {
+        Location at = base(w);
+        Vector3f tray = new Vector3f(-0.4f, TOP + 0.006f, -0.58f);
+        List<Long> values = plugin.roulette().settings().chips();
+        Map<Bet, Integer> seen = new HashMap<>();
+        java.util.Set<Bet> lit = new java.util.HashSet<>();
+        List<String> winners = new ArrayList<>();
+        boolean big = false, swept = false, pays = false;
+        int order = 0;
+        for (Map.Entry<UUID, Map<Bet, Long>> e : before.entrySet()) {
+            long staked = 0, paid = 0;
+            for (Map.Entry<Bet, Long> b : e.getValue().entrySet()) {
+                long amount = b.getValue(), back = b.getKey().payout(amount, n);
+                staked += amount;
+                paid += back;
+                int k = seen.merge(b.getKey(), 1, Integer::sum) - 1;
+                Vector3f c = betSpot(b.getKey());
+                Vector3f spot = new Vector3f(c.x + 0.035f * k, TOP + 0.006f, c.z - 0.03f * k);
+                dolly.addAll(settleStake(plugin, at, values, spot, 0.11f, amount, back, tray, order++));
+                if (back > 0) lit.add(b.getKey());
+                else swept = true;
+                if (back > amount) pays = true;
+            }
+            if (paid > 0) {
+                String name = Bukkit.getOfflinePlayer(e.getKey()).getName();
+                winners.add("<white>" + MiniText.escape(name == null ? "?" : name) + " <gold><b>+" + plugin.roulette().money(paid));
+                if (paid >= 10 * staked) big = true;
+            }
+        }
+        chipSounds(plugin, w, swept, pays);
+        for (Bet b : lit) {
+            Vector3f c = betSpot(b);
+            float[] size = cellSize(b);
+            dolly.add(winPlate(plugin, at, c.x, TOP, c.z, size[0] - 0.012f, size[1] - 0.012f));
+        }
+        if (!winners.isEmpty()) dolly.add(winText(plugin, at(w, 0.8f, TOP + 0.55f, -0.2f), winners, 0.45f));
+        if (big) bigWin(at(w, 0.8f, TOP + 0.45f, 0));
+    }
+
+    /** Width and depth of a place on the layout. */
+    private static float[] cellSize(Bet b) {
+        return switch (b.type()) {
+            case STRAIGHT -> new float[] {CELL, b.number() == 0 ? 3 * CELL : CELL};
+            case DOZEN_1, DOZEN_2, DOZEN_3 -> new float[] {4 * CELL, CELL};
+            case COLUMN_1, COLUMN_2, COLUMN_3 -> new float[] {CELL, CELL};
+            default -> new float[] {2 * CELL, CELL};
+        };
     }
 
     private void clearResult() {

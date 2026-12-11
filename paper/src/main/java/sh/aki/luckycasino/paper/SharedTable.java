@@ -266,21 +266,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
 
     /** A stack of chips worth about {@code amount}, in the colour of the largest chip it holds, at {@code spot}. */
     private List<ItemDisplay> chipStack(Location at, Cell c, Vector3f spot, long amount) {
-        List<Long> values = service(plugin).settings().chips();
-        int colour = 0;
-        for (int i = 0; i < values.size(); i++) if (values.get(i) <= amount) colour = i;
-        int height = (int) Math.min(6, Math.max(1, amount / values.get(colour)));
-        List<ItemDisplay> out = new ArrayList<>();
-        for (int h = 0; h < height; h++) {
-            out.add(itemDisplay(plugin, at, Blackjack.picture(plugin.settings().blackjack().chipItem(), Settings.chipModel(colour),
-                    Component.text("chip")), flat(new Vector3f(spot).add(0, 0.008f * h, 0), chipSize(c), h * 0.7f)));
-        }
-        return out;
-    }
-
-    /** Moves a stack of chips to {@code spot}, keeping its height, over {@code ticks}. */
-    private void slideStack(List<ItemDisplay> stack, Cell c, Vector3f spot, int ticks) {
-        for (int h = 0; h < stack.size(); h++) glide(stack.get(h), flat(new Vector3f(spot).add(0, 0.008f * h, 0), chipSize(c), h * 0.7f), ticks);
+        return chipPile(plugin, at, service(plugin).settings().chips(), spot, amount, chipSize(c));
     }
 
     private void startBetting() {
@@ -369,11 +355,12 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         Location at = base(w);
         Vector3f d = dealerFeet();
         Vector3f tray = new Vector3f(d.x, TOP + 0.006f, d.z + 0.6f);
+        List<Long> values = service(plugin).settings().chips();
         Map<Cell, Integer> seen = new HashMap<>();
         Set<Cell> lit = new HashSet<>();
         List<String> winners = new ArrayList<>();
-        boolean big = false;
-        int sweep = 0, pay = 0;
+        boolean big = false, swept = false, pays = false;
+        int order = 0;
         for (Map.Entry<UUID, Map<B, Long>> e : before.entrySet()) {
             long staked = 0, paid = 0;
             for (Map.Entry<B, Long> b : e.getValue().entrySet()) {
@@ -385,22 +372,10 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
                 Cell c = chipCell(bet, ends.getOrDefault(e.getKey(), 0));
                 if (c == null) continue;
                 Vector3f spot = chipSpot(c, seen.merge(c, 1, Integer::sum) - 1);
-                List<ItemDisplay> stake = chipStack(at, c, spot, amount);
-                shown.addAll(stake);
-                if (back > 0) {
-                    lit.add(c);
-                    // The winnings come from the dealer's tray and stop beside the stake.
-                    if (back > amount) {
-                        List<ItemDisplay> win = chipStack(at, c, tray, back - amount);
-                        shown.addAll(win);
-                        Vector3f beside = new Vector3f(spot).add(0.07f, 0, 0.02f);
-                        Roulette.later(plugin, () -> slideStack(win, c, beside, 6), 14 + 3L * pay++);
-                    }
-                } else {
-                    // Lost: the dealer takes the chips in.
-                    Roulette.later(plugin, () -> slideStack(stake, c, tray, 6), 6 + 2L * sweep++);
-                    Roulette.later(plugin, () -> stake.forEach(Entity::remove), 14 + 2L * sweep);
-                }
+                shown.addAll(settleStake(plugin, at, values, spot, chipSize(c), amount, back, tray, order++));
+                if (back > 0) lit.add(c);
+                if (back <= 0) swept = true;
+                if (back > amount) pays = true;
             }
             if (paid > 0) {
                 String name = Bukkit.getOfflinePlayer(e.getKey()).getName();
@@ -408,52 +383,21 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
                 if (paid >= 10 * staked) big = true;
             }
         }
-        if (sweep > 0) Roulette.later(plugin, () -> {
-            if (spawned()) w.playSound(at(w, tray.x, TOP, tray.z), Sound.BLOCK_CHAIN_BREAK, 0.6f, 1.2f);
-        }, 8);
-        if (pay > 0) Roulette.later(plugin, () -> {
-            if (spawned()) w.playSound(base(w).add(0, 1, 0), Sound.BLOCK_CHAIN_PLACE, 0.8f, 1.5f);
-        }, 16);
-        // The winning places glow gold.
-        for (Cell c : lit) {
-            BlockDisplay glow = block(plugin, at, Material.YELLOW_STAINED_GLASS, new Vector3f(c.centre().x, TOP + 0.004f, c.centre().z),
-                    new Vector3f(c.width() - 0.01f, 0.002f, c.depth() - 0.01f));
-            glow.setGlowing(true);
-            glow.setGlowColorOverride(Color.fromRGB(0xffc83a));
-            shown.add(glow);
-            Location l = at(w, c.centre().x, TOP + 0.1f, c.centre().z);
-            w.spawnParticle(Particle.HAPPY_VILLAGER, l, 5, c.width() / 3, 0.03, c.depth() / 3, 0);
-        }
+        chipSounds(plugin, w, swept, pays);
+        for (Cell c : lit) shown.add(winPlate(plugin, at, c.centre().x, TOP, c.centre().z, c.width() - 0.01f, c.depth() - 0.01f));
         if (!winners.isEmpty()) {
-            // The take, rising gently over the table.
             Vector3f l = labelSpot();
-            TextDisplay t = text(plugin, at(w, 0, l.y - 0.45f, l.z), 0.1f);
-            t.text(MiniText.of(String.join("\n", winners.subList(0, Math.min(4, winners.size())))));
-            shown.add(t);
-            // A billboard turns its offset with the viewer, so it grows in place and rises by teleporting.
-            t.setTeleportDuration(10);
-            Roulette.later(plugin, () -> {
-                if (!t.isValid()) return;
-                glide(t, new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.45f), new Quaternionf()), 6);
-                t.teleport(t.getLocation().add(0, 0.25, 0));
-            }, 2);
+            shown.add(winText(plugin, at(w, 0, l.y - 0.45f, l.z), winners, 0.45f));
         }
-        if (big) {
-            w.spawnParticle(Particle.FIREWORK, base(w).add(0, 1.4, 0), 40, 0.6, 0.3, 0.6, 0.08);
-            w.playSound(base(w).add(0, 1, 0), Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1f);
-            w.playSound(base(w).add(0, 1, 0), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.5f, 1.4f);
-        }
+        if (big) bigWin(base(w).add(0, 1.4, 0));
     }
 
     /** A word over the table for the round (a dice total, a hand), popping in; gone with the round. */
     protected TextDisplay callout(Vector3f spot, String mini) {
-        TextDisplay t = text(plugin, at(label.getWorld(), spot.x, spot.y, spot.z), 0.05f);
-        t.text(MiniText.of(mini));
+        TextDisplay t = popText(plugin, at(label.getWorld(), spot.x, spot.y, spot.z), mini, 0.4f);
         shown.add(t);
-        Roulette.later(plugin, () -> glide(t, new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.4f), new Quaternionf()), 4), 2);
         return t;
     }
-
     /** The result has been shown: the cards or dice go and the table is ready for the next round. */
     private void endResult() {
         if (phase != Phase.RESULT) return;

@@ -4,8 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
@@ -17,6 +20,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import net.kyori.adventure.text.Component;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -310,6 +314,111 @@ abstract class Table {
         });
         parts.add(i);
         return i;
+    }
+
+    // --- Paying out on the table, shared by every game ---
+
+    /** A short stack of chips at {@code spot}, in the colour of the biggest chip {@code amount} can be paid in. */
+    protected List<ItemDisplay> chipPile(LuckyCasinoPlugin plugin, Location at, List<Long> values, Vector3f spot, long amount, float size) {
+        int colour = 0;
+        for (int i = 0; i < values.size(); i++) if (values.get(i) <= amount) colour = i;
+        int height = (int) Math.min(6, Math.max(1, amount / values.get(colour)));
+        List<ItemDisplay> out = new ArrayList<>();
+        for (int h = 0; h < height; h++) {
+            out.add(itemDisplay(plugin, at, Blackjack.picture(plugin.settings().blackjack().chipItem(), Settings.chipModel(colour),
+                    Component.text("chip")), flat(new Vector3f(spot).add(0, 0.008f * h, 0), size, h * 0.7f)));
+        }
+        return out;
+    }
+
+    /** Moves a stack of chips to {@code spot}, keeping its height, over {@code ticks}. */
+    protected void slidePile(List<ItemDisplay> pile, Vector3f spot, float size, int ticks) {
+        for (int h = 0; h < pile.size(); h++) glide(pile.get(h), flat(new Vector3f(spot).add(0, 0.008f * h, 0), size, h * 0.7f), ticks);
+    }
+
+    /**
+     * Settles one stake on the felt: lost, the chips at {@code spot} go to the dealer's {@code tray}; won, the
+     * winnings come from the tray and stop beside them. {@code order} staggers one stake after another.
+     * Returns what it put on the table, to be cleared with the round.
+     */
+    protected List<Entity> settleStake(LuckyCasinoPlugin plugin, Location at, List<Long> values, Vector3f spot, float size,
+            long amount, long back, Vector3f tray, int order) {
+        List<Entity> out = new ArrayList<>();
+        List<ItemDisplay> stake = chipPile(plugin, at, values, spot, amount, size);
+        out.addAll(stake);
+        if (back <= 0) {
+            later(plugin, () -> slidePile(stake, tray, size, 6), 6 + 2L * order);
+            later(plugin, () -> stake.forEach(Entity::remove), 14 + 2L * order);
+        } else if (back > amount) {
+            List<ItemDisplay> win = chipPile(plugin, at, values, tray, back - amount, size);
+            out.addAll(win);
+            Vector3f beside = new Vector3f(spot).add(size * 0.65f, 0, 0.02f);
+            later(plugin, () -> slidePile(win, beside, size, 6), 14 + 3L * order);
+        }
+        return out;
+    }
+
+    /** The sounds of the dealer taking chips in and paying out, after {@link #settleStake}. */
+    protected void chipSounds(LuckyCasinoPlugin plugin, World w, boolean swept, boolean paid) {
+        if (swept) later(plugin, () -> {
+            if (spawned()) w.playSound(base(w).add(0, 1, 0), Sound.BLOCK_CHAIN_BREAK, 0.6f, 1.2f);
+        }, 8);
+        if (paid) later(plugin, () -> {
+            if (spawned()) w.playSound(base(w).add(0, 1, 0), Sound.BLOCK_CHAIN_PLACE, 0.8f, 1.5f);
+        }, 16);
+    }
+
+    /** A glowing gold plate over a winning place on the felt, with a little sparkle. */
+    protected BlockDisplay winPlate(LuckyCasinoPlugin plugin, Location at, float x, float y, float z, float width, float depth) {
+        BlockDisplay glow = block(plugin, at, Material.YELLOW_STAINED_GLASS, new Vector3f(x, y + 0.004f, z), new Vector3f(width, 0.002f, depth));
+        glow.setGlowing(true);
+        glow.setGlowColorOverride(Color.fromRGB(0xffc83a));
+        at.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, at(at.getWorld(), x, y + 0.1f, z), 5, width / 3, 0.03, depth / 3, 0);
+        return glow;
+    }
+
+    /** The winners' take ("Name +amount" lines), growing in and rising over the table. */
+    protected TextDisplay winText(LuckyCasinoPlugin plugin, Location over, List<String> lines, float scale) {
+        TextDisplay t = text(plugin, over, 0.1f);
+        t.text(MiniText.of(String.join("\n", lines.subList(0, Math.min(4, lines.size())))));
+        // A billboard turns its offset with the viewer, so it grows in place and rises by teleporting.
+        t.setTeleportDuration(10);
+        later(plugin, () -> {
+            if (!t.isValid()) return;
+            glide(t, new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(scale), new Quaternionf()), 6);
+            t.teleport(t.getLocation().add(0, 0.25, 0));
+        }, 2);
+        return t;
+    }
+
+    /** A word over the table (a hand, a total), popping in. */
+    protected TextDisplay popText(LuckyCasinoPlugin plugin, Location over, String mini, float scale) {
+        TextDisplay t = text(plugin, over, 0.05f);
+        t.text(MiniText.of(mini));
+        later(plugin, () -> glide(t, new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(scale), new Quaternionf()), 4), 2);
+        return t;
+    }
+
+    /** Fireworks and a fanfare for a big win. */
+    protected static void bigWin(Location over) {
+        World w = over.getWorld();
+        w.spawnParticle(Particle.FIREWORK, over, 40, 0.6, 0.3, 0.6, 0.08);
+        w.playSound(over, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1f);
+        w.playSound(over, Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.5f, 1.4f);
+    }
+
+    /** The last seconds of betting tick away aloud. */
+    protected void tickAloud(World w, int left) {
+        if (left <= 3 && spawned()) w.playSound(base(w).add(0, 1, 0), Sound.BLOCK_NOTE_BLOCK_HAT, 0.7f, left == 1 ? 2f : 1.6f);
+    }
+
+    /** "No more bets": the dealer rings the table closed. */
+    protected void closeBell(World w) {
+        if (spawned()) w.playSound(base(w).add(0, 1, 0), Sound.BLOCK_NOTE_BLOCK_BELL, 0.8f, 1.2f);
+    }
+
+    protected static void later(LuckyCasinoPlugin plugin, Runnable r, long ticks) {
+        Bukkit.getScheduler().runTaskLater(plugin, r, ticks);
     }
 
     static boolean isPart(LuckyCasinoPlugin plugin, Entity e) {
