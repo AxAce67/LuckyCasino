@@ -225,8 +225,64 @@ final class Tables implements Listener {
             plugin.lang().send(p, "no-economy");
             return;
         }
-        if (p.isSneaking()) t.sneak(plugin, p, e.getRightClicked());
+        if (p.isSneaking()) sneak(t, p, e.getRightClicked());
         else t.use(plugin, p, e.getRightClicked());
+    }
+
+    /**
+     * Sneak + right-click anywhere at a table (its blocks, its edge, the air over it), not only on its click
+     * spots: the chip menu. Right-clicks on the click spots themselves come through {@link #onUse}.
+     */
+    @EventHandler
+    public void onSneakClick(org.bukkit.event.player.PlayerInteractEvent e) {
+        if (e.getHand() != EquipmentSlot.HAND || !e.getPlayer().isSneaking()) return;
+        if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK && e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_AIR) return;
+        Player p = e.getPlayer();
+        Table t = aimedAt(p);
+        if (t == null || t instanceof TopBoard) return;
+        e.setCancelled(true);
+        if (!p.hasPermission("luckycasino.play")) {
+            plugin.lang().send(p, "no-permission");
+            return;
+        }
+        if (plugin.money() == null) {
+            plugin.lang().send(p, "no-economy");
+            return;
+        }
+        sneak(t, p, null);
+    }
+
+    /** When each player last sneak-clicked, in ticks: one click can come as both events. */
+    private final Map<UUID, Integer> lastSneak = new java.util.HashMap<>();
+
+    private void sneak(Table t, Player p, Entity part) {
+        int now = Bukkit.getCurrentTick();
+        Integer last = lastSneak.put(p.getUniqueId(), now);
+        if (last != null && now - last < 4) return;
+        t.sneak(plugin, p, part);
+    }
+
+    /** The table the player looks at: a block of it within reach, else the nearest one in front of them. */
+    private Table aimedAt(Player p) {
+        org.bukkit.block.Block b = p.getTargetBlockExact(5);
+        if (b != null) {
+            for (Table t : tables.values()) if (t.covers(b) || t.covers(b.getRelative(org.bukkit.block.BlockFace.DOWN))) return t;
+        }
+        org.bukkit.Location eye = p.getEyeLocation();
+        org.bukkit.util.Vector look = eye.getDirection();
+        Table best = null;
+        double bestDist = 4.5 * 4.5;
+        for (Table t : tables.values()) {
+            if (!t.world.equals(p.getWorld().getName())) continue;
+            org.bukkit.Location c = t.base(p.getWorld()).add(0, 1, 0);
+            org.bukkit.util.Vector to = c.toVector().subtract(eye.toVector());
+            double d = to.lengthSquared();
+            if (d < bestDist && to.normalize().dot(look) > 0.5) {
+                best = t;
+                bestDist = d;
+            }
+        }
+        return best;
     }
 
     @EventHandler

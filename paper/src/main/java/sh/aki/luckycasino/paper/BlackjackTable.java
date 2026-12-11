@@ -48,6 +48,8 @@ final class BlackjackTable extends Table implements Blackjack.Game {
 
     // Entities
     private final Interaction[] seatHit = new Interaction[3];
+    /** Right-click the shoe to have the cards dealt (once everyone seated has), left-click it to change your chip. */
+    private Interaction shoeHit;
     private final TextDisplay[] seatLabel = new TextDisplay[3];
     /** Each seat's bet: a stack of chips on its circle. */
     private final List<List<ItemDisplay>> chips = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
@@ -100,6 +102,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         plainTable(plugin, at);
         dealer = new Dealer(plugin, this, at, new Vector3f(0, 0, -1.3f));
         plainBlock(plugin, at, Material.BLACK_CONCRETE, new Vector3f(SHOE.x, TOP + 0.065f, SHOE.z), new Vector3f(0.22f, 0.13f, 0.32f));
+        shoeHit = clickable(plugin, at(w, SHOE.x, TOP - 0.02f, SHOE.z), 0.36f, 0.2f);
         for (int s = 0; s < 3; s++) {
             Vector3f spot = spot(s, SPOT_R);
             float a = SEAT_ANGLE[s];
@@ -130,6 +133,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         for (int s = 0; s < 3; s++) {
             seatHit[s] = null;
             seatLabel[s] = null;
+            shoeHit = null;
             chips.get(s).clear();
         }
     }
@@ -153,6 +157,17 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     @Override
     void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
         this.plugin = plugin;
+        if (part == shoeHit) {
+            if (phase == Phase.RESULTS) reset();
+            int mine = seatOfPlayer(p);
+            if (phase == Phase.PLAYING) return;
+            if (mine < 0) {
+                plugin.lang().send(p, "bj.sit-first");
+                return;
+            }
+            ready(p, mine);
+            return;
+        }
         int s = seatOf(part);
         if (s < 0) return;
         if (phase == Phase.PLAYING) {
@@ -164,11 +179,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         if (players[s] == null) {
             sit(p, s);
         } else if (players[s].getUniqueId().equals(p.getUniqueId())) {
-            ready[s] = true;
-            p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.4f);
-            boolean all = true;
-            for (int i = 0; i < 3; i++) if (players[i] != null && !ready[i]) all = false;
-            if (all) startRound();
+            addChip(p, s);
         } else {
             plugin.lang().send(p, "bj.taken");
         }
@@ -177,6 +188,13 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     @Override
     void hit(LuckyCasinoPlugin plugin, Player p, Entity part) {
         this.plugin = plugin;
+        if (part == shoeHit) {
+            if (phase == Phase.PLAYING) return;
+            bj().changeBet(p, 1);
+            super.chipChanged(plugin, p);
+            p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
+            return;
+        }
         int s = seatOf(part);
         if (s < 0) return;
         if (phase == Phase.PLAYING) {
@@ -191,12 +209,17 @@ final class BlackjackTable extends Table implements Blackjack.Game {
             stand(s, true);
             return;
         }
-        if (seatOfPlayer(p) < 0) {
-            bj().changeBet(p, 1);
-            p.sendActionBar(plugin.lang().get(p, "status",
-                    Lang.tag("amount", bj().money(plugin.money().balance(p))), Lang.tag("bet", bj().money(bj().bet(p)))));
-            p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
-        }
+    }
+
+    /** Ready to be dealt; the cards come once everyone seated is. */
+    private void ready(Player p, int s) {
+        ready[s] = true;
+        p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.4f);
+        plugin.lang().send(p, "game.ready");
+        boolean all = true;
+        for (int i = 0; i < 3; i++) if (players[i] != null && !ready[i]) all = false;
+        if (all) startRound();
+        else labels();
     }
 
     private void sit(Player p, int s) {
@@ -247,33 +270,18 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         chips.get(s).clear();
     }
 
-    /** A new chip picked while sitting before the round: the bet becomes it. */
-    @Override
-    protected void chipChanged(LuckyCasinoPlugin plugin, Player p) {
-        this.plugin = plugin;
-        int s = seatOfPlayer(p);
-        if (s >= 0 && (phase == Phase.IDLE || phase == Phase.BETTING) && players[s] != null && bets[s] != bj().bet(p)) rebet(p, s);
-        else super.chipChanged(plugin, p);
-    }
-
-    /** The bet in seat {@code s} to the player's chip; the old bet back. */
-    private void rebet(Player p, int s) {
-        long old = bets[s];
-        long next = bj().bet(p);
-        // Only the difference changes hands, so nothing is left half done if the economy says no.
-        boolean ok = next >= old ? plugin.stake(p, next - old) : plugin.money().give(p, old - next);
-        if (!ok) {
-            plugin.chips().set(p, old);
-            if (next < old) plugin.lang().send(p, "refund-failed");
-            else if (!plugin.limits().justRefused(p)) plugin.lang().send(p, "no-money", Lang.tag("bet", bj().money(next)));
+    /** One chip more on your circle before the deal. */
+    private void addChip(Player p, int s) {
+        long chip = bj().bet(p);
+        if (!plugin.stake(p, chip)) {
+            if (!plugin.limits().justRefused(p)) plugin.lang().send(p, "no-money", Lang.tag("bet", bj().money(chip)));
             return;
         }
-        if (next < old) plugin.limits().released(p.getUniqueId(), old - next);
-        bets[s] = next;
+        bets[s] += chip;
         ready[s] = false;
         drawChips(s);
         p.sendActionBar(plugin.lang().get(p, "status",
-                Lang.tag("amount", bj().money(plugin.money().balance(p))), Lang.tag("bet", bj().money(next))));
+                Lang.tag("amount", bj().money(plugin.money().balance(p))), Lang.tag("bet", bj().money(bets[s]))));
         p.playSound(p, Sound.BLOCK_CHAIN_PLACE, 0.6f, 1.8f);
         labels();
     }

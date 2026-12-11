@@ -39,7 +39,7 @@ const win = await new Promise(r => a.once('windowOpen', r));
 let ranked = false, wins = 0, spins = 0;
 a.lines = [];
 for (; spins < 40 && (!ranked || wins === 0); spins++) {
-  await a.clickWindow(31, 0, 0);
+  await a.clickWindow(44, 0, 0);
   const l = await waitLine(a, /You won|No win this time/, 8000);
   if (l && /You won/.test(l)) wins++;
   await wait(500);

@@ -34,7 +34,7 @@ check(symbolsShown, 'the 3x3 window shows symbols');
 let won = 0, spins = 0;
 for (let i = 0; i < 15; i++) {
   a.lines = [];
-  await a.clickWindow(31, 0, 0);
+  await a.clickWindow(44, 0, 0);
   const l = await waitLine(a, /You won|No win/, 6000);
   if (!l) { check(false, `spin ${i} gave a result`); break; }
   spins++;
@@ -45,14 +45,14 @@ for (let i = 0; i < 15; i++) {
 await a.clickWindow(42, 0, 0);
 await wait(300);
 a.lines = [];
-await a.clickWindow(31, 0, 0);
+await a.clickWindow(44, 0, 0);
 let l = await waitLine(a, /You won|No win/, 6000);
 spins++;
 if (l && /You won/.test(l)) won += amount(l.match(/won ¥?([0-9,]+)/)[1]);
 await wait(700);
 // Close while it spins: paid at once.
 a.lines = [];
-await a.clickWindow(31, 0, 0);
+await a.clickWindow(44, 0, 0);
 await wait(150);
 a.closeWindow(win);
 l = await waitLine(a, /You won|No win/, 1500);

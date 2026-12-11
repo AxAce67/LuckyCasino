@@ -19,7 +19,7 @@ import sh.aki.luckycasino.core.keno.Keno;
  * one by one; closing the menu settles at once. Opened from a keno machine, the machine's screen shows the draw too.
  */
 final class KenoMenu implements Menu {
-    static final int BALANCE = 8, PAGE = 17, DRAWN = 26, QUICK = 45, CLEAR = 46, DOWN = 48, BET = 49, UP = 50, PAYS = 52, PLAY = 53;
+    static final int BALANCE = 8, PAGE = 17, DRAWN = 26, QUICK = 45, CLEAR = 46, DOWN = 49, BET = 50, UP = 51, PAYS = 52, PLAY = 53;
     static final int STEP = 4;
 
     private final LuckyCasinoPlugin plugin;
@@ -111,12 +111,13 @@ final class KenoMenu implements Menu {
         int hits = 0;
         for (int i = 0; i < out; i++) if (marks.contains(shown[i])) hits++;
         inventory.setItem(DRAWN, Slots.named(Material.SNOWBALL, lang.get(player, "keno.drawn", Lang.tag("n", out), Lang.tag("hits", hits)), drawnLore));
-        inventory.setItem(QUICK, Slots.named(Material.ENDER_EYE, lang.get(player, "keno.quick"), List.of(lang.get(player, "keno.quick.lore"))));
+        inventory.setItem(QUICK, Slots.named(Material.ENDER_EYE, lang.get(player, "keno.quick", Lang.tag("count", keno.quickCount(player))),
+                List.of(lang.get(player, "keno.quick.lore"))));
         inventory.setItem(CLEAR, Slots.named(Material.BARRIER, lang.get(player, "keno.clear"), List.of()));
         String bet = plugin.money().format(keno.bet(player));
-        inventory.setItem(DOWN, Slots.named(Material.RED_STAINED_GLASS_PANE, lang.get(player, "menu.bet-down"), List.of()));
+        inventory.setItem(DOWN, Slots.named(Material.RED_CONCRETE, lang.get(player, "menu.bet-down"), List.of()));
         inventory.setItem(BET, Slots.named(Material.GOLD_NUGGET, lang.get(player, "menu.bet", Lang.tag("bet", bet)), List.of()));
-        inventory.setItem(UP, Slots.named(Material.LIME_STAINED_GLASS_PANE, lang.get(player, "menu.bet-up"), List.of()));
+        inventory.setItem(UP, Slots.named(Material.LIME_CONCRETE, lang.get(player, "menu.bet-up"), List.of()));
         inventory.setItem(PAYS, Slots.named(Material.BOOK, lang.get(player, "keno.pays", Lang.tag("picks", marks.size())), pays(marks.size())));
         Component go = play != null ? lang.get(player, "keno.drawing")
                 : lang.get(player, "keno.play", Lang.tag("picks", marks.size()));
@@ -168,8 +169,7 @@ final class KenoMenu implements Menu {
         }
         switch (slot) {
             case QUICK -> {
-                int count = keno.picks(player).isEmpty() ? 5 : keno.picks(player).size();
-                if (type.isRightClick()) count = Math.min(Keno.MAX_PICKS, count % Keno.MAX_PICKS + 1);
+                int count = type.isRightClick() ? keno.nextQuickCount(player) : keno.quickCount(player);
                 clearBoard();
                 keno.quickPick(player, count);
                 player.playSound(player, Sound.ENTITY_ITEM_PICKUP, 0.5f, 1.2f);

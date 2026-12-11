@@ -23,8 +23,17 @@ final class CasinoCommand implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         Lang lang = plugin.lang();
-        String sub = args.length == 0 ? "slot" : args[0].toLowerCase(Locale.ROOT);
+        String sub = args.length == 0 ? "menu" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
+            case "menu", "help" -> {
+                if (!(sender instanceof Player p) || sub.equals("help")) {
+                    lang.send(sender, "usage");
+                } else if (!p.hasPermission("luckycasino.menu") || !p.hasPermission("luckycasino.play")) {
+                    lang.send(p, "usage");
+                } else {
+                    new CasinoMenu(plugin, p).open();
+                }
+            }
             case "slot", "slots" -> {
                 if (!(sender instanceof Player p)) {
                     lang.send(sender, "players-only");
@@ -391,8 +400,8 @@ final class CasinoCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> subs = sender.hasPermission("luckycasino.admin")
-                    ? List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "bet", "odds", "top", "stats", "vip", "limit", "pause", "log", "place", "remove", "reload")
-                    : List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "bet", "odds", "top", "stats", "vip", "limit", "pause");
+                    ? List.of("menu", "help", "slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "bet", "odds", "top", "stats", "vip", "limit", "pause", "log", "place", "remove", "reload")
+                    : List.of("menu", "help", "slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "bet", "odds", "top", "stats", "vip", "limit", "pause");
             return subs.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("place")) return Tables.GAMES;

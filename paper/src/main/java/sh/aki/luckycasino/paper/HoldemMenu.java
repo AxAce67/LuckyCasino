@@ -19,7 +19,7 @@ import sh.aki.luckycasino.core.holdem.PokerHand;
 final class HoldemMenu implements Menu {
     private static final int DEALER_INFO = 0, YOU_INFO = 36;
     private static final int[] DEALER = {3, 5}, BOARD = {20, 21, 22, 23, 24}, YOU = {39, 41};
-    private static final int BALANCE = 45, DOWN = 46, ANTE = 47, UP = 48, DEAL = 50, FOLD = 52, CALL = 53;
+    private static final int BALANCE = 45, DOWN = 49, ANTE = 50, UP = 51, FOLD = 52, PLAY = 53;
 
     private final LuckyCasinoPlugin plugin;
     private final Holdem holdem;
@@ -75,17 +75,17 @@ final class HoldemMenu implements Menu {
         inventory.setItem(BALANCE, Slots.named(Material.SUNFLOWER,
                 lang.get(player, "menu.balance", Lang.tag("amount", holdem.money(plugin.money().balance(player)))), List.of()));
         if (!inHand) {
-            inventory.setItem(DOWN, Slots.named(Material.RED_STAINED_GLASS_PANE, lang.get(player, "menu.bet-down"), List.of()));
+            inventory.setItem(DOWN, Slots.named(Material.RED_CONCRETE, lang.get(player, "menu.bet-down"), List.of()));
             inventory.setItem(ANTE, Slots.named(Material.GOLD_NUGGET, lang.get(player, "holdem.ante", Lang.tag("bet", holdem.money(holdem.ante(player)))),
                     List.of(lang.get(player, "holdem.ante.lore"))));
-            inventory.setItem(UP, Slots.named(Material.LIME_STAINED_GLASS_PANE, lang.get(player, "menu.bet-up"), List.of()));
-            inventory.setItem(DEAL, Slots.named(Material.LIME_CONCRETE, lang.get(player, "holdem.deal"),
+            inventory.setItem(UP, Slots.named(Material.LIME_CONCRETE, lang.get(player, "menu.bet-up"), List.of()));
+            inventory.setItem(PLAY, Slots.named(Material.LIME_CONCRETE, lang.get(player, "holdem.deal"),
                     List.of(lang.get(player, "holdem.pays-lore"))));
         }
         if (deciding) {
             inventory.setItem(FOLD, Slots.named(Material.RED_CONCRETE, lang.get(player, "holdem.fold"),
                     List.of(lang.get(player, "holdem.fold.lore", Lang.tag("bet", holdem.money(ante))))));
-            inventory.setItem(CALL, Slots.named(Material.LIME_CONCRETE, lang.get(player, "holdem.call"),
+            inventory.setItem(PLAY, Slots.named(Material.LIME_CONCRETE, lang.get(player, "holdem.call"),
                     List.of(lang.get(player, "holdem.call.lore", Lang.tag("bet", holdem.money(2 * ante))))));
         }
     }
@@ -106,11 +106,9 @@ final class HoldemMenu implements Menu {
                 player.playSound(player, Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
                 draw();
             }
-            case DEAL -> {
+            case PLAY -> {
                 if (!inHand) deal();
-            }
-            case CALL -> {
-                if (deciding) decide(true);
+                else if (deciding) decide(true);
             }
             case FOLD -> {
                 if (deciding) decide(false);

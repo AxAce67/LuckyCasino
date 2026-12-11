@@ -21,7 +21,8 @@ import sh.aki.luckycasino.core.blackjack.Shoe;
  * after a split). Bottom row: money, bet and moves. Closing the menu mid-round stands on every hand.
  */
 final class BlackjackMenu implements Menu, Blackjack.Game {
-    private static final int BALANCE = 45, DOWN = 46, BET = 47, UP = 48, MAIN = 50, STAND = 51, DOUBLE = 52, SPLIT = 53;
+    private static final int BALANCE = 45, BET_SHOWN = 46, DOWN = 49, BET = 50, UP = 51, DEAL = 53;
+    private static final int HIT = 50, STAND = 51, DOUBLE = 52, SPLIT = 53;
     private static final int CARDS = 7;
 
     private final LuckyCasinoPlugin plugin;
@@ -113,20 +114,21 @@ final class BlackjackMenu implements Menu, Blackjack.Game {
         boolean idle = round == null;
         boolean waiting = awaiting;
         if (idle) {
-            inventory.setItem(DOWN, Slots.named(Material.RED_STAINED_GLASS_PANE, lang.get(player, "menu.bet-down"), List.of()));
+            inventory.setItem(DOWN, Slots.named(Material.RED_CONCRETE, lang.get(player, "menu.bet-down"), List.of()));
             inventory.setItem(BET, Slots.named(Material.GOLD_NUGGET, lang.get(player, "menu.bet", Lang.tag("bet", bet)),
                     List.of(lang.get(player, "menu.bet.lore"))));
-            inventory.setItem(UP, Slots.named(Material.LIME_STAINED_GLASS_PANE, lang.get(player, "menu.bet-up"), List.of()));
-            inventory.setItem(MAIN, Slots.named(Material.LIME_CONCRETE, lang.get(player, "bj.deal"),
+            inventory.setItem(UP, Slots.named(Material.LIME_CONCRETE, lang.get(player, "menu.bet-up"), List.of()));
+            inventory.setItem(BET_SHOWN, Slots.filler(Material.BLACK_STAINED_GLASS_PANE));
+            inventory.setItem(52, Slots.filler(Material.BLACK_STAINED_GLASS_PANE));
+            inventory.setItem(DEAL, Slots.named(Material.LIME_CONCRETE, lang.get(player, "bj.deal"),
                     List.of(lang.get(player, "menu.spin.lore", Lang.tag("bet", bet)))));
-            for (int s : new int[] {STAND, DOUBLE, SPLIT}) inventory.setItem(s, Slots.filler(Material.BLACK_STAINED_GLASS_PANE));
             return;
         }
-        for (int s : new int[] {DOWN, UP}) inventory.setItem(s, Slots.filler(Material.BLACK_STAINED_GLASS_PANE));
-        inventory.setItem(BET, Slots.named(Material.GOLD_NUGGET, lang.get(player, "menu.bet", Lang.tag("bet", bet)), List.of()));
+        inventory.setItem(DOWN, Slots.filler(Material.BLACK_STAINED_GLASS_PANE));
+        inventory.setItem(BET_SHOWN, Slots.named(Material.GOLD_NUGGET, lang.get(player, "menu.bet", Lang.tag("bet", bet)), List.of()));
         Set<Action> allowed = waiting ? round.allowed() : Set.of();
         long cost = waiting ? round.cost(Action.DOUBLE) : 0;
-        button(MAIN, allowed.contains(Action.HIT), Material.LIME_CONCRETE, "bj.button.hit", List.of());
+        button(HIT, allowed.contains(Action.HIT), Material.LIME_CONCRETE, "bj.button.hit", List.of());
         button(STAND, allowed.contains(Action.STAND), Material.RED_CONCRETE, "bj.button.stand", List.of());
         button(DOUBLE, allowed.contains(Action.DOUBLE), Material.GOLD_BLOCK, "bj.button.double",
                 List.of(lang.get(player, "bj.costs", Lang.tag("amount", bj.money(cost)))));
@@ -150,13 +152,13 @@ final class BlackjackMenu implements Menu, Blackjack.Game {
                     player.playSound(player, Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
                     drawControls();
                 }
-                case MAIN -> deal();
+                case DEAL -> deal();
                 default -> { }
             }
             return;
         }
         Action a = switch (slot) {
-            case MAIN -> Action.HIT;
+            case HIT -> Action.HIT;
             case STAND -> Action.STAND;
             case DOUBLE -> Action.DOUBLE;
             case SPLIT -> Action.SPLIT;

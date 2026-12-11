@@ -42,7 +42,7 @@ check(win.slots.length >= 54, 'menu opened');
 let expected = money, rounds = 0, doubled = false, hit = false;
 for (let i = 0; i < 8; i++) {
   a.lines = [];
-  await a.clickWindow(50, 0, 0); // deal
+  await a.clickWindow(53, 0, 0); // deal
   let done = null;
   for (let step = 0; step < 12 && done === null; step++) {
     const l = await waitLine(a, /Your move:|Win: \+|Blackjack! \+|Push: |Lose: -|Bust: -/, 8000);
@@ -65,7 +65,7 @@ for (let i = 0; i < 8; i++) {
 check(rounds === 8, `played ${rounds} menu rounds (doubled: ${doubled}, hit: ${hit})`);
 // Close mid-round: every hand stands and the round is paid at once.
 a.lines = [];
-await a.clickWindow(50, 0, 0);
+await a.clickWindow(53, 0, 0);
 await wait(200);
 a.closeWindow(win);
 const closed = await results(a, 3000);
@@ -85,9 +85,11 @@ a.chat('/casino place blackjack');
 check(!!await waitLine(a, /Placed a blackjack table/), 'table placed');
 await wait(1200);
 const center = a.entity.position;
-const seats = Object.values(a.entities).filter(e => e.name === 'interaction' && e.position.distanceTo(center) < 5)
-  .sort((p, q) => p.position.x - q.position.x);
-check(seats.length === 3, `three seats (${seats.length})`);
+const boxes = Object.values(a.entities).filter(e => e.name === 'interaction' && e.position.distanceTo(center) < 5);
+// The shoe's click box stands higher than the betting circles'.
+const shoe = boxes.reduce((m, e) => (m == null || e.position.y > m.position.y ? e : m), null);
+const seats = boxes.filter(e => e !== shoe).sort((p, q) => p.position.x - q.position.x);
+check(seats.length === 3 && !!shoe, `three seats and the shoe (${seats.length})`);
 const moneyA = await balance(a), moneyB = await balance(c);
 a.lines = []; c.lines = [];
 a.activateEntity(seats[0]);
@@ -96,8 +98,13 @@ c.activateEntity(c.entities[seats[0].id]);
 check(!!await waitLine(c, /That seat is taken/), 'a taken seat is refused');
 c.activateEntity(c.entities[seats[2].id]);
 check(!!await waitLine(c, /You sit with ¥10/), 'second player sits');
+// Right-click your circle again: another chip.
+a.lines = [];
 a.activateEntity(seats[0]);
-c.activateEntity(c.entities[seats[2].id]);
+check(!!await waitLine(a, /Bet ¥20/, 3000), 'another chip: ¥20 on the circle');
+// The shoe: ready; the round starts once both are.
+a.activateEntity(shoe);
+c.activateEntity(c.entities[shoe.id]);
 // Both ready: the round starts at once. A stands by the chat button's command, B by left-clicking its seat.
 let netA = null, netB = null;
 const play = async (b, seat, byCommand) => {

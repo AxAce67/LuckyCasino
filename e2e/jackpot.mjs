@@ -30,7 +30,7 @@ const win = await new Promise(r => a.once('windowOpen', r));
 check(/Jackpot: ¥/.test(JSON.stringify(win.slots[27]?.customName ?? win.slots[27]?.nbt ?? '')) || !!win.slots[27], 'the menu shows the jackpot');
 for (let i = 0; i < 10; i++) {
   a.lines = [];
-  await a.clickWindow(31, 0, 0);
+  await a.clickWindow(44, 0, 0);
   await waitLine(a, /You won|No win this time/, 8000);
   await wait(600);
 }
@@ -47,7 +47,7 @@ const money = await balance(a);
 a.chat('/casino slot');
 const win2 = await new Promise(r => a.once('windowOpen', r));
 a.lines = []; b.lines = [];
-await a.clickWindow(31, 0, 0);
+await a.clickWindow(44, 0, 0);
 const l = await waitLine(a, /You won (¥[0-9,]+)/, 8000);
 const share = Math.floor((before + 0.1) * 10 / 1000);
 check(!!l && amount(l.match(/¥[0-9,]+/)[0]) === 2500 + share, `jackpot pays 250x plus the share: ${l} (share ${share})`);

@@ -38,7 +38,7 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   const win = await new Promise(r => a.once('windowOpen', r));
   check(win.slots.length >= 54, 'hold\'em menu opened');
   a.lines = [];
-  await a.clickWindow(50, 0, 0);   // deal
+  await a.clickWindow(53, 0, 0);   // deal
   await wait(5000);                // seven cards, 8 ticks apart
   await a.clickWindow(53, 0, 0);   // call
   const l = await waitLine(a, /You get ¥[0-9,]+|You lose ¥[0-9,]+|comes back/, 8000);
@@ -124,13 +124,29 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   const yaw = a.entity.yaw, right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
   const side = e => (e.position.x - a.entity.position.x) * right.x + (e.position.z - a.entity.position.z) * right.z;
   const boxes = near(a, a.entity.position, 5).sort((p, q) => side(p) - side(q));
-  check(boxes.length === 2, `ante and call boxes (${boxes.length})`);
-  const [ante, call] = boxes;
+  check(boxes.length === 3, `ante, call and deal boxes (${boxes.length})`);
+  // DEAL sits to the right of CALL, towards the dealer.
+  const [ante, call, deal] = boxes;
 
-  // Call: ante 10, call 20.
+  // Chips on the ante, one taken back with a left-click, then DEAL.
   let before = await balance(a);
   a.lines = [];
+  a.activateEntity(call);
+  check(!!await waitLine(a, /Right-click ANTE to put chips down/, 3000), 'CALL before any ante says how to start');
   a.activateEntity(ante);
+  check(!!await waitLine(a, /Ante down/, 3000), 'a chip on the ante');
+  a.activateEntity(ante);
+  await wait(400);
+  check(await balance(a) === before - 20, 'two chips: ante ¥20');
+  a.attack(ante);
+  check(!!await waitLine(a, /Took your ante back: ¥20/, 3000), 'left-click takes the ante back');
+  check(await balance(a) === before, 'ante money back');
+
+  // Call: ante 10, call 20.
+  a.lines = [];
+  a.activateEntity(ante);
+  await waitLine(a, /Ante down/, 3000);
+  a.activateEntity(deal);
   check(!!await waitLine(a, /You have .*Right-click CALL/, 6000), 'dealt; asked to call or fold');
   c.lines = [];
   c.activateEntity(c.entities[ante.id]);
@@ -147,6 +163,8 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   before = await balance(a);
   a.lines = [];
   a.activateEntity(ante);
+  await waitLine(a, /Ante down/, 3000);
+  a.activateEntity(deal);
   check(!!await waitLine(a, /You have /, 6000), 'dealt again');
   a.activateEntity(ante);
   check(!!await waitLine(a, /You folded and lost ¥10/, 6000), 'fold loses the ante');
@@ -156,6 +174,8 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   before = await balance(a);
   a.lines = [];
   a.activateEntity(ante);
+  await waitLine(a, /Ante down/, 3000);
+  a.activateEntity(deal);
   check(!!await waitLine(a, /You have /, 6000), 'dealt a third time');
   say(`tp Croupier ${x + 0.5} -60 12.5 180 0`);
   check(!!await waitLine(a, /You left the table: you fold/, 4000), 'walking away folds');

@@ -34,7 +34,7 @@ Bets and wins go through your economy plugin (Vault), so it works with Ballast E
 - **Play log**: every round in a CSV file per day; admins look a player up with `/casino log <player>`
 - **Limits**: daily bet and loss caps for the server, and players can set their own loss limit or take a break
 - **PlaceholderAPI**: the jackpot, a player's results and the leaderboards for scoreboards and holograms
-- **Menus**: `/casino <game>` opens any of them in a chest menu
+- **Menus**: `/casino` opens the main menu: every game, your bet, record, leaderboards, VIP, odds and limits. `/casino <game>` opens a game straight away
 - **No mods needed**: the tables are built from display entities
 - **Pictures and models**: a resource pack handed out by the plugin itself, with 3D models of the slot machine, the dealer and the wheel, and a printed felt. Players who decline it still play and see tables built from blocks
 - **Fair and open**: the result is decided when you spin; `/casino odds` shows the exact return and the chance of each pay
@@ -60,6 +60,7 @@ In-game money only. Selling chips or spins for real money breaks the Minecraft E
 
 | Command | What it does | Permission |
 |---|---|---|
+| `/casino` | The main menu | `luckycasino.menu` |
 | `/casino slot` | Slots in a menu | `luckycasino.menu` |
 | `/casino blackjack` | Blackjack in a menu | `luckycasino.menu` |
 | `/casino roulette` | Roulette in a menu, on your own | `luckycasino.menu` |
@@ -140,7 +141,7 @@ The plugin builds `plugins/LuckyCasino/luckycasino.zip` from `plugins/LuckyCasin
 ## Choosing your bet
 
 One amount for every game: a chip on a layout, a slot spin, a blackjack hand, the hold'em ante. Sneak and
-right-click any table (or type `/casino bet`) and click a chip (¥100 to ¥100,000 by default), or move the amount
+right-click anywhere at a table (or type `/casino bet`) and click a chip (¥100 to ¥100,000 by default), or move the amount
 with the + and - buttons in steps of ¥100, ¥1,000 and ¥10,000. `/casino bet 1200` sets it directly. Left-click at
 a table still steps through the chips. `chips` and `bet-step` in the config set the amounts; there is no most
 per bet unless a game's `max-bet` sets one. At roulette and the other shared tables, the chip menu also
@@ -150,8 +151,8 @@ opens the betting board; at keno, the game in a menu.
 
 Each seat has a betting circle on the felt; you click the circle.
 
-1. Right-click a circle to sit with your bet. Pick another chip before the deal and your bet changes with it.
-2. The cards are dealt when the betting time ends, or when everyone seated right-clicks their circle again.
+1. Right-click a circle to sit with your chip. Right-click your circle again to add another chip.
+2. Right-click the shoe when you're ready. The cards are dealt when everyone seated is ready, or when the betting time ends.
 3. On your turn: right-click your circle to hit, left-click to stand, or use the buttons in chat (hit, stand, double, split).
 4. If you leave or wait too long, you stand. Before the deal, left-click your circle to leave with your bet back.
 
@@ -187,16 +188,17 @@ the same layout; your chips show at the end you bet at.
 Horse racing is a shared table too: put chips on a horse, then ring the bell or wait. The menu shows the same race.
 Keno is played in a keno lounge (`/casino place keno`) or with `/casino keno`. At the lounge, click numbers on the
 board to mark them (only you see your marks), set the bet (right-click BET for more, left-click for less), use QUICK
-PICK or CLEAR, and press DRAW. The blower tumbles its balls, the 20 drawn roll out onto the rack and light up on the
+PICK (right-click picks that many numbers for you, left-click changes how many: 1 to 10) or CLEAR, and press DRAW. The blower tumbles its balls, the 20 drawn roll out onto the rack and light up on the
 board; your hits turn gold. The chip menu (sneak + right-click) opens the same game in a menu.
 
 ## Casino hold'em at a table
 
 One player at a time plays against the dealer.
 
-1. Left-click ANTE to change the ante, right-click it to put the ante down and deal.
-2. After the flop, right-click CALL to bet twice the ante and see the turn and river, or right-click ANTE to fold.
-3. Waiting too long or walking away folds. If the server stops the hand, the ante comes back.
+1. Right-click ANTE to put a chip down, again for more; left-click it to take the ante back.
+2. Press DEAL (or wait for the timer) to deal.
+3. After the flop, right-click CALL to bet twice the ante and see the turn and river, or right-click ANTE to fold.
+4. Waiting too long or walking away folds. If the server stops the hand, the ante comes back.
 
 ## Building
 

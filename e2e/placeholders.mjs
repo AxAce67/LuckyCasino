@@ -23,7 +23,7 @@ a.chat('/casino slot');
 const win = await new Promise(r => a.once('windowOpen', r));
 for (let i = 0; i < 2; i++) {
   a.lines = [];
-  await a.clickWindow(31, 0, 0);
+  await a.clickWindow(44, 0, 0);
   await waitLine(a, /You won|No win this time/, 8000);
   await wait(600);
 }

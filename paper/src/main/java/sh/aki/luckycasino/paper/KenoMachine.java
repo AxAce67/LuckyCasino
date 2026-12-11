@@ -328,10 +328,11 @@ final class KenoMachine extends Table {
             case BET -> keno.changeBet(p, right ? 1 : -1);
             case QUICK -> {
                 if (playing == null && drawn != null) blank();
-                int count = keno.picks(p).isEmpty() ? 5 : keno.picks(p).size();
-                if (!right) count = Math.min(Keno.MAX_PICKS, count % Keno.MAX_PICKS + 1);
+                // Right-click: a new pick of the same count; left-click: one number more (10 goes back to 1).
+                int count = right ? keno.quickCount(p) : keno.nextQuickCount(p);
                 keno.quickPick(p, count);
                 drawMarks(p);
+                status(p);
             }
             case CLEAR -> {
                 keno.picks(p).clear();

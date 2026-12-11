@@ -105,11 +105,11 @@ final class RouletteBoard implements Menu {
             inventory.setItem(slot, item);
         }
         String chip = roulette.money(roulette.chip(player));
-        inventory.setItem(DOWN, Slots.named(Material.RED_STAINED_GLASS_PANE, lang.get(player, "roulette.chip-down"), List.of()));
+        inventory.setItem(DOWN, Slots.named(Material.RED_CONCRETE, lang.get(player, "roulette.chip-down"), List.of()));
         inventory.setItem(CHIP, Slots.named(Material.GOLD_NUGGET, lang.get(player, "roulette.chip", Lang.tag("bet", chip)),
                 List.of(lang.get(player, "roulette.total", Lang.tag("amount", roulette.money(game.total(me)))),
                         lang.get(player, "menu.balance", Lang.tag("amount", roulette.money(plugin.money().balance(player)))))));
-        inventory.setItem(UP, Slots.named(Material.LIME_STAINED_GLASS_PANE, lang.get(player, "roulette.chip-up"), List.of()));
+        inventory.setItem(UP, Slots.named(Material.LIME_CONCRETE, lang.get(player, "roulette.chip-up"), List.of()));
         if (!mine.isEmpty()) {
             inventory.setItem(CLEAR, Slots.named(Material.BARRIER, lang.get(player, "roulette.clear"), List.of()));
         } else if (game.hasLast(player) && game.open()) {

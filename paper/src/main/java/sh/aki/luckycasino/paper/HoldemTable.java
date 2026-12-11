@@ -36,7 +36,10 @@ final class HoldemTable extends Table {
     private static final Vector3f ANTE = new Vector3f(-0.62f, TOP, 0.33f), CALL = new Vector3f(0.62f, TOP, 0.33f);
     private static final float BOX = 0.34f;
 
-    private enum Phase { IDLE, DEALING, DECIDING, SHOWDOWN, RESULT }
+    /** BETTING: chips going on the ante, until the player presses DEAL or the time runs out. */
+    private enum Phase { IDLE, BETTING, DEALING, DECIDING, SHOWDOWN, RESULT }
+    /** The DEAL button, at the dealer's right. */
+    private static final Vector3f DEAL = new Vector3f(0.85f, TOP, -0.42f);
 
     private LuckyCasinoPlugin plugin;
     private Sequence seq;
@@ -49,7 +52,7 @@ final class HoldemTable extends Table {
     private BukkitTask timer;
     private int countdown;
 
-    private Interaction anteHit, callHit;
+    private Interaction anteHit, callHit, dealHit;
     private TextDisplay label;
     private Dealer dealer;
     /** Cards and chips on the table this hand. */
@@ -94,6 +97,11 @@ final class HoldemTable extends Table {
         plainLabel(plugin, at, ANTE, "<black><b>ANTE");
         plainLabel(plugin, at, CALL, "<black><b>CALL");
         anteHit = clickable(plugin, at(w, ANTE.x, TOP - 0.02f, ANTE.z), BOX, 0.075f);
+        // The DEAL button: a red cap on a black base, with its word over it for everyone (pack or not).
+        block(plugin, at, Material.POLISHED_BLACKSTONE, new Vector3f(DEAL.x, TOP + 0.02f, DEAL.z), new Vector3f(0.24f, 0.04f, 0.24f));
+        block(plugin, at, Material.RED_CONCRETE, new Vector3f(DEAL.x, TOP + 0.055f, DEAL.z), new Vector3f(0.2f, 0.03f, 0.2f));
+        text(plugin, at(w, DEAL.x, TOP + 0.12f, DEAL.z), 0.3f).text(MiniText.of("<red><b>" + sign(plugin, "sign.holdem.deal")));
+        dealHit = clickable(plugin, at(w, DEAL.x, TOP, DEAL.z), 0.26f, 0.1f);
         callHit = clickable(plugin, at(w, CALL.x, TOP - 0.02f, CALL.z), BOX, 0.075f);
         dealer = new Dealer(plugin, this, at, new Vector3f(0, 0, -1.15f));
         label = text(plugin, at(w, 0, TOP + 1.05f, Z0 - 0.1f), 0.4f);
@@ -109,7 +117,7 @@ final class HoldemTable extends Table {
 
     @Override
     protected void cleared() {
-        anteHit = callHit = null;
+        anteHit = callHit = dealHit = null;
         label = null;
         dealer = null;
         shown.clear();
@@ -135,12 +143,23 @@ final class HoldemTable extends Table {
         return player != null && player.getUniqueId().equals(p.getUniqueId());
     }
 
+    /**
+     * As at every table: right-click the ante box to put a chip on it (again for more), left-click it to take the
+     * ante back, right-click DEAL to start (or wait out the time). In the hand, CALL calls and ANTE folds.
+     */
     @Override
     void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
         this.plugin = plugin;
-        if (part != anteHit && part != callHit) return;
-        if (phase == Phase.IDLE || phase == Phase.RESULT) {
-            if (part == anteHit) deal(p);
+        if (part != anteHit && part != callHit && part != dealHit) return;
+        if (phase == Phase.RESULT) {
+            cancelTimer();
+            clearShown();
+            phase = Phase.IDLE;
+            player = null;
+            ante = 0;
+        }
+        if (phase == Phase.IDLE) {
+            if (part == anteHit) addAnte(p);
             else plugin.lang().send(p, "holdem.table.ante-first");
             return;
         }
@@ -148,31 +167,109 @@ final class HoldemTable extends Table {
             plugin.lang().send(p, "holdem.table.taken");
             return;
         }
-        if (phase == Phase.DECIDING) decide(p, part == callHit);
+        if (phase == Phase.BETTING) {
+            if (part == anteHit) addAnte(p);
+            else if (part == dealHit) deal();
+            else plugin.lang().send(p, "holdem.table.deal-first");
+            return;
+        }
+        if (phase == Phase.DECIDING && part != dealHit) decide(p, part == callHit);
     }
 
     @Override
     void hit(LuckyCasinoPlugin plugin, Player p, Entity part) {
         this.plugin = plugin;
-        if (part != anteHit) return;
-        if (phase != Phase.IDLE && phase != Phase.RESULT) return;
+        if (part == anteHit && phase == Phase.BETTING && mine(p)) {
+            takeBack(p);
+            return;
+        }
+        if (part != dealHit && part != anteHit) return;
+        if (phase != Phase.IDLE && phase != Phase.RESULT && !(phase == Phase.BETTING && mine(p))) return;
         long a = holdem().changeAnte(p, 1);
         p.sendActionBar(plugin.lang().get(p, "holdem.table.ante-status", Lang.tag("bet", holdem().money(a)),
                 Lang.tag("amount", holdem().money(plugin.money().balance(p)))));
         p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
     }
 
-    // --- The hand ---
+    // --- Betting ---
 
-    private void deal(Player p) {
-        long a = holdem().ante(p);
-        if (!plugin.stake(p, a)) {
-            if (!plugin.limits().justRefused(p)) plugin.lang().send(p, "no-money", Lang.tag("bet", holdem().money(a)));
+    /** One chip more on the ante; the first starts the time to deal. */
+    private void addAnte(Player p) {
+        long chip = holdem().ante(p);
+        if (!plugin.stake(p, chip)) {
+            if (!plugin.limits().justRefused(p)) plugin.lang().send(p, "no-money", Lang.tag("bet", holdem().money(chip)));
             return;
         }
-        cancelTimer();
+        boolean first = phase != Phase.BETTING;
         player = p;
-        ante = a;
+        ante += chip;
+        if (first) {
+            clearShown();
+            result = "";
+            phase = Phase.BETTING;
+            countdown = holdem().settings().turnSeconds();
+            startBettingTimer();
+            plugin.lang().send(p, "holdem.table.ante-placed");
+        }
+        for (ItemDisplay d : anteChips) d.remove();
+        anteChips.clear();
+        anteChips.addAll(chip(ANTE, ante));
+        p.sendActionBar(plugin.lang().get(p, "holdem.table.ante-status", Lang.tag("bet", holdem().money(ante)),
+                Lang.tag("amount", holdem().money(plugin.money().balance(p)))));
+        labels();
+    }
+
+    /** The ante back, before the deal. */
+    private void takeBack(Player p) {
+        cancelTimer();
+        long back = ante;
+        plugin.refund(p, "holdem", back);
+        plugin.lang().send(p, "holdem.table.taken-back", Lang.tag("bet", holdem().money(back)));
+        p.playSound(p, Sound.BLOCK_CHAIN_PLACE, 0.6f, 1.0f);
+        player = null;
+        ante = 0;
+        phase = Phase.IDLE;
+        clearShown();
+        anteChips.clear();
+        labels();
+    }
+
+    private void startBettingTimer() {
+        cancelTimer();
+        timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (phase != Phase.BETTING) {
+                cancelTimer();
+                return;
+            }
+            Player p = player.getPlayer();
+            if (p == null || !p.getWorld().getName().equals(world)
+                    || p.getLocation().distanceSquared(base(p.getWorld())) > BlackjackTable.AWAY * BlackjackTable.AWAY) {
+                cancelTimer();
+                plugin.refund(player, "holdem", ante);
+                if (p != null) plugin.lang().send(p, "holdem.table.refund", Lang.tag("bet", holdem().money(ante)));
+                player = null;
+                ante = 0;
+                phase = Phase.IDLE;
+                clearShown();
+                anteChips.clear();
+                labels();
+                return;
+            }
+            if (--countdown <= 0) {
+                deal();
+                return;
+            }
+            if (countdown <= 5 && spawned()) tickAloud(label.getWorld(), countdown);
+            labels();
+        }, 20, 20);
+    }
+
+    // --- The hand ---
+
+    /** Deals on the ante already down. */
+    private void deal() {
+        if (phase != Phase.BETTING || player == null) return;
+        cancelTimer();
         called = false;
         result = "";
         hole.clear();
@@ -185,9 +282,6 @@ final class HoldemTable extends Table {
         }
         for (int i = 0; i < 5; i++) board.add(deck.draw());
         phase = Phase.DEALING;
-        clearShown();
-        anteChips.clear();
-        anteChips.addAll(chip(ANTE, ante));
         labels();
         World w = label.getWorld();
         for (int i = 0; i < 2; i++) {
@@ -302,7 +396,7 @@ final class HoldemTable extends Table {
         this.plugin = plugin;
         cancelTimer();
         if (seq == null) return;
-        if (phase == Phase.DEALING || phase == Phase.DECIDING) {
+        if (phase == Phase.BETTING || phase == Phase.DEALING || phase == Phase.DECIDING) {
             // Cut short by the server, not by the player: the ante comes back.
             seq.cancel();
             plugin.refund(player, "holdem", ante);
@@ -440,6 +534,7 @@ final class HoldemTable extends Table {
         if (!spawned()) return;
         lamp(plugin, switch (phase) {
             case IDLE -> Lamp.IDLE;
+            case BETTING -> Lamp.BETTING;
             case DEALING, DECIDING, SHOWDOWN -> Lamp.PLAYING;
             case RESULT -> null;
         });
@@ -447,6 +542,9 @@ final class HoldemTable extends Table {
         String name = player == null ? "" : player.getName();
         switch (phase) {
             case IDLE -> s.append(sign(plugin, "sign.holdem.idle")).append("\n").append(sign(plugin, "sign.chips"));
+            case BETTING -> s.append("<white>").append(name).append(" <gray>- ")
+                    .append(sign(plugin, "sign.holdem.ante", "amount", MiniText.escape(holdem().money(ante)))).append("\n")
+                    .append(sign(plugin, "sign.holdem.betting", "seconds", countdown));
             case DEALING -> s.append("<white>").append(name).append(" <gray>- ").append(sign(plugin, "sign.holdem.ante", "amount", MiniText.escape(holdem().money(ante))));
             case DECIDING -> s.append("<white>").append(name).append(" <gray>- ").append(sign(plugin, "sign.holdem.decide", "seconds", countdown));
             case SHOWDOWN -> s.append(sign(plugin, called ? "sign.holdem.called" : "sign.holdem.folded"));

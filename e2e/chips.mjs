@@ -55,6 +55,18 @@ const slot = await Promise.race([new Promise(r => a.once('windowOpen', r)), wait
 const text = o => JSON.stringify(o ?? '');
 check(!!slot && slot.slots.some(i => i && /130/.test(text(i.customName)) && /Bet|bet/.test(text(i.customName))), 'the slot menu bets the chosen ¥130');
 if (slot) a.closeWindow(slot);
+// /casino: the main menu; its keno button opens keno's menu.
+a.chat('/casino');
+const hub = await Promise.race([new Promise(r => a.once('windowOpen', r)), wait(3000).then(() => null)]);
+check(!!hub && /Lucky Casino/.test(JSON.stringify(hub.title)), '/casino opens the main menu');
+if (hub) {
+  await wait(300);
+  const next = new Promise(r => a.once('windowOpen', r));
+  await a.clickWindow(24, 0, 0);
+  const keno = await Promise.race([next, wait(3000).then(() => null)]);
+  check(!!keno && /Keno/.test(JSON.stringify(keno.title)), 'the keno button opens keno');
+  if (keno) a.closeWindow(keno);
+}
 a.chat('/casino bet 10');
 await wait(500);
 a.quit();

@@ -17,7 +17,7 @@ import sh.aki.luckycasino.core.SlotRules;
  */
 final class SlotMenu implements Menu {
     private static final int[] COLUMNS = {3, 4, 5};
-    private static final int JACKPOT = 27, SPIN = 31, BALANCE = 36, DOWN = 38, BET = 40, UP = 42, PAYS = 44;
+    private static final int JACKPOT = 27, PAYS = 35, BALANCE = 36, DOWN = 40, BET = 41, UP = 42, SPIN = 44;
 
     private final LuckyCasinoPlugin plugin;
     private final Slots slots;
@@ -78,10 +78,10 @@ final class SlotMenu implements Menu {
                 List.of(lang.get(player, "menu.spin.lore", Lang.tag("bet", bet)))));
         inventory.setItem(BALANCE, Slots.named(Material.SUNFLOWER,
                 lang.get(player, "menu.balance", Lang.tag("amount", slots.money(plugin.money().balance(player)))), List.of()));
-        inventory.setItem(DOWN, Slots.named(Material.RED_STAINED_GLASS_PANE, lang.get(player, "menu.bet-down"), List.of()));
+        inventory.setItem(DOWN, Slots.named(Material.RED_CONCRETE, lang.get(player, "menu.bet-down"), List.of()));
         inventory.setItem(BET, Slots.named(Material.GOLD_NUGGET, lang.get(player, "menu.bet", Lang.tag("bet", bet)),
                 List.of(lang.get(player, "menu.bet.lore"))));
-        inventory.setItem(UP, Slots.named(Material.LIME_STAINED_GLASS_PANE, lang.get(player, "menu.bet-up"), List.of()));
+        inventory.setItem(UP, Slots.named(Material.LIME_CONCRETE, lang.get(player, "menu.bet-up"), List.of()));
         List<Component> pays = new ArrayList<>();
         for (SlotRules.Pay pay : slots.settings().rules().pays()) {
             pays.add(Component.text(slots.line(player, pay.pattern()) + "  x" + pay.multiplier())

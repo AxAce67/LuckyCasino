@@ -29,7 +29,7 @@ const spin = async (bot, n) => {
   const win = await new Promise(r => bot.once('windowOpen', r));
   for (let i = 0; i < n; i++) {
     bot.lines = [];
-    await bot.clickWindow(31, 0, 0);
+    await bot.clickWindow(44, 0, 0);
     await waitLine(bot, /You won|No win this time/, 8000);
     await wait(600);
   }

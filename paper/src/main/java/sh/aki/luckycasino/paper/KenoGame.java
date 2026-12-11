@@ -43,6 +43,20 @@ final class KenoGame {
         return true;
     }
 
+    private final Map<UUID, Integer> quickCount = new HashMap<>();
+
+    /** How many numbers quick pick marks for the player: 5 until they change it. */
+    int quickCount(Player p) {
+        return quickCount.getOrDefault(p.getUniqueId(), 5);
+    }
+
+    /** One more for quick pick, going round from 10 to 1. */
+    int nextQuickCount(Player p) {
+        int n = quickCount(p) % Keno.MAX_PICKS + 1;
+        quickCount.put(p.getUniqueId(), n);
+        return n;
+    }
+
     /** Marks {@code count} numbers at random, replacing the card. */
     void quickPick(Player p, int count) {
         TreeSet<Integer> s = picks(p);
