@@ -329,7 +329,7 @@ final class SlotTable extends Table {
             if (jackpot) w.playSound(at, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1f);
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (play == null) idleLabel(plugin);
-            }, 100);
+            }, RESULT_TICKS);
         }
     }
 }

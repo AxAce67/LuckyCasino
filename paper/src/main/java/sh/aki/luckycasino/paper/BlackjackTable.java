@@ -157,7 +157,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
             else if (seatOfPlayer(p) < 0) plugin.lang().send(p, "bj.in-play");
             return;
         }
-        if (phase == Phase.RESULTS) return;
+        if (phase == Phase.RESULTS) reset();
         if (players[s] == null) {
             sit(p, s);
         } else if (players[s].getUniqueId().equals(p.getUniqueId()) && p.isSneaking()) {
@@ -182,7 +182,10 @@ final class BlackjackTable extends Table implements Blackjack.Game {
             if (awaiting && isTurn(p)) act(p, Action.STAND);
             return;
         }
-        if (phase == Phase.RESULTS) return;
+        if (phase == Phase.RESULTS) {
+            reset();
+            return;
+        }
         if (players[s] != null && players[s].getUniqueId().equals(p.getUniqueId())) {
             stand(s, true);
             return;
@@ -396,7 +399,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
             w.playSound(at(w, 0, 1, 0), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.6f, 1.2f);
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (phase == Phase.RESULTS) reset();
-            }, 100);
+            }, RESULT_TICKS);
         } else {
             reset();
         }

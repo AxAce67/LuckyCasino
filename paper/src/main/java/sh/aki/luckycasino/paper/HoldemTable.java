@@ -169,6 +169,7 @@ final class HoldemTable extends Table {
             if (!plugin.limits().justRefused(p)) plugin.lang().send(p, "no-money", Lang.tag("bet", holdem().money(a)));
             return;
         }
+        cancelTimer();
         player = p;
         ante = a;
         called = false;
@@ -276,6 +277,14 @@ final class HoldemTable extends Table {
         phase = Phase.RESULT;
         if (dealer != null) dealer.rest();
         labels();
+        cancelTimer();
+        timer = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            timer = null;
+            if (phase != Phase.RESULT) return;
+            clearShown();
+            phase = Phase.IDLE;
+            labels();
+        }, RESULT_TICKS);
     }
 
     /** The player's cards turned face down when they fold. */

@@ -29,6 +29,12 @@ import org.joml.Vector3f;
  * players), origin at the middle of the block it stands in. {@link #facing} turns that frame to the world.
  */
 abstract class Table {
+    /**
+     * How long a round's result stays on the table before it is cleared for the next one. Any bet or click that
+     * starts the next round clears it at once.
+     */
+    static final int RESULT_TICKS = 60;
+
     final UUID id;
     final String world;
     final int x, y, z;

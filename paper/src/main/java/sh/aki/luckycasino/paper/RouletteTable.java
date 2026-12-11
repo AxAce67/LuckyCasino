@@ -374,8 +374,9 @@ final class RouletteTable extends Table {
         Bet b = cells.get(part);
         if (b == null) return;
         if (phase == Phase.RESULT) {
-            plugin.lang().send(p, "roulette.closed");
-            return;
+            // Betting on the next spin ends the last one's show.
+            cancelTimer();
+            clearResult();
         }
         if (game.place(p, b) && phase == Phase.IDLE) startBetting();
     }
@@ -523,7 +524,7 @@ final class RouletteTable extends Table {
                 cancelTimer();
                 Roulette.later(plugin, () -> {
                     if (phase == Phase.RESULT) clearResult();
-                }, 80);
+                }, RESULT_TICKS / 2);
             }
         }, 1, 1);
         if (dealer != null) dealer.look(WHEEL.x, WHEEL.z);

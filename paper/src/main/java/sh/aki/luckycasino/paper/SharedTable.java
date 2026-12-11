@@ -173,6 +173,8 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
     @Override
     void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
         book(plugin);
+        // Done looking at the result: on to the next round.
+        if (phase == Phase.RESULT) endResult();
         if (part == main) {
             // With a bet down: ready (the round plays once everyone betting is); otherwise, or sneaking, the board.
             if (!p.isSneaking() && phase == Phase.BETTING && !book.of(p.getUniqueId()).isEmpty()) {
@@ -184,7 +186,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         }
         B b = cells.get(part);
         if (b == null) return;
-        if (phase == Phase.PLAYING || phase == Phase.RESULT) {
+        if (phase == Phase.PLAYING) {
             plugin.lang().send(p, "game.closed");
             return;
         }
@@ -203,6 +205,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
             return;
         }
+        if (phase == Phase.RESULT) endResult();
         B b = cells.get(part);
         if (b != null) book.remove(p, b);
     }
@@ -317,13 +320,17 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             World w = label.getWorld();
             w.playSound(base(w).add(0, 1, 0), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.2f);
         }
-        timer = Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            timer = null;
-            if (phase != Phase.RESULT) return;
-            phase = Phase.IDLE;
-            if (!book.empty()) startBetting();
-            labels();
-        }, 100);
+        timer = Bukkit.getScheduler().runTaskLater(plugin, this::endResult, RESULT_TICKS);
+    }
+
+    /** The result has been shown: the cards or dice go and the table is ready for the next round. */
+    private void endResult() {
+        if (phase != Phase.RESULT) return;
+        cancelTimer();
+        phase = Phase.IDLE;
+        clearShown();
+        if (!book.empty()) startBetting();
+        labels();
     }
 
     /** Removes what the last round left on the table. */

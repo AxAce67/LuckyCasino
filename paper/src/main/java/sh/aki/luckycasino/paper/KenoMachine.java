@@ -62,7 +62,7 @@ final class KenoMachine extends Table {
     /** Blanks the board a while after a draw. */
     private BukkitTask blanking;
     /** How long a draw's result stays on the board. */
-    private static final long SHOW_RESULT = 15 * 20;
+    private static final long SHOW_RESULT = RESULT_TICKS * 2;
     private final List<BukkitTask> steps = new ArrayList<>();
     /** The draw on show, the marks of whoever drew, how much of it is out. */
     private int[] drawn;
@@ -299,6 +299,8 @@ final class KenoMachine extends Table {
         Integer n = cells.get(part);
         if (n != null) {
             if (playing != null && playing.player.equals(p)) return;
+            // Marking the next card ends the last draw's show.
+            if (playing == null && drawn != null) blank();
             if (!keno.toggle(p, n)) {
                 plugin.lang().send(p, "keno.full", Lang.tag("max", Keno.MAX_PICKS));
                 return;
@@ -314,6 +316,7 @@ final class KenoMachine extends Table {
         switch (b) {
             case BET -> keno.changeBet(p, right ? 1 : -1);
             case QUICK -> {
+                if (playing == null && drawn != null) blank();
                 int count = keno.picks(p).isEmpty() ? 5 : keno.picks(p).size();
                 if (!right) count = Math.min(Keno.MAX_PICKS, count % Keno.MAX_PICKS + 1);
                 keno.quickPick(p, count);
