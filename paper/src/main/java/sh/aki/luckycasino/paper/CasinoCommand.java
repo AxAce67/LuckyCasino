@@ -75,7 +75,8 @@ final class CasinoCommand implements TabExecutor {
                 else plugin.limits().pause(p, args);
             }
             case "me", "stats" -> {
-                if (args.length >= 2) {
+                boolean own = args.length >= 2 && sender instanceof Player self && args[1].equalsIgnoreCase(self.getName());
+                if (args.length >= 2 && !own && !args[1].equalsIgnoreCase("all") && !args[1].equalsIgnoreCase("week")) {
                     if (!sender.hasPermission("luckycasino.stats.others")) {
                         lang.send(sender, "no-permission");
                         return true;
@@ -317,7 +318,14 @@ final class CasinoCommand implements TabExecutor {
     /** /casino log: a player's last rounds from the play log. */
     private void log(CommandSender to, String player, int count) {
         Lang lang = plugin.lang();
-        plugin.audit().recent(player, count, 14).whenComplete((lines, err) -> org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
+        plugin.audit().recent(player, count, 14).whenComplete((lines, err) -> {
+            if (plugin.isEnabled()) org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> showLog(to, player, lines, err));
+        });
+    }
+
+    private void showLog(CommandSender to, String player, List<AuditLog.Line> lines, Throwable err) {
+        Lang lang = plugin.lang();
+        {
             if (err != null || lines == null) {
                 lang.send(to, "log.failed");
                 return;
@@ -335,7 +343,7 @@ final class CasinoCommand implements TabExecutor {
                         Lang.tag("bet", money == null ? Long.toString(l.bet()) : money.format(l.bet())),
                         Lang.tag("net", MiniText.of((net >= 0 ? "<green>+" : "<red>-") + MiniText.escape(money == null ? Long.toString(Math.abs(net)) : money.format(Math.abs(net))))));
             }
-        }));
+        }
     }
 
     private void stats(CommandSender sender, String game) {

@@ -1,5 +1,6 @@
 package sh.aki.luckycasino.paper;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -8,13 +9,15 @@ import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import sh.aki.luckycasino.core.Ranking;
 
 /**
- * VIP ranks, earned by how much a player has bet in all. Each rank puts a share of every losing round aside for
- * the player (a rebate), taken with /casino vip claim. Ranks are never lost: the total bet only grows.
+ * VIP ranks, earned by how much a player has bet in all. Each rank gives back a share of what the player lost over
+ * a week, wins taken off (a rebate), to take with /casino vip claim the week after. Paid on the week as a whole, a
+ * rebate never makes play pay: a player who comes out ahead gets none. Ranks are never lost: the total bet only grows.
  */
 final class Vip {
-    private static final String REBATE = "vip-rebate", REBATE_PAID = "vip-rebate-paid";
+    private static final String CLAIMED = "vip-claimed-week", REBATE_PAID = "vip-rebate-paid";
 
     private final LuckyCasinoPlugin plugin;
 
@@ -56,25 +59,40 @@ final class Vip {
         return plugin.stats().player(id, false).bet();
     }
 
-    /** Rebate waiting to be taken, in whole money. */
+    /** The rebate on a week's {bet, paid} at the player's rank now, in whole money. */
+    private long rebateOn(UUID id, long[] week) {
+        Settings.VipRank r = rank(id);
+        long lost = week[0] - week[1];
+        return r == null || lost <= 0 ? 0 : (long) Math.floor(lost * r.rebate());
+    }
+
+    /** Rebate on last week waiting to be taken, in whole money. */
     long rebate(UUID id) {
-        return (long) Math.floor(plugin.stats().playerDouble(id, REBATE) + 1e-9);
+        if (!enabled()) return 0;
+        if (lastWeekId().equals(plugin.stats().playerString(id, CLAIMED))) return 0;
+        return rebateOn(id, plugin.stats().lastWeek(id));
+    }
+
+    private static String lastWeekId() {
+        return Ranking.week(LocalDate.now().minusWeeks(1));
+    }
+
+    /** What this week's rebate comes to so far, to take next week. */
+    long rebateThisWeek(UUID id) {
+        if (!enabled()) return 0;
+        Ranking.Entry e = plugin.stats().player(id, true);
+        return rebateOn(id, new long[] {e.bet(), e.paid()});
     }
 
     long rebatePaid(UUID id) {
         return plugin.stats().playerValue(id, REBATE_PAID, 0);
     }
 
-    /** A round settled, its totals already counted: puts the rebate aside and marks a new rank. */
-    void round(OfflinePlayer p, long bet, long paid) {
+    /** A round settled, its totals already counted: marks a new rank. */
+    void round(OfflinePlayer p, long bet) {
         if (p == null || !enabled()) return;
-        UUID id = p.getUniqueId();
-        long total = totalBet(id);
+        long total = totalBet(p.getUniqueId());
         int now = index(total), before = index(total - bet);
-        if (now >= 0 && paid < bet) {
-            double share = (bet - paid) * settings().ranks().get(now).rebate();
-            if (share > 0) plugin.stats().setPlayerDouble(id, REBATE, plugin.stats().playerDouble(id, REBATE) + share);
-        }
         if (now > before) rankUp(p, settings().ranks().get(now));
     }
 
@@ -95,7 +113,7 @@ final class Vip {
         }
     }
 
-    /** Pays the rebate waiting, in whole money; the fraction stays for next time. */
+    /** Pays last week's rebate, once. */
     void claim(Player p) {
         Lang lang = plugin.lang();
         UUID id = p.getUniqueId();
@@ -109,7 +127,7 @@ final class Vip {
             return;
         }
         Stats s = plugin.stats();
-        s.setPlayerDouble(id, REBATE, Math.max(0, s.playerDouble(id, REBATE) - amount));
+        s.setPlayerString(id, CLAIMED, lastWeekId());
         s.setPlayerValue(id, REBATE_PAID, s.playerValue(id, REBATE_PAID, 0) + amount);
         plugin.audit().write(p, "rebate", "vip", 0, amount);
         lang.send(p, "vip.claimed", Lang.tag("amount", plugin.money().format(amount)));
@@ -141,6 +159,7 @@ final class Vip {
         long waiting = rebate(id);
         if (waiting > 0) lang.send(p, "vip.waiting", Lang.tag("amount", plugin.money().format(waiting)));
         else if (rank != null) lang.send(p, "vip.waiting-none");
+        if (rank != null) lang.send(p, "vip.week", Lang.tag("amount", plugin.money().format(rebateThisWeek(id))));
         lang.send(p, "vip.ranks");
         for (Settings.VipRank r : settings().ranks()) {
             lang.send(p, "vip.ranks.line", Lang.tag("rank", MiniText.of(r.name())), Lang.tag("amount", plugin.money().format(r.bet())),

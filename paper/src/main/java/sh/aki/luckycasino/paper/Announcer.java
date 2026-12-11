@@ -43,7 +43,7 @@ final class Announcer {
         Settings.AnnounceSettings s = settings();
         long won = paid - bet;
         if (won <= 0) return false;
-        return s.minWin() > 0 && won >= s.minWin() || s.multiplier() > 0 && bet > 0 && paid >= Math.multiplyExact(bet, s.multiplier());
+        return s.minWin() > 0 && won >= s.minWin() || s.multiplier() > 0 && bet > 0 && paid / bet >= s.multiplier();
     }
 
     /** A round settled: if it was big, everyone hears. */
@@ -61,11 +61,12 @@ final class Announcer {
                 Lang.tag("amount", amount), Lang.tag("multiplier", times));
     }
 
-    /** "12.5" for a pay of 12.5 times the bet. */
+    /** "12.5" for a pay of 12.5 times the bet, "250" for 250 (rounded down to a tenth). */
     static String times(long bet, long paid) {
         if (bet <= 0) return "-";
-        double x = (double) paid / bet;
-        return x >= 10 || x == Math.floor(x) ? String.format(java.util.Locale.ROOT, "%,d", (long) x) : String.format(java.util.Locale.ROOT, "%.1f", x);
+        long tenths = paid * 10 / bet;
+        return tenths % 10 == 0 ? String.format(java.util.Locale.ROOT, "%,d", tenths / 10)
+                : String.format(java.util.Locale.ROOT, "%,d.%d", tenths / 10, tenths % 10);
     }
 
     /**

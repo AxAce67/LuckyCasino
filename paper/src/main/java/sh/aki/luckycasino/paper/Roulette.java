@@ -207,10 +207,7 @@ final class Roulette {
                     staked += b.getValue();
                     paid += b.getKey().payout(b.getValue(), n);
                 }
-                plugin.settled(p, "roulette", staked, paid);
-                if (paid > 0 && !plugin.money().give(p, paid)) {
-                    plugin.getLogger().severe("Could not pay " + p.getName() + " " + paid + " for roulette");
-                }
+                plugin.payout(p, "roulette", staked, paid);
                 last.put(e.getKey(), new LinkedHashMap<>(e.getValue()));
                 Player online = p.getPlayer();
                 if (online == null) continue;

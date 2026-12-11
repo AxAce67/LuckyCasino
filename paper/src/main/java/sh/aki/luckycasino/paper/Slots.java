@@ -85,16 +85,13 @@ final class Slots {
             long paid = spin.won() ? payout() : 0;
             long pool = spin.pay() != null && spin.pay().jackpot() ? plugin.jackpot().win(bet) : 0;
             paid = Math.addExact(paid, pool);
-            plugin.settled(player, "slot", bet, paid, pool > 0);
-            if (paid > 0 && !plugin.money().give(player, paid)) {
-                plugin.getLogger().severe("Could not pay " + player.getName() + " " + paid + " for a slot win");
-            }
+            boolean ok = plugin.payout(player, "slot", bet, paid, pool > 0);
             Logger log = plugin.getLogger();
             if (spin.pay() != null && spin.pay().jackpot()) {
                 log.info(player.getName() + " hit the jackpot: " + paid + " on a bet of " + bet + " (" + pool + " from the progressive pool)");
             }
             this.paid = paid;
-            if (pool > 0) plugin.jackpot().announce(player, pool);
+            if (pool > 0 && ok) plugin.jackpot().announce(player, pool);
             if (!player.isOnline()) return;
             Lang lang = plugin.lang();
             if (paid > 0) {

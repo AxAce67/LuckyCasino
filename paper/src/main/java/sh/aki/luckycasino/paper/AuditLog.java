@@ -41,6 +41,8 @@ final class AuditLog {
         return t;
     });
     private boolean warned;
+    /** The day last written, to prune old files when the date changes on a server that stays up. */
+    private LocalDate lastDay;
 
     AuditLog(LuckyCasinoPlugin plugin, File dir) {
         this.plugin = plugin;
@@ -70,6 +72,10 @@ final class AuditLog {
     }
 
     private void append(LocalDate day, String line) {
+        if (!day.equals(lastDay)) {
+            lastDay = day;
+            pruneNow();
+        }
         try {
             Files.createDirectories(dir.toPath());
             Path f = dir.toPath().resolve(day + ".csv");
@@ -87,8 +93,15 @@ final class AuditLog {
     void prune() {
         int keep = settings().keepDays();
         if (keep <= 0) return;
+        writer.execute(this::pruneNow);
+    }
+
+    /** On the writer's thread. */
+    private void pruneNow() {
+        int keep = settings().keepDays();
+        if (keep <= 0) return;
         LocalDate oldest = LocalDate.now().minusDays(keep);
-        writer.execute(() -> {
+        {
             File[] files = dir.listFiles((d, n) -> n.endsWith(".csv"));
             if (files == null) return;
             for (File f : files) {
@@ -98,7 +111,7 @@ final class AuditLog {
                     // Not one of ours.
                 }
             }
-        });
+        }
     }
 
     /** A player's last {@code count} lines over the last {@code days} days, oldest first. Read off the main thread. */

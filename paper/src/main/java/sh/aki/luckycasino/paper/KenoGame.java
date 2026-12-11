@@ -80,10 +80,7 @@ final class KenoGame {
             settled = true;
             int hits = hits();
             long paid = Keno.payout(bet, marks.size(), hits);
-            plugin.settled(player, "keno", bet, paid);
-            if (paid > 0 && !plugin.money().give(player, paid)) {
-                plugin.getLogger().severe("Could not pay " + player.getName() + " " + paid + " for keno");
-            }
+            plugin.payout(player, "keno", bet, paid);
             lastDraw = drawn;
             lastPlayer = player.getName();
             if (!player.isOnline()) return;

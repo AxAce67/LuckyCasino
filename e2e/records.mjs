@@ -50,25 +50,23 @@ check(ranked, `VIP rank reached after ${spins} spins`);
 check(wins > 0 ? !!b.lines.find(l => new RegExp(`BIG WIN! ${name} won`).test(l)) : true, 'a win is told to everyone');
 check(!!b.lines.find(l => new RegExp(`${name} is now Bronze VIP`).test(l)), 'the new rank is told to everyone');
 
-// /casino vip shows the rank; the rebate can be taken.
+// /casino vip shows the rank. Rebates are on a week's net loss and come the week after: a new player has none
+// to take yet, and this week's comes to half of what they are down (the test rate), wins taken off.
 a.lines = [];
 a.chat('/casino vip');
 check(!!await waitLine(a, /Your rank: Bronze/, 3000), '/casino vip shows the rank');
-const waiting = a.lines.join('\n').match(/Rebate waiting: (¥[0-9,]+)/) || (await waitLine(a, /Rebate waiting/, 1500))?.match(/Rebate waiting: (¥[0-9,]+)/);
-if (waiting) {
-  const before = await balance(a);
-  a.lines = [];
-  a.chat('/casino vip claim');
-  const took = await waitLine(a, /Took (¥[0-9,]+) of rebate/, 3000);
-  check(!!took, 'rebate taken');
-  const after = await balance(a);
-  check(took && after - before === amount(took.match(/¥[0-9,]+/)[0]), `rebate paid (${after - before})`);
-  a.lines = [];
-  a.chat('/casino vip claim');
-  check(!!await waitLine(a, /No rebate waiting/, 3000), 'nothing left to take');
-} else {
-  check(wins === spins, 'no rebate only if no round was lost');
-}
+check(!!await waitLine(a, /No rebate waiting from last week/, 3000), 'nothing from last week');
+const so = await waitLine(a, /This week so far: (¥[0-9,]+)/, 3000);
+a.lines = [];
+a.chat('/casino me');
+const wk = await waitLine(a, /This week: \d+ rounds, bet ¥[0-9,]+, ([+-])(¥[0-9,]+)/, 3000);
+const m = wk?.match(/([+-])(¥[0-9,]+)/);
+const down = m && m[1] === '-' ? amount(m[2]) : 0;
+check(so && amount(so.match(/¥[0-9,]+/)[0]) === Math.floor(down * 0.5), `this week's rebate is half the net loss (${so}, down ${down})`);
+a.lines = [];
+a.chat('/casino vip claim');
+check(!!await waitLine(a, /No rebate waiting/, 3000), 'nothing to take this week');
+const waiting = null;
 
 // /casino stats: by game.
 a.lines = [];

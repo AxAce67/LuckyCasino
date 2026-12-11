@@ -46,7 +46,8 @@ log:
   keep-days: 90
 
 # VIP ranks, earned by how much a player has bet in all (every game). Ranks are never lost.
-# rebate: share of each losing round's loss put aside for the player, taken with /casino vip claim.
+# rebate: share of what a player lost over a week (Monday to Sunday, wins taken off) given back, taken with
+# /casino vip claim the week after. A player who came out ahead gets none, so a rebate never makes play pay.
 # name is shown in chat and on titles (MiniMessage colours allowed). List them from the smallest bet up.
 vip:
   enabled: true

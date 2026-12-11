@@ -159,10 +159,7 @@ final class Blackjack {
             staked += o.bet();
             paid += o.payout();
         }
-        plugin.settled(p, "blackjack", staked, paid);
-        if (paid > 0 && !plugin.money().give(p, paid)) {
-            plugin.getLogger().severe("Could not pay " + p.getName() + " " + paid + " for blackjack");
-        }
+        plugin.payout(p, "blackjack", staked, paid);
         Player online = p.getPlayer();
         if (online == null) return paid;
         Lang lang = plugin.lang();

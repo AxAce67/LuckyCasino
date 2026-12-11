@@ -141,6 +141,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         Settings next = Settings.read(getConfig());
         settings = next;
         jackpot.reload();
+        audit.prune();
         if (pack.build(next)) pack.sendAll();
         pack.startServer(next.pack());
         tables.respawn();
@@ -171,21 +172,28 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         return vip;
     }
 
-    /** A round is over and paid: counted, logged, put towards VIP, and told to everyone if it was big. */
-    void settled(org.bukkit.OfflinePlayer p, String game, long bet, long paid) {
-        settled(p, game, bet, paid, false);
+    /**
+     * A round is over: pays what it won, then counts it, logs it, puts it towards VIP and tells everyone if it was big.
+     * A payment the economy refuses is logged as unpaid and not announced. Returns whether the payment went through.
+     */
+    boolean payout(org.bukkit.OfflinePlayer p, String game, long bet, long paid) {
+        return payout(p, game, bet, paid, false);
     }
 
     /** {@code jackpot}: the slots' jackpot was won, which has its own announcement. */
-    void settled(org.bukkit.OfflinePlayer p, String game, long bet, long paid, boolean jackpot) {
+    boolean payout(org.bukkit.OfflinePlayer p, String game, long bet, long paid, boolean jackpot) {
+        boolean ok = paid <= 0 || money.give(p, paid);
+        if (!ok) getLogger().severe("Could not pay " + p.getName() + " " + paid + " for " + game);
         stats.add(p, game, bet, paid);
         try {
             audit.round(p, game, bet, paid);
-            vip.round(p, bet, paid);
-            if (!jackpot) announcer.round(p, game, bet, paid);
+            if (!ok) audit.write(p, "unpaid", game, 0, paid);
+            vip.round(p, bet);
+            if (ok && !jackpot) announcer.round(p, game, bet, paid);
         } catch (RuntimeException e) {
             getLogger().log(Level.WARNING, "After a round of " + game, e);
         }
+        return ok;
     }
 
     Limits limits() {

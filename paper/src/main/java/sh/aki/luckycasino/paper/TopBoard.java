@@ -261,7 +261,11 @@ final class TopBoard extends Table {
     /** The head of the player in place {@code i} of column {@code c}, between the rank and the name. */
     private void head(int c, int i, Ranking.Entry e) {
         UUID who = e == null ? null : e.id();
-        if (heads[c][i] != null && heads[c][i].isValid() && Objects.equals(headOf[c][i], who)) return;
+        if (heads[c][i] != null && heads[c][i].isValid() && Objects.equals(headOf[c][i], who)) {
+            // Try the skin again if it could not be fetched before.
+            if (e != null && !PROFILES.containsKey(e.id())) skin(heads[c][i], e);
+            return;
+        }
         if (heads[c][i] != null) {
             heads[c][i].remove();
             parts.remove(heads[c][i]);
@@ -290,13 +294,16 @@ final class TopBoard extends Table {
         }
         PlayerProfile profile = Bukkit.createProfile(e.id(), e.name());
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            boolean done;
             try {
-                profile.complete(true);
+                done = profile.complete(true) && profile.hasTextures();
             } catch (RuntimeException ignored) {
-                // Offline servers and failed lookups keep the plain head.
+                done = false;
             }
+            // A lookup that failed (offline servers, Mojang busy) keeps the plain head and is tried again next redraw.
+            if (!done) return;
             PROFILES.put(e.id(), profile);
-            Bukkit.getScheduler().runTask(plugin, () -> wear(d, profile));
+            if (plugin.isEnabled()) Bukkit.getScheduler().runTask(plugin, () -> wear(d, profile));
         });
     }
 

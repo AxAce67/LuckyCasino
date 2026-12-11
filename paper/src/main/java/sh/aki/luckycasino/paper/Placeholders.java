@@ -32,6 +32,11 @@ final class Placeholders extends PlaceholderExpansion {
         if (new Placeholders(plugin).register()) plugin.getLogger().info("PlaceholderAPI placeholders registered (%luckycasino_...%)");
     }
 
+    /** § codes with hex colours as Spigot writes them (§x§r§r§g§g§b§b), which scoreboard and tab plugins read. */
+    private static final net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer LEGACY =
+            net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.builder().character('§').hexColors()
+                    .useUnusualXRepeatedCharacterHexFormat().build();
+
     @Override
     public String getIdentifier() {
         return "luckycasino";
@@ -79,7 +84,7 @@ final class Placeholders extends PlaceholderExpansion {
             }
             case "vip" -> {
                 Settings.VipRank r = plugin.vip().rank(p.getUniqueId());
-                yield r == null ? "" : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(MiniText.of(r.name()));
+                yield r == null ? "" : LEGACY.serialize(MiniText.of(r.name()));
             }
             case "vip_plain" -> {
                 Settings.VipRank r = plugin.vip().rank(p.getUniqueId());

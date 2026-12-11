@@ -29,7 +29,7 @@ Bets and wins go through your economy plugin (Vault), so it works with Ballast E
 - **Progressive jackpot**: 1% of every slot bet goes into a shared pool, won with three sevens and shown above the machines
 - **Leaderboards**: this week's biggest winners and the biggest wins, on a lit board in the world with the top three's heads, and with `/casino top`
 - **Player records**: `/casino stats` shows this week, all time and each game: rounds, win rate, net and best win
-- **VIP ranks**: earned by the total bet; each rank puts a share of losses aside as a rebate, taken with `/casino vip`
+- **VIP ranks**: earned by the total bet; each rank gives back a share of a week's net loss the week after, taken with `/casino vip`
 - **Big wins told to everyone**: in chat, and on Discord through a webhook, with jackpots and new VIP ranks
 - **Play log**: every round in a CSV file per day; admins look a player up with `/casino log <player>`
 - **Limits**: daily bet and loss caps for the server, and players can set their own loss limit or take a break
@@ -105,7 +105,7 @@ The progressive jackpot adds to the slots' return: what goes into the pool comes
 
 - `slot.progressive` sets the share of each bet that goes into the pool and the amount it starts from. A max bet wins the whole pool; smaller bets win their share of it.
 - `/casino place top` puts up a leaderboard, four blocks wide. Right-click it for this week in chat, left-click for the biggest wins.
-- `vip.ranks` lists the ranks from the smallest total bet up, each with its `rebate`: the share of every losing round's loss put aside for the player. Ranks are never lost.
+- `vip.ranks` lists the ranks from the smallest total bet up, each with its `rebate`: the share of a week's net loss (wins taken off) given back the week after. Ranks are never lost.
 - `announce.min-win` and `announce.multiplier` decide which wins everyone hears about. Put a Discord webhook URL in `announce.discord-webhook` to post them, jackpots and new VIP ranks to a channel.
 - `log` writes every round, rebate and table change to `plugins/LuckyCasino/logs/<date>.csv` and keeps `keep-days` of them.
 - `limits.daily-bet` and `limits.daily-loss` cap every player (0: no cap). Only settled rounds count, so refunds never do. Set `limits.self: false` to turn off `/casino limit` and `/casino pause`.

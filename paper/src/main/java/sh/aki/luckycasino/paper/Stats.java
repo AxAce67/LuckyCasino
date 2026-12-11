@@ -35,7 +35,14 @@ final class Stats {
             String key = "players." + p.getUniqueId();
             if (p.getName() != null) data.set(key + ".name", p.getName());
             String week = Ranking.week(LocalDate.now());
-            if (!week.equals(data.getString(key + ".week.id"))) {
+            String was = data.getString(key + ".week.id");
+            if (!week.equals(was)) {
+                // Keep the week just ended, for rebates paid on it.
+                if (was != null) {
+                    data.set(key + ".last-week.id", was);
+                    data.set(key + ".last-week.bet", data.getLong(key + ".week.bet"));
+                    data.set(key + ".last-week.paid", data.getLong(key + ".week.paid"));
+                }
                 data.set(key + ".week", null);
                 data.set(key + ".week.id", week);
             }
@@ -137,29 +144,44 @@ final class Stats {
     synchronized UUID find(String name) {
         ConfigurationSection s = data.getConfigurationSection("players");
         if (s == null) return null;
+        // A name can sit on an old entry of someone who renamed since: take the one who played last.
+        UUID found = null;
+        String latest = "";
         for (String k : s.getKeys(false)) {
-            if (name.equalsIgnoreCase(s.getString(k + ".name"))) {
-                try {
-                    return UUID.fromString(k);
-                } catch (IllegalArgumentException e) {
-                    return null;
-                }
+            if (!name.equalsIgnoreCase(s.getString(k + ".name"))) continue;
+            String day = s.getString(k + ".day.id", "");
+            if (found != null && day.compareTo(latest) <= 0) continue;
+            try {
+                found = UUID.fromString(k);
+                latest = day;
+            } catch (IllegalArgumentException ignored) {
+                // Not a player's entry.
             }
         }
-        return null;
+        return found;
     }
 
     synchronized boolean known(UUID id) {
         return data.contains("players." + id);
     }
 
-    synchronized double playerDouble(UUID id, String name) {
-        return data.getDouble("players." + id + "." + name, 0);
+    synchronized String playerString(UUID id, String name) {
+        return data.getString("players." + id + "." + name, "");
     }
 
-    synchronized void setPlayerDouble(UUID id, String name, double value) {
+    synchronized void setPlayerString(UUID id, String name, String value) {
         data.set("players." + id + "." + name, value);
         dirty = true;
+    }
+
+    /** What a player bet and got back last week (Monday to Sunday), {bet, paid}; zeros if they did not play then. */
+    synchronized long[] lastWeek(UUID id) {
+        String key = "players." + id;
+        String last = Ranking.week(LocalDate.now().minusWeeks(1));
+        // Not played yet this week: "week" still holds last week.
+        if (last.equals(data.getString(key + ".week.id"))) return new long[] {data.getLong(key + ".week.bet"), data.getLong(key + ".week.paid")};
+        if (last.equals(data.getString(key + ".last-week.id"))) return new long[] {data.getLong(key + ".last-week.bet"), data.getLong(key + ".last-week.paid")};
+        return new long[] {0, 0};
     }
 
     synchronized long bet(String game) {

@@ -211,10 +211,7 @@ final class Book<B extends Wager<O>, O> {
                 if (online != null) lang.send(online, "game.stays", Lang.tag("result", MiniText.of(game.describe(online, outcome))));
                 continue;
             }
-            plugin.settled(p, game.id(), staked, paid);
-            if (paid > 0 && !plugin.money().give(p, paid)) {
-                plugin.getLogger().severe("Could not pay " + p.getName() + " " + paid + " for " + game.id());
-            }
+            plugin.payout(p, game.id(), staked, paid);
             last.put(e.getKey(), new LinkedHashMap<>(e.getValue()));
             Player online = p.getPlayer();
             if (online == null) continue;
