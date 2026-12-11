@@ -50,7 +50,7 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
         }
     }
 
-    record HoldemSettings(List<Long> antes, int bettingSeconds, int turnSeconds) {
+    record HoldemSettings(List<Long> antes, int turnSeconds) {
         long ante(int index) {
             return antes.get(Math.floorMod(index, antes.size()));
         }
@@ -221,12 +221,12 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
     }
 
     private static HoldemSettings holdem(ConfigurationSection s) {
-        if (s == null) return new HoldemSettings(List.of(10L, 50L, 100L, 500L, 1000L), 10, 20);
+        if (s == null) return new HoldemSettings(List.of(10L, 50L, 100L, 500L, 1000L), 20);
         List<Long> antes = s.getLongList("antes");
         if (antes.isEmpty() || antes.stream().anyMatch(b -> b <= 0)) throw new IllegalArgumentException("holdem.antes needs positive amounts");
-        int betting = s.getInt("betting-seconds", 10), turn = s.getInt("turn-seconds", 20);
-        if (betting < 1 || turn < 5) throw new IllegalArgumentException("holdem.betting-seconds must be 1 or more and turn-seconds 5 or more");
-        return new HoldemSettings(List.copyOf(antes), betting, turn);
+        int turn = s.getInt("turn-seconds", 20);
+        if (turn < 5) throw new IllegalArgumentException("holdem.turn-seconds must be 5 or more");
+        return new HoldemSettings(List.copyOf(antes), turn);
     }
 
     private static Material item(ConfigurationSection s, String key, String fallback) {

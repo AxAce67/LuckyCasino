@@ -102,6 +102,5 @@ bigsix:
 holdem:
   # Antes players choose from; the call is twice the ante.
   antes: [10, 50, 100, 500, 1000]
-  # At a table: seconds to ante after the first player sits, and to call or fold before folding on its own.
-  betting-seconds: 10
+  # At a table: seconds to call or fold after the flop before the hand folds on its own.
   turn-seconds: 20

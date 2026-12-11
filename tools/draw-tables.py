@@ -1,9 +1,9 @@
-"""Builds the baccarat, sic bo and big six tables, the big six wheel and the dice in the bundled resource pack.
+"""Builds the baccarat, sic bo, big six and hold'em tables, the big six wheel and the dice in the bundled resource pack.
 
 Run from the repository root: python3 tools/draw-tables.py
 Needs Pillow (10.1 or newer, for its built-in font).
 
-Geometry here must match the Java tables (BaccaratTable, SicBoTable, BigSixTable): sizes in blocks, x to the
+Geometry here must match the Java tables (BaccaratTable, SicBoTable, BigSixTable, HoldemTable): sizes in blocks, x to the
 table's right, z towards the players, the table standing on y 0 with its top at TOP. Tables are built at half size
 and shown at scale 2, so they may be up to six blocks across.
 """
@@ -381,6 +381,38 @@ def bigsix_stand():
     write("bigsix_stand", t, e)
 
 
+# --- Casino hold'em (HoldemTable) -----------------------------------------------------------------------
+
+HE_X, HE_Z0, HE_Z1 = 1.2, -0.7, 0.7
+HE_DEALER_Z, HE_BOARD_Z, HE_HOLE_Z, HE_BOARD_STEP = -0.38, -0.02, 0.33, 0.23
+HE_ANTE, HE_CALL, HE_BOX = (-0.62, 0.33), (0.62, 0.33), 0.34
+HE_PAYS = [("Royal flush", "100:1"), ("Straight flush", "20:1"), ("Four of a kind", "10:1"), ("Full house", "3:1"),
+           ("Flush", "2:1"), ("Others", "1:1")]
+
+
+def holdem_table():
+    f = Felt(-HE_X + RAIL, HE_X - RAIL, HE_Z0 + RAIL, HE_Z1 - RAIL)
+    f.rect(0, HE_DEALER_Z, 0.5, 0.3, outline=CREAM, width=8, radius=30)
+    f.rect(0, HE_BOARD_Z, 5 * HE_BOARD_STEP + 0.04, 0.3, outline=GOLD, width=8, radius=30)
+    f.rect(0, HE_HOLE_Z, 0.5, 0.3, outline=CREAM, width=8, radius=30)
+    for (x, z), label, sub, colour in ((HE_ANTE, "ANTE", "", (150, 120, 30)), (HE_CALL, "CALL", "2 x ANTE", (40, 120, 60))):
+        f.rect(x, z, HE_BOX - 0.02, HE_BOX - 0.02, outline=CREAM, width=10, radius=40)
+        f.rect(x, z, HE_BOX - 0.07, HE_BOX - 0.07, outline=colour, width=6, radius=30)
+        f.text(x, z - (0.03 if sub else 0), label, 0.07)
+        if sub:
+            f.text(x, z + 0.07, sub, 0.035)
+    f.text(-0.7, HE_DEALER_Z - 0.04, "CASINO", 0.07, fill=GOLD)
+    f.text(-0.7, HE_DEALER_Z + 0.05, "HOLD'EM", 0.07, fill=GOLD)
+    f.text(0.72, -0.5, "ANTE PAYS", 0.035, fill=GOLD)
+    for i, (hand, pays) in enumerate(HE_PAYS):
+        z = -0.45 + 0.045 * i
+        f.text(0.62, z, hand, 0.03)
+        f.text(0.92, z, pays, 0.03)
+    f.text(-0.7, HE_DEALER_Z + 0.14, "Dealer qualifies with", 0.03)
+    f.text(-0.7, HE_DEALER_Z + 0.185, "a pair of 4s or better", 0.03)
+    rect_table("holdem_table", -HE_X, HE_X, HE_Z0, HE_Z1, f)
+
+
 # --- Dice -----------------------------------------------------------------------------------------------
 
 def die_face(n):
@@ -429,6 +461,7 @@ def main():
     bigsix_table()
     bigsix_wheel()
     bigsix_stand()
+    holdem_table()
     dice()
     shaker()
 

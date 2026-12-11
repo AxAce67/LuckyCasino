@@ -2,7 +2,7 @@
 
 # Lucky Casino
 
-Casino games for Minecraft servers (Paper / Purpur): slots, blackjack and roulette, on tables in the world and in menus
+Casino games for Minecraft servers (Paper / Purpur): slots, blackjack, roulette, baccarat, sic bo, big six and casino hold'em, on tables in the world and in menus
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.8%2B-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
@@ -11,14 +11,19 @@ Casino games for Minecraft servers (Paper / Purpur): slots, blackjack and roulet
 
 </div>
 
-Slot machines, blackjack tables and roulette wheels that stand in your world, with spinning reels, cards dealt
-from the shoe, a ball that runs round the wheel and dealers who watch you play, and the same games in chest menus.
+Slot machines, card tables, roulette and money wheels that stand in your world, with spinning reels, cards dealt
+from the shoe, a ball that runs round the wheel, dice in a shaker and dealers who watch you play, and the same games
+in chest menus.
 Bets and wins go through your economy plugin (Vault), so it works with Ballast Economy, EssentialsX and others.
 
 - **Slots**: right-click a machine to spin, left-click to change the bet
 - **Blackjack**: three seats per table, hit, stand, double and split, the dealer stands on soft 17 and blackjack pays 3:2 (all in the config)
 - **Roulette**: European wheel (one zero), straight-up numbers and the outside bets, everyone at the table bets on the same spin
-- **Menus**: `/casino slot`, `/casino blackjack` and `/casino roulette` open the same games in a chest menu
+- **Baccarat**: player, banker (pays 0.95 to 1), tie and the two pairs, with the usual third-card rules
+- **Sic bo**: three dice, Macau pays, all 52 bets (small and big, totals, doubles, triples, pairs of numbers, singles)
+- **Big six**: a 54-segment money wheel with a clapper; 1, 2, 5, 10 and 20 to 1, and 40 to 1 for the joker and the logo
+- **Casino hold'em**: you against the dealer. Ante, see the flop, then call (twice the ante) or fold; the dealer needs a pair of 4s
+- **Menus**: `/casino <game>` opens any of them in a chest menu
 - **No mods needed**: the tables are built from display entities
 - **Pictures and models**: a resource pack handed out by the plugin itself, with 3D models of the slot machine, the dealer and the wheel, and a printed felt. Players who decline it still play and see tables built from blocks
 - **Fair and open**: the result is decided when you spin; `/casino odds` shows the exact return and the chance of each pay
@@ -38,7 +43,7 @@ In-game money only. Selling chips or spins for real money breaks the Minecraft E
 
 1. Put `LuckyCasino.jar` in `plugins/` and start the server.
 2. Open port 8174 (TCP) so players can download the pictures, or set `pack.url` (see below).
-3. Look at the floor and run `/casino place slot`, `/casino place blackjack` or `/casino place roulette`. It faces you.
+3. Look at the floor and run `/casino place <game>` (`slot`, `blackjack`, `roulette`, `baccarat`, `sicbo`, `bigsix` or `holdem`). It faces you.
 
 ## Commands
 
@@ -47,8 +52,9 @@ In-game money only. Selling chips or spins for real money breaks the Minecraft E
 | `/casino slot` | Slots in a menu | `luckycasino.menu` |
 | `/casino blackjack` | Blackjack in a menu | `luckycasino.menu` |
 | `/casino roulette` | Roulette in a menu, on your own | `luckycasino.menu` |
+| `/casino baccarat`, `sicbo`, `bigsix`, `holdem` | The other games in a menu | `luckycasino.menu` |
 | `/casino odds` | Return, chance of each pay, and the totals so far | `luckycasino.play` |
-| `/casino place <slot\|blackjack\|roulette>` | Put a machine or table on the block you look at | `luckycasino.admin` |
+| `/casino place <game>` | Put a machine or table on the block you look at | `luckycasino.admin` |
 | `/casino remove` | Remove the machine or table you look at | `luckycasino.admin` |
 | `/casino reload` | Read config.yml again | `luckycasino.admin` |
 
@@ -65,6 +71,13 @@ split) has a house edge of about 0.4% against a player who plays perfectly. `/ca
 rules.
 
 Every roulette bet returns 36 for every 37 staked: the house keeps 2.7%, whatever you bet on.
+
+| Game | House edge |
+|---|---|
+| Baccarat (8 decks) | banker 1.06%, player 1.24%, tie 14.4%, pairs 10.4% |
+| Sic bo | small and big 2.78%, the other bets 7.9% to 19% |
+| Big six | 1: 11.1%, 2: 16.7%, 5: 22.2%, 10: 18.5%, 20: 22.2%, joker and logo 24.1% |
+| Casino hold'em | about 2.2% of the ante |
 
 ## The resource pack
 
@@ -89,6 +102,23 @@ Each seat has a betting circle on the felt; you click the circle.
 1. Right-click a place on the layout to put a chip there; left-click to take your chips off it.
 2. Left-click the wheel to change your chip, right-click it to see the whole layout as a menu (bets made there count too).
 3. The wheel spins 20 seconds after the first chip goes down. Winners are paid when the ball drops.
+
+## Baccarat, sic bo and big six at a table
+
+These work like roulette: everyone at the table bets on the same coup, roll or spin.
+
+1. Right-click a place on the layout to put a chip there; left-click to take your chips off it.
+2. Left-click the shoe, the shaker or the wheel to change your chip; sneak and right-click it for the whole layout as a menu.
+3. The round starts when the betting time runs out, or as soon as everyone betting right-clicks the shoe, shaker or wheel.
+4. Walk more than five blocks away before then and your chips come back.
+
+## Casino hold'em at a table
+
+One player at a time plays against the dealer.
+
+1. Left-click ANTE to change the ante, right-click it to put the ante down and deal.
+2. After the flop, right-click CALL to bet twice the ante and see the turn and river, or right-click ANTE to fold.
+3. Waiting too long or walking away folds. If the server stops the hand, the ante comes back.
 
 ## Building
 
