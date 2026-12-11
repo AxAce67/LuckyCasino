@@ -9,6 +9,10 @@ import java.util.Locale;
 import java.util.Properties;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -58,8 +62,31 @@ final class Lang {
     }
 
     Component get(Audience to, String key, TagResolver... tags) {
-        return MiniMessage.miniMessage().deserialize(raw(to, key), tags)
+        return text(to, raw(to, key), tags);
+    }
+
+    private Component text(Audience to, String mini, TagResolver... tags) {
+        return MiniMessage.miniMessage().deserialize(mini, TagResolver.resolver(TagResolver.resolver(tags), commands(to)))
                 .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+    }
+
+    /**
+     * {@code <cmd:'/casino vip'>} runs the command when clicked, {@code <suggest:'/casino limit ':'/casino limit amount'>}
+     * puts it in the chat box; the second argument, if any, is what is shown.
+     */
+    private TagResolver commands(Audience to) {
+        return TagResolver.resolver(command("cmd", true, raw(to, "chat.click.run")), command("suggest", false, raw(to, "chat.click.suggest")));
+    }
+
+    private static TagResolver command(String name, boolean run, String hover) {
+        return TagResolver.resolver(name, (args, ctx) -> {
+            String command = args.popOr(name + " needs a command").value();
+            String label = args.hasNext() ? args.pop().value() : command.strip();
+            return Tag.selfClosingInserting(Component.text(label, NamedTextColor.YELLOW)
+                    .decorate(TextDecoration.UNDERLINED)
+                    .clickEvent(run ? ClickEvent.runCommand(command) : ClickEvent.suggestCommand(command))
+                    .hoverEvent(HoverEvent.showText(Component.text(hover, NamedTextColor.GRAY))));
+        });
     }
 
     /**
@@ -67,7 +94,30 @@ final class Lang {
      * top, odds, vip, log, limit) under their heading with a bar instead, so a block reads as one.
      */
     void send(Audience to, String key, TagResolver... tags) {
-        to.sendMessage(Component.text().append(row(key) ? get(to, "chat.row") : prefix(to)).append(get(to, key, tags)).build());
+        String[] lines = raw(to, key).split("\n");
+        String hint = has(key + ".hint") ? raw(to, key + ".hint") : null;
+        Component first = text(to, lines[0], tags);
+        // How to play: under the message the first few times, then only when the pointer rests on it.
+        if (hint != null) first = first.hoverEvent(HoverEvent.showText(text(to, hint.replace("\n", "<newline>"), tags)));
+        to.sendMessage(Component.text().append(row(key) ? get(to, "chat.row") : prefix(to)).append(first).build());
+        for (int i = 1; i < lines.length; i++) rowLine(to, lines[i], tags);
+        if (hint != null && shown(to, key)) {
+            for (String line : hint.split("\n")) rowLine(to, line, tags);
+        }
+    }
+
+    private void rowLine(Audience to, String mini, TagResolver... tags) {
+        to.sendMessage(Component.text().append(get(to, "chat.row")).append(text(to, mini, tags)).build());
+    }
+
+    private static final int HINT_TIMES = 3;
+    private final java.util.Map<java.util.UUID, java.util.Map<String, Integer>> hints = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whether to print a message's hint this time: the first few times for each player while the server runs. */
+    private boolean shown(Audience to, String key) {
+        if (!(to instanceof Player p)) return true;
+        int n = hints.computeIfAbsent(p.getUniqueId(), u -> new java.util.concurrent.ConcurrentHashMap<>()).merge(key, 1, Integer::sum);
+        return n <= HINT_TIMES;
     }
 
     Component prefix(Audience to) {

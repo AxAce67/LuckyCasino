@@ -43,7 +43,7 @@ for (; spins < 40 && (!ranked || wins === 0); spins++) {
   const l = await waitLine(a, /You won|No win this time/, 8000);
   if (l && /You won/.test(l)) wins++;
   await wait(500);
-  if (seen.some(x => /VIP up!/.test(x))) ranked = true;
+  if (seen.some(x => /VIP rank up!/.test(x))) ranked = true;
 }
 a.closeWindow(win);
 check(ranked, `VIP rank reached after ${spins} spins`);

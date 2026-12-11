@@ -209,7 +209,7 @@ final class HoldemTable extends Table {
             phase = Phase.BETTING;
             countdown = holdem().settings().turnSeconds();
             startBettingTimer();
-            plugin.lang().send(p, "holdem.table.ante-placed");
+            plugin.lang().send(p, "holdem.table.ante-placed", Lang.tag("bet", holdem().money(ante)));
         }
         for (ItemDisplay d : anteChips) d.remove();
         anteChips.clear();

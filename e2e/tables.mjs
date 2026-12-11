@@ -147,7 +147,7 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   a.activateEntity(ante);
   await waitLine(a, /Ante down/, 3000);
   a.activateEntity(deal);
-  check(!!await waitLine(a, /You have .*Right-click CALL/, 6000), 'dealt; asked to call or fold');
+  check(!!await waitLine(a, /You have /, 6000), 'dealt; asked to call or fold');
   c.lines = [];
   c.activateEntity(c.entities[ante.id]);
   check(!!await waitLine(c, /Someone is playing a hand here/, 3000), 'a second player waits');

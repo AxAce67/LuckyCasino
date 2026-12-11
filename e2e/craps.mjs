@@ -22,7 +22,7 @@ a.chat('/casino craps');
 const win = await new Promise(r => a.once('windowOpen', r));
 a.lines = [];
 await a.clickWindow(COME, 0, 0);
-check(!!await waitLine(a, /Come and don't come open once there is a point/, 3000), 'no come bet on the come-out roll');
+check(!!await waitLine(a, /Come and don't come open once the point is on/, 3000), 'no come bet on the come-out roll');
 a.lines = [];
 await a.clickWindow(PASS, 0, 0);
 check(!!await waitLine(a, /Pass line/, 3000), 'chip on the pass line');
@@ -56,7 +56,7 @@ let odds = 0, refused = false;
 for (let i = 0; i < 6 && !refused; i++) {
   a.lines = [];
   await a.clickWindow(PASS, 0, 0);
-  const l = await waitLine(a, /Odds behind the pass line|most odds allowed/, 3000);
+  const l = await waitLine(a, /Odds behind the pass line|most odds/, 3000);
   if (/most odds/.test(l ?? '')) refused = true;
   else if (l) { odds++; staked += 10; }
 }
