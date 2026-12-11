@@ -39,7 +39,7 @@ final class ChipMenu implements Menu {
         this.picked = picked;
         this.extras = extras;
         this.before = plugin.chips().get(player);
-        this.inventory = Bukkit.createInventory(this, SIZE, plugin.lang().get(player, "chips.title"));
+        this.inventory = Bukkit.createInventory(this, SIZE, title());
         draw();
     }
 
@@ -55,6 +55,11 @@ final class ChipMenu implements Menu {
     void open() {
         player.openInventory(inventory);
         player.playSound(player, Sound.BLOCK_WOODEN_BUTTON_CLICK_ON, 0.6f, 1.3f);
+    }
+
+    /** The title shows the amount, so it is seen without pointing at anything. */
+    private Component title() {
+        return plugin.lang().get(player, "chips.title", Lang.tag("amount", money(plugin.chips().get(player))));
     }
 
     private String money(double amount) {
@@ -78,7 +83,6 @@ final class ChipMenu implements Menu {
             meta.lore(List.of(lang.get(player, chosen ? "chips.chosen.lore" : "chips.chip.lore")));
             meta.setEnchantmentGlintOverride(chosen);
             chip.setItemMeta(meta);
-            chip.setAmount(Math.min(64, i + 1));
             inventory.setItem(first + i, chip);
             chipSlots.add(first + i);
         }
@@ -89,9 +93,9 @@ final class ChipMenu implements Menu {
                 List.of(lang.get(player, "chips.amount.lore"))));
         for (int i = 0; i < TIMES.length; i++) {
             long by = chips.step() * TIMES[i];
-            inventory.setItem(DOWN[i], Slots.named(Material.RED_STAINED_GLASS_PANE,
+            inventory.setItem(DOWN[i], Slots.named(Material.RED_CONCRETE,
                     lang.get(player, "chips.down", Lang.tag("amount", money(by))), List.of()));
-            inventory.setItem(UP[i], Slots.named(Material.LIME_STAINED_GLASS_PANE,
+            inventory.setItem(UP[i], Slots.named(Material.LIME_CONCRETE,
                     lang.get(player, "chips.up", Lang.tag("amount", money(by))), List.of()));
         }
         int start = EXTRAS + (extras.size() == 1 ? 2 : 0);
@@ -114,6 +118,7 @@ final class ChipMenu implements Menu {
                 chips.add(player, slot == UP[i] ? by : -by);
                 player.playSound(player, Sound.BLOCK_NOTE_BLOCK_HAT, 0.6f, slot == UP[i] ? 1.6f : 1.0f);
                 draw();
+                retitle();
                 return;
             }
         }
@@ -128,6 +133,16 @@ final class ChipMenu implements Menu {
                 return;
             }
         }
+    }
+
+    /**
+     * The new amount on top, the menu staying open. The only way to change an open menu's title takes legacy
+     * text, and Paper marks it deprecated; reopening instead would flicker and lose the cursor.
+     */
+    @SuppressWarnings("deprecation")
+    private void retitle() {
+        if (player.getOpenInventory().getTopInventory() != inventory) return;
+        player.getOpenInventory().setTitle(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(title()));
     }
 
     /** Closes the menu and then acts, on the next tick: not inside the click itself. */

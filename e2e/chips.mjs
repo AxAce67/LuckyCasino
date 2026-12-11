@@ -28,10 +28,13 @@ if (fine) {
   await wait(200);
   await a.clickWindow(23, 0, 0);
   await wait(200);
-  const shown = JSON.stringify(fine.slots[22]?.customName ?? '');
-  check(/120/.test(shown), `+ twice: ¥120 in the middle (${shown.slice(0, 80)})`);
+  // A new title reopens the window on the client: read whichever is open now.
+  const now = a.currentWindow ?? fine;
+  const shown = JSON.stringify(now.slots[22]?.customName ?? '');
+  check(/120/.test(shown), '+ twice: ¥120 in the middle');
+  check(/120/.test(JSON.stringify(now.title ?? '')), `the title shows ¥120 (${JSON.stringify(now.title ?? '').slice(0, 120)})`);
   a.lines = [];
-  a.closeWindow(fine);
+  a.closeWindow(now);
   check(!!await waitLine(a, /Your bet is now ¥120/, 3000), 'closing tells the new amount once');
 }
 await wait(500);
