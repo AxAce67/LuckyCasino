@@ -70,6 +70,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         tables.load();
         blackjack.edge(); // measured in the background for /casino odds
 
+        if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) Placeholders.register(this);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(tables, this);
         getServer().getPluginManager().registerEvents(looks, this);

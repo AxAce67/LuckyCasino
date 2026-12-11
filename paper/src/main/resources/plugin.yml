@@ -6,12 +6,12 @@ description: Casino games on tables in the world and in menus.
 authors: [AxAce67]
 website: https://github.com/AxAce67/LuckyCasino
 # Money comes through Vault: Vault or VaultUnlocked, with an economy plugin such as Ballast Economy.
-softdepend: [Vault, VaultUnlocked, BallastEconomy]
+softdepend: [Vault, VaultUnlocked, BallastEconomy, PlaceholderAPI]
 
 commands:
   casino:
     description: Casino games.
-    usage: /casino [slot|odds|place|remove|reload]
+    usage: /casino [game|odds|top|me|limit|pause|place|remove|reload]
 
 permissions:
   luckycasino.play:

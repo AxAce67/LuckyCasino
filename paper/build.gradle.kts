@@ -4,6 +4,7 @@ plugins {
 
 repositories {
     maven("https://jitpack.io") { content { includeGroup("com.github.MilkBowl") } }
+    maven("https://repo.extendedclip.com/releases/") { content { includeGroup("me.clip") } }
 }
 
 dependencies {
@@ -11,6 +12,8 @@ dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.8-R0.1-SNAPSHOT")
     // Money goes through Vault (Ballast Economy, EssentialsX and others provide it).
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") { isTransitive = false }
+    // Optional: placeholders for scoreboards and other plugins.
+    compileOnly("me.clip:placeholderapi:2.12.3") { isTransitive = false }
     implementation(project(":core"))
 }
 
