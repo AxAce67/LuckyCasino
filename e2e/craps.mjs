@@ -123,13 +123,27 @@ if (l && /stay/.test(l)) {
   a.lines = [];
   a.attack(passCells[0]);
   check(!!await waitLine(a, /stays until it wins or loses/, 3000), 'table: the pass line stays');
+  // A reload rebuilds the table but keeps a pass line on a point: no refund, no instant roll.
+  const held = await balance(a);
+  a.lines = [];
+  a.chat('/casino reload');
+  await waitLine(a, /Reloaded/, 5000);
+  await wait(1500);
+  check(!a.lines.some(x => /Took ¥|You lose|You get/.test(x)) && await balance(a) === held, 'reload keeps the pass line on the point');
 }
 await wait(6000);
 await a.lookAt(main.position.offset(0, 0.1, 0), true);
 await wait(300);
 a.lines = [];
+const kept = l && /stay/.test(l);
+const after = [];
+const note = m => after.push(m.toString());
+a.on('message', note);
 a.chat('/casino remove');
 check(!!await waitLine(a, /Removed/), 'craps table removed');
+a.off('message', note);
+// Removed for good: a pass line on a point is rolled out to the end (the result comes before "Removed"), not handed back.
+if (kept) check(after.some(x => /You lose|You get/.test(x)) && !after.some(x => /Took ¥10 back/.test(x)), `removing rolls the pass line out (${after.join(' | ')})`);
 
 console.log(failures() ? `${failures()} FAILED` : 'all passed');
 a.quit();

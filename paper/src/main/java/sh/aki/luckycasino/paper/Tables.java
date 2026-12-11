@@ -169,7 +169,7 @@ final class Tables implements Listener {
 
     boolean remove(Table t) {
         if (tables.remove(t.id) == null) return false;
-        t.finish(plugin);
+        t.close(plugin);
         t.despawn();
         World w = Bukkit.getWorld(t.world);
         if (w != null) t.clearBarriers(w);
@@ -204,7 +204,7 @@ final class Tables implements Listener {
 
     void shutdown() {
         for (Table t : tables.values()) {
-            t.finish(plugin);
+            t.close(plugin);
             t.despawn();
         }
     }

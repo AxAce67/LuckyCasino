@@ -174,6 +174,12 @@ final class Stats {
         dirty = true;
     }
 
+    /** The names under a player's section {@code path}. */
+    synchronized java.util.Set<String> playerKeys(UUID id, String path) {
+        ConfigurationSection s = data.getConfigurationSection("players." + id + "." + path);
+        return s == null ? java.util.Set.of() : java.util.Set.copyOf(s.getKeys(false));
+    }
+
     /** What a player bet and got back last week (Monday to Sunday), {bet, paid}; zeros if they did not play then. */
     synchronized long[] lastWeek(UUID id) {
         String key = "players." + id;
@@ -192,13 +198,16 @@ final class Stats {
         return data.getLong(game + ".paid");
     }
 
-    synchronized void save() {
-        if (!dirty) return;
+    /** Writes the file if anything changed; returns false if it could not be written. */
+    synchronized boolean save() {
+        if (!dirty) return true;
         try {
             data.save(file);
             dirty = false;
+            return true;
         } catch (IOException e) {
             log.log(Level.WARNING, "Could not save " + file.getName(), e);
+            return false;
         }
     }
 }

@@ -72,6 +72,15 @@ abstract class Table {
     /** Ends any game in progress now and pays (chunk unload, removal, plugin stop). */
     abstract void finish(LuckyCasinoPlugin plugin);
 
+    /**
+     * Ends the table for good (removed, server stopping): like {@link #finish}, and whatever is still on it is settled
+     * now. {@link #finish} alone (chunk unloading, a reload) may leave bets that can't be taken back on the table,
+     * since the table comes back.
+     */
+    void close(LuckyCasinoPlugin plugin) {
+        finish(plugin);
+    }
+
     /** Right-click on one of the table's clickable parts. */
     abstract void use(LuckyCasinoPlugin plugin, Player p, Entity part);
 

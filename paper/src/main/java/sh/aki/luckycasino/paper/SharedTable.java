@@ -139,6 +139,8 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         label = text(plugin, at(w, l.x, l.y, l.z), 0.4f);
         drawChips();
         labels();
+        // Craps bets carried over a roll stayed on the book while the table was away: the game goes on.
+        if (!book.empty() && phase == Phase.IDLE) startBetting();
     }
 
     private void cell(LuckyCasinoPlugin plugin, Location at, B bet, Cell c, int end) {
@@ -450,11 +452,18 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             settle();
         }
         cancelTimer();
-        // Whatever is left on the book after the round (bets put down while the result showed, craps bets
-        // carried over) goes back, or is rolled out if it can't be taken back.
-        book.close();
+        // Bets left after the round (put down while the result showed) go back; craps bets carried over a roll
+        // stay on the book, which outlives the entities, until the table is back.
+        book.refundOpen();
         phase = Phase.IDLE;
         clearShown();
+    }
+
+    @Override
+    void close(LuckyCasinoPlugin plugin) {
+        finish(plugin);
+        // For good: what could not be taken back is rolled out now.
+        book.close();
     }
 
     private void cancelTimer() {

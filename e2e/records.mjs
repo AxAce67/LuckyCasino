@@ -51,7 +51,7 @@ check(wins > 0 ? !!b.lines.find(l => new RegExp(`BIG WIN! ${name} won`).test(l))
 check(!!b.lines.find(l => new RegExp(`${name} is now Bronze VIP`).test(l)), 'the new rank is told to everyone');
 
 // /casino vip shows the rank. Rebates are on a week's net loss and come the week after: a new player has none
-// to take yet, and this week's comes to half of what they are down (the test rate), wins taken off.
+// to take yet, and a rank reached this week only counts from next week.
 a.lines = [];
 a.chat('/casino vip');
 check(!!await waitLine(a, /Your rank: Bronze/, 3000), '/casino vip shows the rank');
@@ -62,7 +62,8 @@ a.chat('/casino me');
 const wk = await waitLine(a, /This week: \d+ rounds, bet ¥[0-9,]+, ([+-])(¥[0-9,]+)/, 3000);
 const m = wk?.match(/([+-])(¥[0-9,]+)/);
 const down = m && m[1] === '-' ? amount(m[2]) : 0;
-check(so && amount(so.match(/¥[0-9,]+/)[0]) === Math.floor(down * 0.5), `this week's rebate is half the net loss (${so}, down ${down})`);
+// The rank came during this week, so this week is paid at the rate held when the week began: none.
+check(so && amount(so.match(/¥[0-9,]+/)[0]) === 0, `no rebate for a week begun without a rank (${so}, down ${down})`);
 a.lines = [];
 a.chat('/casino vip claim');
 check(!!await waitLine(a, /No rebate waiting/, 3000), 'nothing to take this week');

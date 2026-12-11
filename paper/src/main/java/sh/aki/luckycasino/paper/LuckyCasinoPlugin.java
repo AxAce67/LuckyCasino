@@ -186,10 +186,9 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
      */
     boolean refund(org.bukkit.OfflinePlayer p, String game, long amount) {
         if (amount <= 0 || p == null) return true;
-        if (money.give(p, amount)) {
-            limits.released(p.getUniqueId(), amount);
-            return true;
-        }
+        // The bet is off the table either way: no longer counted against the player's limits.
+        limits.released(p.getUniqueId(), amount);
+        if (money.give(p, amount)) return true;
         getLogger().severe("Could not give " + p.getName() + " their bet of " + amount + " back at " + game);
         try {
             audit.write(p, "unrefunded", game, amount, 0);
@@ -204,10 +203,16 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         if (p != null) limits.released(p.getUniqueId(), bet);
         boolean ok = paid <= 0 || money.give(p, paid);
         if (!ok) getLogger().severe("Could not pay " + p.getName() + " " + paid + " for " + game);
-        stats.add(p, game, bet, paid);
+        // Unpaid, the round counts as paying nothing until it is made good by hand (the "unpaid" line has the amount).
+        long counted = ok ? paid : 0;
+        stats.add(p, game, bet, counted);
         try {
-            audit.round(p, game, bet, paid);
-            if (!ok) audit.write(p, "unpaid", game, 0, paid);
+            audit.round(p, game, bet, counted);
+            if (!ok) {
+                audit.write(p, "unpaid", game, 0, paid);
+                org.bukkit.entity.Player online = p.getPlayer();
+                if (online != null) lang.send(online, "payout-failed", Lang.tag("amount", money.format(paid)));
+            }
             vip.round(p, bet);
             if (ok && !jackpot) announcer.round(p, game, bet, paid);
         } catch (RuntimeException e) {

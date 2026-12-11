@@ -202,8 +202,7 @@ abstract class SharedBoard<B extends Wager<O>, O> implements Menu {
         // Alone, a round in progress ends now and pays; at a table the table carries on.
         if (status != null) return;
         seq.flush();
-        if (!book.empty()) book.clear(player);
-        // Bets carried over a roll can't be taken back: they play out.
-        if (!book.empty()) book.playOut();
+        // Bets back; those carried over a roll can't be taken back, so they play out.
+        if (!book.empty()) book.close();
     }
 }

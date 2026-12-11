@@ -76,7 +76,7 @@ final class CasinoCommand implements TabExecutor {
             }
             case "me", "stats" -> {
                 boolean own = args.length >= 2 && sender instanceof Player self && args[1].equalsIgnoreCase(self.getName());
-                if (args.length >= 2 && !own && !args[1].equalsIgnoreCase("all") && !args[1].equalsIgnoreCase("week")) {
+                if (args.length >= 2 && !own) {
                     if (!sender.hasPermission("luckycasino.stats.others")) {
                         lang.send(sender, "no-permission");
                         return true;

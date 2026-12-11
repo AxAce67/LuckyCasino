@@ -47,6 +47,9 @@ final class TopBoard extends Table {
     private static final String[] MEDAL = {"<#ffc83a>", "<#d0d6dc>", "<#d08a4a>"};
     /** Heads with their skins, fetched once a server run. */
     private static final Map<UUID, PlayerProfile> PROFILES = new ConcurrentHashMap<>();
+    /** When a skin lookup last failed or began, so it isn't asked for again too soon. */
+    private static final Map<UUID, Long> ASKED = new ConcurrentHashMap<>();
+    private static final long RETRY_MILLIS = 30 * 60_000;
 
     private LuckyCasinoPlugin plugin;
     private final List<Interaction> hits = new ArrayList<>();
@@ -292,6 +295,12 @@ final class TopBoard extends Table {
             wear(d, known);
             return;
         }
+        // One lookup at a time per player, and not again for half an hour (offline servers behind a proxy may still
+        // have skins to fetch, so they are asked too, just rarely).
+        long now = System.currentTimeMillis();
+        Long asked = ASKED.get(e.id());
+        if (asked != null && now - asked < RETRY_MILLIS) return;
+        ASKED.put(e.id(), now);
         PlayerProfile profile = Bukkit.createProfile(e.id(), e.name());
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             boolean done;

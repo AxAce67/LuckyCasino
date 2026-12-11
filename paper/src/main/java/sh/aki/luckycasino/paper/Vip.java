@@ -18,6 +18,8 @@ import sh.aki.luckycasino.core.Ranking;
  */
 final class Vip {
     private static final String CLAIMED = "vip-claimed-week", REBATE_PAID = "vip-rebate-paid";
+    /** The rebate rate a player had in a week, kept per week ("vip-rate.2026-W50"): last week's is paid at its own. */
+    private static final String RATE = "vip-rate";
 
     private final LuckyCasinoPlugin plugin;
 
@@ -59,18 +61,34 @@ final class Vip {
         return plugin.stats().player(id, false).bet();
     }
 
-    /** The rebate on a week's {bet, paid} at the player's rank now, in whole money. */
-    private long rebateOn(UUID id, long[] week) {
-        Settings.VipRank r = rank(id);
+    /** The rebate on a week's {bet, paid} at {@code rate}, in whole money. */
+    private static long rebateOn(double rate, long[] week) {
         long lost = week[0] - week[1];
-        return r == null || lost <= 0 ? 0 : (long) Math.floor(lost * r.rebate());
+        return rate <= 0 || lost <= 0 ? 0 : (long) Math.floor(lost * rate);
+    }
+
+    /**
+     * The rate a player had in a week: the lowest rank they held while playing in it (a rank reached late in the
+     * week doesn't raise the rebate on what was lost before). 0 without a rank.
+     */
+    private double rate(UUID id, String week) {
+        String v = plugin.stats().playerString(id, RATE + "." + week);
+        try {
+            return v.isEmpty() ? 0 : Double.parseDouble(v);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static String thisWeekId() {
+        return Ranking.week(LocalDate.now());
     }
 
     /** Rebate on last week waiting to be taken, in whole money. */
     long rebate(UUID id) {
         if (!enabled()) return 0;
         if (lastWeekId().equals(plugin.stats().playerString(id, CLAIMED))) return 0;
-        return rebateOn(id, plugin.stats().lastWeek(id));
+        return rebateOn(rate(id, lastWeekId()), plugin.stats().lastWeek(id));
     }
 
     private static String lastWeekId() {
@@ -81,7 +99,7 @@ final class Vip {
     long rebateThisWeek(UUID id) {
         if (!enabled()) return 0;
         Ranking.Entry e = plugin.stats().player(id, true);
-        return rebateOn(id, new long[] {e.bet(), e.paid()});
+        return rebateOn(rate(id, thisWeekId()), new long[] {e.bet(), e.paid()});
     }
 
     long rebatePaid(UUID id) {
@@ -91,8 +109,20 @@ final class Vip {
     /** A round settled, its totals already counted: marks a new rank. */
     void round(OfflinePlayer p, long bet) {
         if (p == null || !enabled()) return;
-        long total = totalBet(p.getUniqueId());
+        UUID id = p.getUniqueId();
+        long total = totalBet(id);
         int now = index(total), before = index(total - bet);
+        // The week's rate is the rank held when the week's first round began; a rank reached later counts from next week.
+        String week = thisWeekId(), key = RATE + "." + week;
+        Stats s = plugin.stats();
+        if (s.playerString(id, key).isEmpty()) {
+            double rate = before < 0 ? 0 : settings().ranks().get(before).rebate();
+            s.setPlayerString(id, key, Double.toString(rate));
+            // Only this week's and last week's are needed.
+            String last = lastWeekId();
+            var all = s.playerKeys(id, RATE);
+            for (String w : all) if (!w.equals(week) && !w.equals(last)) s.setPlayerString(id, RATE + "." + w, null);
+        }
         if (now > before) rankUp(p, settings().ranks().get(now));
     }
 
@@ -125,7 +155,11 @@ final class Vip {
         // Marked taken and saved before paying, so a crash after the payment can't let it be taken twice.
         Stats s = plugin.stats();
         s.setPlayerString(id, CLAIMED, lastWeekId());
-        s.save();
+        if (!s.save()) {
+            s.setPlayerString(id, CLAIMED, null);
+            lang.send(p, "vip.failed");
+            return;
+        }
         if (!plugin.money().give(p, amount)) {
             s.setPlayerString(id, CLAIMED, null);
             s.save();

@@ -187,20 +187,39 @@ final class Book<B extends Wager<O>, O> {
      * would have been at the table. Giving those back would let a player cash out a bet that is behind.
      */
     void close() {
-        for (Map.Entry<UUID, Map<B, Long>> e : bets.entrySet()) {
-            long sum = 0;
-            for (var it = e.getValue().entrySet().iterator(); it.hasNext(); ) {
-                var b = it.next();
-                if (locked(e.getKey(), b.getKey())) continue;
-                sum += b.getValue();
-                it.remove();
-            }
-            plugin.refund(players.get(e.getKey()), game.id(), sum);
-        }
-        bets.values().removeIf(Map::isEmpty);
+        refund(true);
         open = true;
         playOut();
         refundAll();
+    }
+
+    /**
+     * Gives back every bet that may be taken back; bets carried over a roll stay. A refund the economy refuses
+     * leaves the bets on the book, unless {@code drop} (the book is going away), when it is logged to be made good.
+     */
+    private void refund(boolean drop) {
+        boolean any = false;
+        for (Map.Entry<UUID, Map<B, Long>> e : bets.entrySet()) {
+            long sum = 0;
+            for (Map.Entry<B, Long> b : e.getValue().entrySet()) if (!locked(e.getKey(), b.getKey())) sum += b.getValue();
+            if (sum == 0) continue;
+            OfflinePlayer who = players.get(e.getKey());
+            boolean ok = plugin.refund(who, game.id(), sum);
+            if (!ok && !drop) continue;
+            if (ok && who != null && who.getPlayer() != null) {
+                plugin.lang().send(who.getPlayer(), "game.refunded", Lang.tag("amount", game.money(sum)));
+            }
+            e.getValue().keySet().removeIf(b -> !locked(e.getKey(), b));
+            any = true;
+        }
+        bets.values().removeIf(Map::isEmpty);
+        if (any) changed();
+    }
+
+    /** Gives back what may be taken back (the table is unloading); the rest stays for when it is back. */
+    void refundOpen() {
+        refund(false);
+        open = true;
     }
 
     /** Gives every bet back (the round never started). */

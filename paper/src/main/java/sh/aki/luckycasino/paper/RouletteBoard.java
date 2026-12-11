@@ -229,6 +229,6 @@ final class RouletteBoard implements Menu {
         game.unwatch(redraw);
         if (status != null) return; // the table's game goes on
         seq.flush();
-        if (!game.empty()) game.clear(player);
+        if (!game.empty()) game.refundAll();
     }
 }
