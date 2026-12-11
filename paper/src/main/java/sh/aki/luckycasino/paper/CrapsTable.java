@@ -272,8 +272,10 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
     protected String shortResult(Craps.Roll r) {
         int t = r.total();
         String what;
-        if (r.comeOut()) what = t == 7 || t == 11 ? "<green>NATURAL" : t == 2 || t == 3 || t == 12 ? "<red>CRAPS" : "<yellow>POINT " + t;
-        else what = t == r.point() ? "<green>POINT MADE" : t == 7 ? "<red>SEVEN OUT" : "<gray>POINT " + r.point();
+        if (r.comeOut()) what = t == 7 || t == 11 ? "<green>" + sign(plugin, "sign.craps.natural") : t == 2 || t == 3 || t == 12
+                ? "<red>" + sign(plugin, "sign.craps.craps") : "<yellow>" + sign(plugin, "sign.craps.point", "number", t);
+        else what = t == r.point() ? "<green>" + sign(plugin, "sign.craps.made") : t == 7 ? "<red>" + sign(plugin, "sign.craps.seven-out")
+                : "<gray>" + sign(plugin, "sign.craps.point", "number", r.point());
         return "<white><b>" + r.a() + " " + r.b() + "</b> <gray>= <white>" + t + " " + what;
     }
 
@@ -289,15 +291,11 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
     }
 
     /** How the stickman calls a roll. */
-    private static String call(int a, int b) {
+    private String call(int a, int b) {
         int total = a + b;
         String name = switch (total) {
-            case 2 -> "ACES";
-            case 3 -> "ACE-DEUCE";
-            case 7 -> "SEVEN";
-            case 11 -> "YO-LEVEN";
-            case 12 -> "BOXCARS";
-            default -> a == b ? "HARD " + total : String.valueOf(total);
+            case 2, 3, 7, 11, 12 -> sign(plugin, "sign.craps.call." + total);
+            default -> a == b ? sign(plugin, "sign.craps.hard", "number", total) : String.valueOf(total);
         };
         String colour = total == 7 ? "<red>" : total == 2 || total == 3 || total == 12 ? "<gray>" : "<gold>";
         return "<white>" + a + " " + b + "  " + colour + "<b>" + name;

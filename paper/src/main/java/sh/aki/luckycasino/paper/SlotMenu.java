@@ -84,7 +84,7 @@ final class SlotMenu implements Menu {
         inventory.setItem(UP, Slots.named(Material.LIME_STAINED_GLASS_PANE, lang.get(player, "menu.bet-up"), List.of()));
         List<Component> pays = new ArrayList<>();
         for (SlotRules.Pay pay : slots.settings().rules().pays()) {
-            pays.add(Component.text(String.join(" ", pay.pattern()) + "  x" + pay.multiplier())
+            pays.add(Component.text(slots.line(player, pay.pattern()) + "  x" + pay.multiplier())
                     .color(net.kyori.adventure.text.format.NamedTextColor.GRAY)
                     .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
         }

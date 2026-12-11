@@ -514,7 +514,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             case PLAYING -> Lamp.PLAYING;
             case RESULT -> null;
         });
-        StringBuilder s = new StringBuilder("<gold><b>" + game().toUpperCase(java.util.Locale.ROOT).replace("SICBO", "SIC BO").replace("BIGSIX", "BIG SIX") + "</b>\n");
+        StringBuilder s = new StringBuilder("<gold><b>" + sign(plugin, "sign.title." + game()) + "</b>\n");
         switch (phase) {
             case IDLE -> s.append(sign(plugin, "sign.idle"));
             case BETTING -> s.append(sign(plugin, "sign.closing", "seconds", countdown)).append("\n")

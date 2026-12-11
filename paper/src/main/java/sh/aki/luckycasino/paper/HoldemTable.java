@@ -443,7 +443,7 @@ final class HoldemTable extends Table {
             case DEALING, DECIDING, SHOWDOWN -> Lamp.PLAYING;
             case RESULT -> null;
         });
-        StringBuilder s = new StringBuilder("<gold><b>CASINO HOLD'EM</b>\n");
+        StringBuilder s = new StringBuilder("<gold><b>" + sign(plugin, "sign.title.holdem") + "</b>\n");
         String name = player == null ? "" : player.getName();
         switch (phase) {
             case IDLE -> s.append(sign(plugin, "sign.holdem.idle"));
@@ -454,10 +454,10 @@ final class HoldemTable extends Table {
                 PokerHand.Value p = best(hole, 5), d = best(dealerHole, 5);
                 s.append("<white>").append(name).append(": ").append(english(p)).append(" ").append(sign(plugin, "sign.holdem.vs", "hand", english(d))).append('\n')
                         .append(switch (result) {
-                            case "win" -> "<green><b>WIN";
-                            case "push" -> "<yellow><b>PUSH";
+                            case "win" -> "<green><b>" + sign(plugin, "sign.win");
+                            case "push" -> "<yellow><b>" + sign(plugin, "sign.push");
                             case "not-qualified" -> sign(plugin, "sign.holdem.not-qualified");
-                            case "fold" -> "<gray><b>FOLD";
+                            case "fold" -> "<gray><b>" + sign(plugin, "sign.holdem.fold");
                             default -> sign(plugin, "sign.holdem.dealer-wins");
                         });
             }

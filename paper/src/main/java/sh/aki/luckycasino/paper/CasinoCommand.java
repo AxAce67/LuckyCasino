@@ -217,7 +217,7 @@ final class CasinoCommand implements TabExecutor {
             SlotRules.Pay pay = rules.pays().get(i);
             double chance = odds.chance(i);
             String oneIn = chance == 0 ? "-" : String.format(Locale.ROOT, "%,.0f", 1 / chance);
-            lang.send(sender, "odds.line", Lang.tag("line", String.join(" ", pay.pattern())),
+            lang.send(sender, "odds.line", Lang.tag("line", plugin.slots().line(sender, pay.pattern())),
                     Lang.tag("multiplier", pay.multiplier()), Lang.tag("chance", oneIn));
         }
         Settings.Progressive progressive = plugin.settings().slot().progressive();
@@ -281,7 +281,8 @@ final class CasinoCommand implements TabExecutor {
             return;
         }
         Ranking.Entry all = plugin.stats().player(id, false);
-        lang.send(to, "stats.header", Lang.tag("player", all.name()));
+        String name = org.bukkit.Bukkit.getOfflinePlayer(id).getName();
+        lang.send(to, "stats.header", Lang.tag("player", name != null ? name : all.name()));
         for (boolean week : new boolean[] {true, false}) {
             Ranking.Entry e = week ? plugin.stats().player(id, true) : all;
             long net = e.net();

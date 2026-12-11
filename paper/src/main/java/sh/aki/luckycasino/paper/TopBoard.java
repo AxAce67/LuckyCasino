@@ -276,18 +276,21 @@ final class TopBoard extends Table {
             names.add((r < 0 ? "<gray>" : colour(all.get(r).name())) + MiniText.escape(name));
             amounts.add("<white>" + MiniText.escape(money(e.bet())));
         }
-        fill(0, ranks, names, amounts, top);
+        fill(0, ranks, names, amounts, top, x0(0) + 0.42f);
         ranks = new ArrayList<>();
         names = new ArrayList<>();
         amounts = new ArrayList<>();
-        // Top rank first.
-        for (int i = all.size() - 1; i >= 0 && names.size() < SHOWN; i--) {
+        // Top rank first, two lines each: the name and its rebate, then where it starts and how many hold it.
+        for (int i = all.size() - 1; i >= 0 && names.size() + 2 <= SHOWN; i--) {
             Settings.VipRank r = all.get(i);
             ranks.add(colour(r.name()) + "◆");
-            names.add(r.name());
-            amounts.add(sign(plugin, "board.vip.rank", "amount", MiniText.escape(money(r.bet())), "rebate", Settings.percent(r.rebate()), "count", members[i]));
+            ranks.add(" ");
+            names.add("<b>" + r.name());
+            names.add(sign(plugin, "board.vip.from", "amount", MiniText.escape(money(r.bet()))));
+            amounts.add(sign(plugin, "board.vip.rebate", "rebate", Settings.percent(r.rebate())));
+            amounts.add(sign(plugin, "board.vip.members", "count", members[i]));
         }
-        fill(1, ranks, names, amounts, List.of());
+        fill(1, ranks, names, amounts, List.of(), x0(1) + 0.28f);
     }
 
     /** The colour tag a rank's name starts with ("<#ffc83a>"), or white. */
@@ -313,18 +316,18 @@ final class TopBoard extends Table {
             String amount = money == null ? Long.toString(Math.abs(v)) : money.format(Math.abs(v));
             amounts.add((v >= 0 ? "<green>+" : "<red>-") + MiniText.escape(amount));
         }
-        fill(c, ranks, names, amounts, top);
+        fill(c, ranks, names, amounts, top, x0(c) + 0.42f);
     }
 
     /** Puts rows in column {@code c}, with heads for the first three of {@code withHeads}. */
-    private void fill(int c, List<String> ranks, List<String> names, List<String> amounts, List<Ranking.Entry> withHeads) {
+    private void fill(int c, List<String> ranks, List<String> names, List<String> amounts, List<Ranking.Entry> withHeads, float nameEdge) {
         if (names.isEmpty()) {
             ranks.add(" ");
             names.add(plugin.lang().raw(Bukkit.getConsoleSender(), "board.empty"));
             amounts.add(" ");
         }
         rows(cols[c][0], ranks, x0(c) + 0.12f, 0);
-        rows(cols[c][1], names, x0(c) + 0.42f, -1);
+        rows(cols[c][1], names, nameEdge, -1);
         rows(cols[c][2], amounts, x1(c) - 0.04f, 1);
         for (int i = 0; i < 3; i++) head(c, i, i < withHeads.size() ? withHeads.get(i) : null);
     }

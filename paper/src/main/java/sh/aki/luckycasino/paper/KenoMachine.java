@@ -134,7 +134,7 @@ final class KenoMachine extends Table {
             block(plugin, at, Material.DARK_OAK_LOG, new Vector3f(s * (boardW / 2 - 0.3f), boardBottom / 2, BOARD_Z - 0.1f), new Vector3f(0.22f, boardBottom, 0.22f));
         }
         block(plugin, at, Material.RED_CONCRETE, new Vector3f(0, TOP_ROW_Y + PITCH / 2 + 0.3f, BOARD_Z - 0.02f), new Vector3f(boardW - 0.1f, 0.42f, 0.02f));
-        header = label(at, face(new Vector3f(0, TOP_ROW_Y + PITCH / 2 + 0.16f, BOARD_Z + 0.005f), 1.6f), "<gold><b>KENO");
+        header = label(at, face(new Vector3f(0, TOP_ROW_Y + PITCH / 2 + 0.16f, BOARD_Z + 0.005f), 1.6f), "<gold><b>" + sign(plugin, "sign.title.keno"));
         label(at, face(new Vector3f(boardW / 2 - 0.55f, TOP_ROW_Y + PITCH / 2 + 0.2f, BOARD_Z + 0.005f), 0.42f), sign(plugin, "sign.keno.drawn"));
         label(at, face(new Vector3f(-boardW / 2 + 0.55f, TOP_ROW_Y + PITCH / 2 + 0.2f, BOARD_Z + 0.005f), 0.42f), sign(plugin, "sign.keno.mark"));
         block(plugin, at, Material.POLISHED_BLACKSTONE, new Vector3f(0, RACK_Y, BOARD_Z + 0.03f), new Vector3f(Keno.DRAWN * RACK_STEP + 0.1f, 0.16f, 0.04f));
@@ -148,7 +148,8 @@ final class KenoMachine extends Table {
         // The desk, with its buttons and their names.
         block(plugin, at, Material.DARK_OAK_PLANKS, new Vector3f(-0.3f, DESK_TOP / 2, DESK_Z), new Vector3f(1.9f, DESK_TOP, 0.5f));
         block(plugin, at, Material.GOLD_BLOCK, new Vector3f(-0.3f, DESK_TOP + 0.015f, DESK_Z), new Vector3f(1.96f, 0.03f, 0.56f));
-        String[][] names = {{"BET", "<yellow>"}, {"QUICK PICK", "<light_purple>"}, {"CLEAR", "<gray>"}, {"DRAW", "<red>"}};
+        String[][] names = {{sign(plugin, "sign.keno.bet"), "<yellow>"}, {sign(plugin, "sign.keno.quick"), "<light_purple>"},
+                {sign(plugin, "sign.keno.clear"), "<gray>"}, {sign(plugin, "sign.keno.draw"), "<red>"}};
         Material[] tops = {Material.YELLOW_CONCRETE, Material.MAGENTA_CONCRETE, Material.LIGHT_GRAY_CONCRETE, Material.RED_CONCRETE};
         for (Button b : Button.values()) {
             int i = b.ordinal();
@@ -434,7 +435,7 @@ final class KenoMachine extends Table {
         int hits = play.hits();
         long paid = Keno.payout(play.bet, play.marks.size(), hits);
         String colour = paid > 0 ? "<gold><b>" : "<gray>";
-        drawShown.add(popText(plugin, at(w, -1.15f, RACK_Y, 0.15f), colour + hits + " / " + play.marks.size() + " HIT", 0.45f));
+        drawShown.add(popText(plugin, at(w, -1.15f, RACK_Y, 0.15f), colour + sign(plugin, "sign.keno.hit", "hits", hits, "marks", play.marks.size()), 0.45f));
         if (paid <= 0) return;
         drawShown.add(winText(plugin, at(w, -1.15f, RACK_Y + 0.25f, 0.15f),
                 List.of("<white>" + MiniText.escape(play.player.getName()) + " <gold><b>+" + plugin.money().format(paid)), 0.45f));

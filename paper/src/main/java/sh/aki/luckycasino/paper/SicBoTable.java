@@ -160,7 +160,7 @@ final class SicBoTable extends SharedTable<SicBoBet, Dice> {
             }
             int total = v[0] + v[1] + v[2];
             boolean triple = v[0] == v[1] && v[1] == v[2];
-            String word = triple ? "<light_purple>TRIPLE" : total <= 10 ? "<aqua>SMALL" : "<red>BIG";
+            String word = triple ? "<light_purple>" + sign(plugin, "sign.sicbo.triple") : total <= 10 ? "<aqua>" + sign(plugin, "sign.sicbo.small") : "<red>" + sign(plugin, "sign.sicbo.big");
             callout(new Vector3f(SHAKER.x, TOP + 0.5f, SHAKER.z + 0.15f), "<white>" + v[0] + " " + v[1] + " " + v[2] + "  <gold><b>" + total + "</b> " + word);
             w.playSound(at(w, SHAKER.x, TOP + 0.1f, SHAKER.z), Sound.BLOCK_WOOD_PLACE, 0.9f, 1.1f);
         }, 47);
@@ -190,7 +190,7 @@ final class SicBoTable extends SharedTable<SicBoBet, Dice> {
     @Override
     protected String shortResult(Dice d) {
         return "<white><b>" + d.a() + " " + d.b() + " " + d.c() + "</b> <gray>= <white>" + d.total()
-                + (d.triple() ? " <gold>TRIPLE" : d.total() <= 10 ? " <yellow>SMALL" : " <yellow>BIG");
+                + (d.triple() ? " <gold>" + sign(plugin, "sign.sicbo.triple") : " <yellow>" + sign(plugin, d.total() <= 10 ? "sign.sicbo.small" : "sign.sicbo.big"));
     }
 
     @Override

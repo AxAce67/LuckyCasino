@@ -443,7 +443,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
                 if (paid > staked && won == null) won = spot;
                 Vector3f over = spot(s, CARD_R);
                 if (natural) {
-                    effects.add(popText(plugin, at(w, over.x, TOP + 0.45f, over.z), "<gold><b>BLACKJACK", 0.45f));
+                    effects.add(popText(plugin, at(w, over.x, TOP + 0.45f, over.z), "<gold><b>" + sign(plugin, "sign.bj.blackjack"), 0.45f));
                     w.playSound(at(w, over.x, TOP, over.z), Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 1.6f);
                 }
                 if (net > 0) {
@@ -452,7 +452,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
                 }
             }
             seatResult[s] = net > 0 ? "<green><b>+" + MiniText.escape(bj().money(net)) + "</b>"
-                    : net == 0 ? "<yellow><b>PUSH</b>" : "<red>-" + MiniText.escape(bj().money(-net));
+                    : net == 0 ? "<yellow><b>" + sign(plugin, "sign.push") + "</b>" : "<red>-" + MiniText.escape(bj().money(-net));
         }
         phase = Phase.RESULTS;
         labels();
@@ -679,7 +679,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
             case PLAYING -> Lamp.PLAYING;
             case RESULTS -> null;
         });
-        StringBuilder d = new StringBuilder("<gold><b>BLACKJACK</b>");
+        StringBuilder d = new StringBuilder("<gold><b>" + sign(plugin, "sign.title.blackjack") + "</b>");
         switch (phase) {
             case IDLE -> d.append("\n").append(sign(plugin, "sign.bj.idle"));
             case BETTING -> d.append("\n").append(sign(plugin, "sign.closing", "seconds", countdown));

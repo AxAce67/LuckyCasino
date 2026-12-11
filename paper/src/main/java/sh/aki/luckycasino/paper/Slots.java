@@ -97,11 +97,11 @@ final class Slots {
             Lang lang = plugin.lang();
             if (paid > 0) {
                 lang.send(player, "win", Lang.tag("amount", money(paid)), Lang.tag("multiplier", spin.multiplier()),
-                        Lang.tag("line", String.join(" ", spin.line())));
+                        Lang.tag("line", line(player, spin.line())));
                 boolean jackpot = spin.pay().jackpot();
                 player.playSound(player, jackpot ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 1f, jackpot ? 1f : 1.4f);
                 if (jackpot) {
-                    player.showTitle(Title.title(Component.text("JACKPOT").color(net.kyori.adventure.text.format.NamedTextColor.GOLD),
+                    player.showTitle(Title.title(lang.get(player, "jackpot.title"),
                             lang.get(player, "table.win", Lang.tag("amount", money(paid)))));
                 }
                 long announce = settings().announceMultiplier();
@@ -169,7 +169,7 @@ final class Slots {
         Settings.Look look = settings().looks().get(id);
         ItemStack item = new ItemStack(look == null ? Material.BARRIER : look.item());
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text(id));
+        meta.displayName(Component.text(line(org.bukkit.Bukkit.getConsoleSender(), List.of(id))));
         meta.setHideTooltip(true);
         if (look != null && !look.model().isEmpty()) {
             CustomModelDataComponent cmd = meta.getCustomModelDataComponent();
@@ -199,5 +199,17 @@ final class Slots {
 
     boolean busy(Player p) {
         return playing.contains(p.getUniqueId());
+    }
+
+    /** A pay line in words: "セブン セブン セブン", with symbols the language doesn't know by their config name, * as "any". */
+    String line(net.kyori.adventure.audience.Audience to, List<String> pattern) {
+        StringBuilder b = new StringBuilder();
+        for (String token : pattern) {
+            if (!b.isEmpty()) b.append(' ');
+            String key = token.equals("*") ? "slot.symbol.any" : "slot.symbol." + token;
+            String name = plugin.lang().has(key) ? plugin.lang().raw(to, key) : token;
+            b.append(name);
+        }
+        return b.toString();
     }
 }

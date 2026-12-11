@@ -101,7 +101,7 @@ final class Jackpot {
         if (!enabled()) return "";
         // No economy yet (one that loads after us): the bare number until it comes.
         String amount = plugin.money() == null ? String.format(java.util.Locale.ROOT, "%,d", pool()) : plugin.money().format(pool());
-        return "<gold><b>JACKPOT</b> <yellow>" + MiniText.escape(amount);
+        return Table.sign(plugin, "sign.jackpot", "amount", MiniText.escape(amount));
     }
 
     private void drawSigns() {

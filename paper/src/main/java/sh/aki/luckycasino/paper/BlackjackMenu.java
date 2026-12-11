@@ -223,10 +223,10 @@ final class BlackjackMenu implements Menu, Blackjack.Game {
         List<String> lines = new ArrayList<>();
         for (BlackjackRound.Outcome o : done.outcomes()) {
             String key = switch (o.result()) {
-                case WIN -> "<green>WIN +" + bj.money(o.payout() - o.bet());
+                case WIN -> "<green>" + plugin.lang().raw(player, "bj.menu.win") + " +" + bj.money(o.payout() - o.bet());
                 case BLACKJACK -> "<gold>BLACKJACK +" + bj.money(o.payout() - o.bet());
-                case PUSH -> "<yellow>PUSH";
-                case LOSE -> "<red>LOSE -" + bj.money(o.bet());
+                case PUSH -> "<yellow>" + plugin.lang().raw(player, "bj.menu.push");
+                case LOSE -> "<red>" + plugin.lang().raw(player, "bj.menu.lose") + " -" + bj.money(o.bet());
             };
             lines.add(key);
         }

@@ -186,7 +186,7 @@ final class SlotTable extends Table {
     private void idleLabel(LuckyCasinoPlugin plugin) {
         if (label == null) return;
         // Text displays are seen by everyone, so the hint is in the server's language; players get their own in chat.
-        label.text(Component.text().append(MiniText.of("<gold><b>SLOTS</b>")).appendNewline()
+        label.text(Component.text().append(MiniText.of("<gold><b>" + sign(plugin, "sign.title.slot") + "</b>")).appendNewline()
                 .append(MiniText.of(sign(plugin, "sign.slot"))).build());
     }
 
@@ -200,7 +200,7 @@ final class SlotTable extends Table {
     void ambient(LuckyCasinoPlugin plugin, int beat) {
         if (!spawned() || play != null || label == null || !effects.isEmpty()) return;
         // Free: the sign glows in turn, calling players over.
-        String title = beat % 2 == 0 ? "<gold><b>SLOTS</b>" : "<yellow><b>SLOTS</b>";
+        String title = beat % 2 == 0 ? "<gold><b>" + sign(plugin, "sign.title.slot") + "</b>" : "<yellow><b>" + sign(plugin, "sign.title.slot") + "</b>";
         label.text(Component.text().append(MiniText.of(title)).appendNewline()
                 .append(MiniText.of(sign(plugin, "sign.slot"))).build());
     }
@@ -282,7 +282,7 @@ final class SlotTable extends Table {
         w.playSound(at, Sound.BLOCK_LEVER_CLICK, 1f, 0.8f);
         pullLever(true);
         if (label != null) {
-            label.text(Component.text().append(MiniText.of("<gold><b>SLOTS</b>")).appendNewline()
+            label.text(Component.text().append(MiniText.of("<gold><b>" + sign(plugin, "sign.title.slot") + "</b>")).appendNewline()
                     .append(MiniText.of("<white>" + MiniText.escape(p.getName()) + "  <yellow>" + MiniText.escape(slots.money(play.bet))))
                     .build());
         }
@@ -339,7 +339,7 @@ final class SlotTable extends Table {
         long paid = done.paid;
         if (label != null) {
             if (paid > 0) {
-                label.text(Component.text().append(MiniText.of("<gold><b>SLOTS</b>")).appendNewline()
+                label.text(Component.text().append(MiniText.of("<gold><b>" + sign(plugin, "sign.title.slot") + "</b>")).appendNewline()
                         .append(MiniText.of("<gold><b>+" + MiniText.escape(plugin.slots().money(paid)) + "</b>")).build());
             } else {
                 idleLabel(plugin);

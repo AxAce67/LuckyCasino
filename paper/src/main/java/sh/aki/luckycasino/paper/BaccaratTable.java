@@ -181,11 +181,11 @@ final class BaccaratTable extends SharedTable<BaccaratBet, Baccarat.Coup> {
         if (dealer != null) dealer.reach(d.x(), CARDS_Z);
     }
 
-    private static String totalText(boolean player, int points, boolean won, boolean tie) {
-        String name = player ? "<aqua>PLAYER" : "<red>BANKER";
-        if (won) return "<gold><b>" + (player ? "PLAYER " : "BANKER ") + points + " WIN";
-        if (tie) return "<green><b>" + (player ? "PLAYER " : "BANKER ") + points;
-        return name + " <white><b>" + points;
+    private String totalText(boolean player, int points, boolean won, boolean tie) {
+        String side = sign(plugin, player ? "sign.baccarat.player" : "sign.baccarat.banker");
+        if (won) return "<gold><b>" + side + " " + points + " " + sign(plugin, "sign.win");
+        if (tie) return "<green><b>" + side + " " + points;
+        return (player ? "<aqua>" : "<red>") + side + " <white><b>" + points;
     }
 
     @Override
@@ -217,9 +217,9 @@ final class BaccaratTable extends SharedTable<BaccaratBet, Baccarat.Coup> {
     protected String shortResult(Baccarat.Coup c) {
         return "<aqua>P " + c.playerPoints() + "</aqua> <white>-</white> <red>B " + c.bankerPoints() + "</red> <white>"
                 + switch (c.winner()) {
-                    case PLAYER -> "PLAYER";
-                    case BANKER -> "BANKER";
-                    case TIE -> "TIE";
+                    case PLAYER -> sign(plugin, "sign.baccarat.player-wins");
+                    case BANKER -> sign(plugin, "sign.baccarat.banker-wins");
+                    case TIE -> sign(plugin, "sign.baccarat.tie");
                 };
     }
 

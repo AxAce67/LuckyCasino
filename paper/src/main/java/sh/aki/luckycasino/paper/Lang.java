@@ -31,7 +31,10 @@ final class Lang {
         return p;
     }
 
-    /** The language for what everyone sees at once (signs, the leaderboard, Discord): "en", "ja", or null for the server's. */
+    /**
+     * The language set in config.yml: "en" or "ja" for everything, chat and menus too; null (auto) for each player's
+     * own game language, and the server's for what everyone sees at once (signs, the boards, Discord).
+     */
     private volatile String server;
 
     void server(String language) {
@@ -39,9 +42,14 @@ final class Lang {
     }
 
     private Properties table(Audience to) {
-        if (!(to instanceof Player) && server != null) return server.equals("ja") ? ja : en;
+        if (server != null) return server.equals("ja") ? ja : en;
         Locale locale = to instanceof Player p ? p.locale() : Locale.getDefault();
         return locale.getLanguage().equals("ja") ? ja : en;
+    }
+
+    /** Whether the message exists (in English, which has every key). */
+    boolean has(String key) {
+        return en.containsKey(key);
     }
 
     String raw(Audience to, String key) {

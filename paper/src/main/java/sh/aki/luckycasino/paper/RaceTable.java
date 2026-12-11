@@ -192,7 +192,8 @@ final class RaceTable extends SharedTable<HorseRace.Bet, HorseRace.Result> {
     @Override
     protected String shortResult(HorseRace.Result r) {
         int h = r.winner();
-        return RaceGame.COLOURS[h] + "<b>" + (h + 1) + " WINS</b> <gray>pays <white>" + HorseRace.ODDS[h] + ":1";
+        return RaceGame.COLOURS[h] + "<b>" + sign(plugin, "sign.race.wins", "horse", (h + 1) + " " + sign(plugin, "race.horse." + (h + 1))) + "</b> "
+                + sign(plugin, "sign.pays", "odds", HorseRace.ODDS[h] + ":1");
     }
 
     @Override

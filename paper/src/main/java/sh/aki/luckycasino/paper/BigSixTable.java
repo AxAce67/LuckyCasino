@@ -200,7 +200,7 @@ final class BigSixTable extends SharedTable<BigSix.Segment, BigSix.Segment> {
 
     @Override
     protected String shortResult(BigSix.Segment s) {
-        return BigSixGame.colour(s) + "<b>" + symbol(s) + "</b> <gray>pays <white>" + s.pays + ":1";
+        return BigSixGame.colour(s) + "<b>" + sign(plugin, "bigsix.bet." + s.id()) + "</b> " + sign(plugin, "sign.pays", "odds", s.pays + ":1");
     }
 
     @Override

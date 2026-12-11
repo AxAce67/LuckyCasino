@@ -691,13 +691,13 @@ final class RouletteTable extends Table {
             case SPINNING -> Lamp.PLAYING;
             case RESULT -> null;
         });
-        StringBuilder s = new StringBuilder("<gold><b>ROULETTE</b>\n");
+        StringBuilder s = new StringBuilder("<gold><b>" + sign(plugin, "sign.title.roulette") + "</b>\n");
         switch (phase) {
             case IDLE -> s.append(sign(plugin, "sign.idle")).append("\n").append(sign(plugin, "sign.roulette.board"));
             case BETTING -> s.append(sign(plugin, "sign.closing", "seconds", countdown)).append("\n")
                     .append(sign(plugin, "sign.roulette.spin", "ready", readyCount(), "all", game.all().size()));
             case SPINNING -> s.append(sign(plugin, "sign.no-more"));
-            case RESULT -> s.append(Roulette.mini(result)).append(" <white>").append(Roulette.colour(result).toUpperCase(java.util.Locale.ROOT));
+            case RESULT -> s.append(Roulette.mini(result)).append(" <white>").append(sign(plugin, "sign.roulette." + Roulette.colour(result)));
         }
         if (game != null && !game.history().isEmpty()) {
             s.append("\n<gray>");

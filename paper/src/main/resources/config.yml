@@ -1,7 +1,8 @@
 # Lucky Casino settings. After editing, run /casino reload.
 
-# Language of what everyone sees at once: the signs at the tables, the leaderboard and Discord posts.
-# auto: the server's (the Java locale), en: English, ja: Japanese. Chat and menus follow each player's own game language.
+# Language. ja: everything in Japanese, en: everything in English.
+# auto: chat and menus in each player's own game language (Japanese for those who play Minecraft in Japanese, else
+# English), and what everyone sees at once (signs at the tables, the boards, Discord) in the server's (Java's) language.
 language: auto
 
 # Resource pack with the pictures (slot symbols and more).
