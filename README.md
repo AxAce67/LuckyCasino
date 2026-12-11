@@ -25,7 +25,7 @@ Bets and wins go through your economy plugin (Vault), so it works with Ballast E
 - **Casino hold'em**: you against the dealer. Ante, see the flop, then call (twice the ante) or fold; the dealer needs a pair of 4s
 - **Craps**: a long table with the same layout at both ends. Pass and don't pass, come and don't come, odds behind the line at true odds (3-4-5x), the field, place bets, big 6 and 8, hardways and one-roll bets
 - **Horse racing**: five horses at 2, 3, 4, 5 and 7 to 1 run down a track on the table
-- **Keno**: mark 1 to 10 of 80 numbers, 20 are drawn, on a video keno machine whose screen lights up the draw
+- **Keno**: mark 1 to 10 of 80 numbers, 20 are drawn, in a keno lounge: a big board of the 80 numbers, a desk and a ball blower
 - **Progressive jackpot**: 1% of every slot bet goes into a shared pool, won with three sevens and shown above the machines
 - **Leaderboards**: this week's biggest winners and the biggest wins, on a board in the world and with `/casino top`
 - **Limits**: daily bet and loss caps for the server, and players can set their own loss limit or take a break
@@ -162,8 +162,10 @@ the same layout; your chips show at the end you bet at.
 ## Horse racing and keno
 
 Horse racing is a shared table too: put chips on a horse, then ring the bell or wait. The menu shows the same race.
-Keno is played on a video keno machine (`/casino place keno`) or with `/casino keno`: mark numbers on the two
-pages of the card, or use quick pick, then draw. On a machine the screen lights up the 20 numbers as they come.
+Keno is played in a keno lounge (`/casino place keno`) or with `/casino keno`. At the lounge, click numbers on the
+board to mark them (only you see your marks), set the bet (right-click BET for more, left-click for less), use QUICK
+PICK or CLEAR, and press DRAW. The blower tumbles its balls, the 20 drawn roll out onto the rack and light up on the
+board; your hits turn gold. Sneak and press DRAW for the same game in a menu.
 
 ## Casino hold'em at a table
 

@@ -1,6 +1,6 @@
 // End-to-end check of keno: 80 numbers on two pages, marking numbers, the card limit, quick pick, a draw paid by
 // the pay table, closing mid-draw, and a keno machine in the world whose screen shows the draw. Same server as slots.mjs.
-import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY } from './lib.mjs';
+import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, boxWidth, boxHeight } from './lib.mjs';
 
 const give = (name, n) => say(SET_MONEY.replace('{player}', name).replace('{amount}', String(n)));
 const RESULT = /(\d+) of (\d+) hit(?:! You get (¥[0-9,]+)|\. You lose)/;
@@ -92,35 +92,49 @@ if (l) {
   check(await balance(a) === start - 10 + (m[3] ? amount(m[3]) : 0), 'money after closing');
 }
 
-// A keno board in the world.
+// A keno lounge in the world: the board, the desk with its buttons, the blower.
 say('tp Keno -140.5 -60 3.5 180 0');
 await wait(1200);
 await a.look(Math.PI, -0.75, true);
 await wait(500);
 a.lines = [];
 a.chat('/casino place keno');
-check(!!await waitLine(a, /Placed a keno machine/), 'keno machine placed');
+check(!!await waitLine(a, /Placed a keno lounge/), 'keno lounge placed');
 await wait(1500);
-const screen = Object.values(a.entities).filter(e => e.name === 'text_display' && e.position.distanceTo(a.entity.position) < 5);
-check(screen.length >= 80, `machine screen has the 80 numbers (${screen.length})`);
-const boxes = Object.values(a.entities).filter(e => e.name === 'interaction' && e.position.distanceTo(a.entity.position) < 5);
-const hit = boxes[0];
-const opened = new Promise(r => a.once('windowOpen', r));
-a.activateEntity(hit);
-const w2 = await Promise.race([opened, wait(3000).then(() => null)]);
-check(!!w2, 'clicking the machine opens keno');
-if (w2) {
-  // A draw from the machine: the result comes as in the menu.
-  a.lines = [];
-  await a.clickWindow(PLAY, 0, 0);
-  check(!!await waitLine(a, RESULT, 8000), 'draw played from the machine');
-  a.closeWindow(w2);
+const near = Object.values(a.entities).filter(e => e.position.distanceTo(a.entity.position) < 7);
+const boxes = near.filter(e => e.name === 'interaction');
+const cellBoxes = boxes.filter(e => Math.abs(boxHeight(e) - 0.27) < 0.01);
+const buttonBoxes = boxes.filter(e => Math.abs(boxHeight(e) - 0.14) < 0.01);
+check(cellBoxes.length === 80, `the board has 80 numbers to click (${cellBoxes.length})`);
+check(buttonBoxes.length === 4, `the desk has 4 buttons (${buttonBoxes.length})`);
+check(near.filter(e => e.name === 'text_display').length >= 80, 'the numbers are shown on the board');
+const drawButton = buttonBoxes.reduce((m, e) => (m && boxWidth(m) >= boxWidth(e) ? m : e), null);
+// Clear whatever the menu left marked, then mark three numbers on the board.
+a.lines = [];
+for (const c of cellBoxes.slice(0, 3)) {
+  a.activateEntity(c);
+  await wait(250);
 }
-await a.lookAt(hit.position.offset(0, 0.5, 0), true);
+const boardMarked = a.lines.filter(l => /marked/.test(l)).pop();
+check(!!boardMarked, `marking on the board: ${boardMarked}`);
+const markedCount = Number(boardMarked?.match(/(\d+) marked/)?.[1] ?? 0);
+start = await balance(a);
+a.lines = [];
+a.activateEntity(drawButton);
+const res = await waitLine(a, RESULT, 15000);
+check(!!res, `draw at the lounge: ${res}`);
+if (res) {
+  const m = res.match(RESULT);
+  check(Number(m[2]) === markedCount, `the draw used the board's ${markedCount} marks`);
+  const bet = start - (await balance(a)) + (m[3] ? amount(m[3]) : 0);
+  check(bet > 0, `a bet was taken (${bet})`);
+}
+// (Sneak + DRAW opens the menu; mineflayer does not send the 1.21.6+ sneak input, so it isn't checked here.)
+await a.lookAt(drawButton.position.offset(0, 0.05, 0), true);
 await wait(300);
 a.lines = [];
 a.chat('/casino remove');
-check(!!await waitLine(a, /Removed/), 'keno machine removed');
+check(!!await waitLine(a, /Removed/), 'keno lounge removed');
 
 console.log(failures() ? `${failures()} FAILED` : 'all passed');
 a.quit();

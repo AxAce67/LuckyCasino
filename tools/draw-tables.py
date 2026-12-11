@@ -565,24 +565,6 @@ def horses():
         write("horse_%d" % (k + 1), t, e)
 
 
-# --- Keno (KenoMachine) ---------------------------------------------------------------------------------
-
-def keno_machine():
-    """A video keno cabinet: a pedestal, a console with buttons, the screen (the board is drawn on it in game) and the lit sign on top."""
-    t = {"wood": "luckycasino:item/bj_wood_dark", "brass": "luckycasino:item/bj_brass",
-         "screen": tex("keno_screen", noise((14, 15, 22), 16, 3, 41)), "red": tex("keno_red", noise((150, 22, 32), 16, 8, 42))}
-    e = [half_box(-0.42, 0, -0.34, 0.42, 0.08, 0.34, "wood"),             # foot
-         half_box(-0.36, 0.08, -0.3, 0.36, 0.78, 0.3, "wood"),            # pedestal
-         half_box(-0.4, 0.78, -0.32, 0.4, 0.86, 0.38, "brass"),           # console
-         half_box(-0.38, 0.86, -0.3, 0.38, 1.55, 0.0, "wood"),            # screen housing
-         half_box(-0.345, 0.9, 0.0, 0.345, 1.52, 0.008, "screen", ("south",)),
-         half_box(-0.38, 1.55, -0.3, 0.38, 1.78, 0.02, "red")]            # sign box
-    for k in range(5):                                                   # buttons on the console
-        x = -0.28 + 0.14 * k
-        e.append(half_box(x - 0.045, 0.86, 0.2, x + 0.045, 0.885, 0.3, "brass"))
-    write("keno_machine", t, e)
-
-
 # --- Dice -----------------------------------------------------------------------------------------------
 
 def die_face(n):
@@ -635,7 +617,6 @@ def main():
     craps_table()
     race_table()
     horses()
-    keno_machine()
     dice()
     shaker()
 

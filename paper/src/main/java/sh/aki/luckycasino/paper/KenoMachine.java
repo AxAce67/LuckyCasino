@@ -1,20 +1,27 @@
 package sh.aki.luckycasino.paper;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
@@ -22,27 +29,48 @@ import org.joml.Vector3f;
 import sh.aki.luckycasino.core.keno.Keno;
 
 /**
- * A video keno machine, as in a casino: a cabinet whose screen is the keno board, 80 numbers in eight rows of ten.
- * Click it to play in a menu; while the draw runs the numbers light up on the screen one by one, the player's marks
- * in green and the hits in gold. Idle, it shows the last draw anyone made. Same numbers as tools/draw-tables.py.
+ * A keno lounge, as in a casino: a big keno board of the 80 numbers standing behind a desk, and a ball blower
+ * beside it. Players mark numbers by clicking them on the board (their marks show only to them, in green), set the
+ * bet, use quick pick or clear on the desk, and press DRAW. The blower tumbles its balls, the 20 drawn come out one
+ * by one onto the rack under the board, and their numbers light up; a player's hits turn gold. Sneak and press DRAW
+ * for the same game in a menu.
  */
 final class KenoMachine extends Table {
-    /** The screen's middle, in the machine's frame, and the board's cells. */
-    private static final float SCREEN_Y = 1.21f, SCREEN_Z = 0.025f, PITCH = 0.062f, CELL_SCALE = 0.2f;
+    // The board: 10 columns by 8 rows on its front face, players on +z.
+    private static final float BOARD_Z = -0.6f, PITCH = 0.3f, CELL = 0.27f, TOP_ROW_Y = 3.45f, NUMBER_SCALE = 0.62f;
     private static final int COLUMNS = 10, ROWS = Keno.NUMBERS / COLUMNS;
-    private static final Color OFF = Color.fromARGB(255, 28, 30, 40), DRAWN = Color.fromARGB(255, 225, 225, 230),
-            HIT = Color.fromARGB(255, 245, 190, 40), MARK = Color.fromARGB(255, 30, 90, 45);
+    // The rack under the board, the desk and its buttons, the blower.
+    private static final float RACK_Y = 0.93f, RACK_STEP = 0.14f;
+    private static final float DESK_TOP = 1.0f, DESK_Z = 0.22f;
+    private static final Vector3f BLOWER = new Vector3f(1.15f, 1.0f, 0.15f);
+    private static final float DOME = 0.62f;
+    private static final int BALLS = 16, STEP = 5, LEAD = 12;
 
-    private final TextDisplay[] cells = new TextDisplay[Keno.NUMBERS + 1];
-    private TextDisplay caption;
-    private Interaction low, top;
+    private enum Button { BET, QUICK, CLEAR, DRAW }
+
     private LuckyCasinoPlugin plugin;
-    private BukkitTask timer, idle;
-    /** What the screen shows: the marks of the game playing (empty when idle) and how much of the draw is out. */
-    private Set<Integer> marks = Set.of();
+    private TextDisplay header;
+    private final BlockDisplay[] lamps = new BlockDisplay[Keno.NUMBERS + 1];
+    private final TextDisplay[] numbers = new TextDisplay[Keno.NUMBERS + 1];
+    private final Map<Interaction, Integer> cells = new HashMap<>();
+    private final Map<Interaction, Button> buttons = new HashMap<>();
+    private final List<ItemDisplay> balls = new ArrayList<>();
+    /** Each player's marks on the board, seen only by them. */
+    private final Map<UUID, Map<Integer, BlockDisplay>> marks = new HashMap<>();
+    /** The rack and flying balls of the draw on show. */
+    private final List<Entity> drawShown = new ArrayList<>();
+    private TextDisplay caption;
+    private BukkitTask shaking;
+    private final List<BukkitTask> steps = new ArrayList<>();
+    /** The draw on show, the marks of whoever drew, how much of it is out. */
     private int[] drawn;
+    private Set<Integer> drawMarks = Set.of();
     private int out;
     private String who;
+    /** Who made the draw on show: their marks that came up turn gold. */
+    private UUID drawer;
+    /** A draw played here, settled when its last ball is out (or at once if the lounge goes away). */
+    private KenoGame.Play playing;
 
     KenoMachine(UUID id, String world, int x, int y, int z, int facing) {
         super(id, world, x, y, z, facing);
@@ -55,101 +83,103 @@ final class KenoMachine extends Table {
 
     @Override
     boolean spawned() {
-        return caption != null && caption.isValid();
+        return header != null && header.isValid();
+    }
+
+    private static float cellX(int n) {
+        return ((n - 1) % COLUMNS - (COLUMNS - 1) / 2f) * PITCH;
+    }
+
+    private static float cellY(int n) {
+        return TOP_ROW_Y - (float) ((n - 1) / COLUMNS) * PITCH;
+    }
+
+    private static float rackX(int i) {
+        return (i - (Keno.DRAWN - 1) / 2f) * RACK_STEP;
+    }
+
+    /** Text standing on a face looking to the front. */
+    private Transformation face(Vector3f c, float scale) {
+        return new Transformation(new Vector3f(c).rotate(turn()), new Quaternionf(turn()), new Vector3f(scale), new Quaternionf());
+    }
+
+    /** Text lying on the desk, tilted up towards the player. */
+    private Transformation onDesk(Vector3f c, float scale) {
+        Quaternionf r = new Quaternionf(turn()).rotateX((float) Math.toRadians(-60));
+        return new Transformation(new Vector3f(c).rotate(turn()), r, new Vector3f(scale), new Quaternionf());
+    }
+
+    private TextDisplay label(Location at, Transformation t, String text) {
+        TextDisplay d = text(plugin, at, 1f);
+        d.setBillboard(Display.Billboard.FIXED);
+        d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+        d.setTransformation(t);
+        d.text(MiniText.of(text));
+        return d;
     }
 
     @Override
     protected void build(LuckyCasinoPlugin plugin, World w, Location at) {
         this.plugin = plugin;
-        model(plugin, at, Settings.KENO_MACHINE, new Vector3f(), 2f, 0);
-        plainBlock(plugin, at, Material.DARK_OAK_PLANKS, new Vector3f(0, 0.43f, 0), new Vector3f(0.72f, 0.86f, 0.6f));
-        plainBlock(plugin, at, Material.POLISHED_BLACKSTONE, new Vector3f(0, 1.205f, -0.15f), new Vector3f(0.76f, 0.69f, 0.3f));
-        plainBlock(plugin, at, Material.RED_CONCRETE, new Vector3f(0, 1.665f, -0.14f), new Vector3f(0.76f, 0.23f, 0.32f));
-        TextDisplay sign = text(plugin, at, 1f);
-        sign.setBillboard(Display.Billboard.FIXED);
-        sign.text(MiniText.of("<gold><b>KENO"));
-        sign.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
-        sign.setTransformation(face(new Vector3f(0, 1.6f, 0.025f), 0.55f));
-        for (int n = 1; n <= Keno.NUMBERS; n++) {
-            TextDisplay t = text(plugin, at, 1f);
-            t.setBillboard(Display.Billboard.FIXED);
-            int row = (n - 1) / COLUMNS, col = (n - 1) % COLUMNS;
-            float x = (col - (COLUMNS - 1) / 2f) * PITCH, y = SCREEN_Y + ((ROWS - 1) / 2f - row) * PITCH - 0.03f * CELL_SCALE;
-            t.setTransformation(face(new Vector3f(x, y, SCREEN_Z), CELL_SCALE));
-            cells[n] = t;
+        float boardW = COLUMNS * PITCH + 0.2f, boardBottom = cellY(Keno.NUMBERS) - PITCH / 2 - 0.08f, boardTop = TOP_ROW_Y + PITCH / 2 + 0.55f;
+        float boardH = boardTop - boardBottom, boardMid = (boardTop + boardBottom) / 2;
+        // The board: dark panel in a gold frame on two posts; the rack along its foot.
+        block(plugin, at, Material.BLACK_CONCRETE, new Vector3f(0, boardMid, BOARD_Z - 0.08f), new Vector3f(boardW, boardH, 0.12f));
+        block(plugin, at, Material.GOLD_BLOCK, new Vector3f(0, boardTop + 0.03f, BOARD_Z - 0.06f), new Vector3f(boardW + 0.12f, 0.06f, 0.16f));
+        block(plugin, at, Material.GOLD_BLOCK, new Vector3f(0, boardBottom - 0.03f, BOARD_Z - 0.06f), new Vector3f(boardW + 0.12f, 0.06f, 0.16f));
+        for (int s = -1; s <= 1; s += 2) {
+            block(plugin, at, Material.GOLD_BLOCK, new Vector3f(s * (boardW / 2 + 0.03f), boardMid, BOARD_Z - 0.06f), new Vector3f(0.06f, boardH + 0.12f, 0.16f));
+            block(plugin, at, Material.DARK_OAK_LOG, new Vector3f(s * (boardW / 2 - 0.3f), boardBottom / 2, BOARD_Z - 0.1f), new Vector3f(0.22f, boardBottom, 0.22f));
         }
-        caption = text(plugin, at, 1f);
-        caption.setBillboard(Display.Billboard.FIXED);
-        caption.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
-        caption.setTransformation(face(new Vector3f(0, 0.9f, 0.31f), 0.22f));
-        low = clickable(plugin, at(w, 0, 0, 0), 0.84f, 0.98f);
-        top = clickable(plugin, at(w, 0, 1.0f, 0), 1.04f, 0.82f);
-        int[] last = plugin.keno().lastDraw();
-        showIdle(last);
-        if (idle != null) idle.cancel();
-        idle = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            if (!spawned()) {
-                idle.cancel();
-                return;
-            }
-            if (timer == null && plugin.keno().lastDraw() != drawn) showIdle(plugin.keno().lastDraw());
-        }, 40, 40);
-    }
-
-    /** Text standing on the machine's front, facing the player. */
-    private Transformation face(Vector3f c, float scale) {
-        return new Transformation(new Vector3f(c).rotate(turn()), new Quaternionf(turn()), new Vector3f(scale), new Quaternionf());
-    }
-
-    private void showIdle(int[] last) {
-        marks = Set.of();
-        drawn = last;
-        out = last == null ? 0 : last.length;
+        block(plugin, at, Material.RED_CONCRETE, new Vector3f(0, TOP_ROW_Y + PITCH / 2 + 0.3f, BOARD_Z - 0.02f), new Vector3f(boardW - 0.1f, 0.42f, 0.02f));
+        header = label(at, face(new Vector3f(0, TOP_ROW_Y + PITCH / 2 + 0.16f, BOARD_Z + 0.005f), 1.6f), "<gold><b>KENO");
+        label(at, face(new Vector3f(boardW / 2 - 0.55f, TOP_ROW_Y + PITCH / 2 + 0.2f, BOARD_Z + 0.005f), 0.42f), "<white>20 of 80 drawn");
+        label(at, face(new Vector3f(-boardW / 2 + 0.55f, TOP_ROW_Y + PITCH / 2 + 0.2f, BOARD_Z + 0.005f), 0.42f), "<white>Mark 1 to 10");
+        block(plugin, at, Material.POLISHED_BLACKSTONE, new Vector3f(0, RACK_Y, BOARD_Z + 0.03f), new Vector3f(Keno.DRAWN * RACK_STEP + 0.1f, 0.16f, 0.04f));
+        for (int n = 1; n <= Keno.NUMBERS; n++) {
+            Vector3f c = new Vector3f(cellX(n), cellY(n), BOARD_Z);
+            lamps[n] = block(plugin, at, Material.GRAY_CONCRETE, new Vector3f(c).add(0, 0, -0.01f), new Vector3f(CELL, CELL, 0.02f));
+            numbers[n] = label(at, face(new Vector3f(c).add(0, -0.055f, 0.025f), NUMBER_SCALE), "");
+            Interaction box = clickable(plugin, at(w, c.x, c.y - CELL / 2, c.z), CELL, CELL);
+            cells.put(box, n);
+        }
+        // The desk, with its buttons and their names.
+        block(plugin, at, Material.DARK_OAK_PLANKS, new Vector3f(-0.3f, DESK_TOP / 2, DESK_Z), new Vector3f(1.9f, DESK_TOP, 0.5f));
+        block(plugin, at, Material.GOLD_BLOCK, new Vector3f(-0.3f, DESK_TOP + 0.015f, DESK_Z), new Vector3f(1.96f, 0.03f, 0.56f));
+        String[][] names = {{"BET", "<yellow>"}, {"QUICK PICK", "<light_purple>"}, {"CLEAR", "<gray>"}, {"DRAW", "<red>"}};
+        Material[] tops = {Material.YELLOW_CONCRETE, Material.MAGENTA_CONCRETE, Material.LIGHT_GRAY_CONCRETE, Material.RED_CONCRETE};
+        for (Button b : Button.values()) {
+            int i = b.ordinal();
+            float bx = -1.0f + 0.45f * i, size = b == Button.DRAW ? 0.26f : 0.2f;
+            block(plugin, at, Material.POLISHED_BLACKSTONE, new Vector3f(bx, DESK_TOP + 0.04f, DESK_Z), new Vector3f(size + 0.04f, 0.04f, size + 0.04f));
+            block(plugin, at, tops[i], new Vector3f(bx, DESK_TOP + 0.075f, DESK_Z), new Vector3f(size, 0.04f, size));
+            label(at, onDesk(new Vector3f(bx, DESK_TOP + 0.04f, DESK_Z + 0.21f), 0.32f), names[i][1] + "<b>" + names[i][0]);
+            buttons.put(clickable(plugin, at(w, bx, DESK_TOP, DESK_Z), size + 0.06f, 0.14f), b);
+        }
+        caption = label(at, face(new Vector3f(-0.3f, DESK_TOP - 0.3f, DESK_Z + 0.255f), 0.34f), "");
+        // The blower: a pedestal, a glass dome with the balls, a brass cap.
+        block(plugin, at, Material.DARK_OAK_PLANKS, new Vector3f(BLOWER.x, BLOWER.y / 2, BLOWER.z), new Vector3f(0.5f, BLOWER.y, 0.5f));
+        block(plugin, at, Material.GOLD_BLOCK, new Vector3f(BLOWER.x, BLOWER.y + 0.03f, BLOWER.z), new Vector3f(0.66f, 0.06f, 0.66f));
+        block(plugin, at, Material.GLASS, new Vector3f(BLOWER.x, BLOWER.y + 0.06f + DOME / 2, BLOWER.z), new Vector3f(DOME, DOME, DOME));
+        block(plugin, at, Material.GOLD_BLOCK, new Vector3f(BLOWER.x, BLOWER.y + 0.08f + DOME, BLOWER.z), new Vector3f(0.18f, 0.06f, 0.18f));
+        for (int i = 0; i < BALLS; i++) {
+            ItemDisplay ball = itemDisplay(plugin, at, new ItemStack(Material.SNOWBALL), item(restingBall(i), 0.16f));
+            ball.setBillboard(Display.Billboard.CENTER);
+            balls.add(ball);
+        }
+        drawn = plugin.keno().lastDraw();
+        out = drawn == null ? 0 : drawn.length;
         who = plugin.keno().lastPlayer();
         render();
     }
 
-    /** Plays a draw on the screen: one number every {@code step} ticks, as the menu does. */
-    void show(KenoGame.Play play, int step) {
-        if (!spawned()) return;
-        if (timer != null) timer.cancel();
-        marks = new TreeSet<>(play.marks);
-        drawn = play.drawn;
-        out = 0;
-        who = play.player.getName();
-        render();
-        World w = caption.getWorld();
-        timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            if (!spawned()) {
-                stop();
-                return;
-            }
-            out++;
-            boolean hit = marks.contains(drawn[out - 1]);
-            w.playSound(at(w, 0, SCREEN_Y, 0.3f), hit ? Sound.BLOCK_NOTE_BLOCK_BELL : Sound.BLOCK_NOTE_BLOCK_HAT, hit ? 0.7f : 0.3f, hit ? 1.6f : 1.3f);
-            render();
-            if (out >= drawn.length) {
-                stop();
-                // Keep this player's card up a while before going back to idle.
-                idleAfter(200);
-            }
-        }, step, step);
+    /** Where ball {@code i} lies when the blower is still: a heap on the floor of the dome. */
+    private Vector3f restingBall(int i) {
+        float a = i * 2.4f, r = 0.06f + 0.035f * (i % 5);
+        return new Vector3f(BLOWER.x + r * (float) Math.cos(a), BLOWER.y + 0.14f + 0.06f * (i / 6), BLOWER.z + r * (float) Math.sin(a));
     }
 
-    private void idleAfter(long ticks) {
-        int[] mine = drawn;
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (spawned() && timer == null && drawn == mine) {
-                marks = Set.of();
-                render();
-            }
-        }, ticks);
-    }
-
-    private void stop() {
-        if (timer != null) timer.cancel();
-        timer = null;
-    }
+    // --- Showing ---
 
     private void render() {
         if (!spawned()) return;
@@ -157,31 +187,66 @@ final class KenoMachine extends Table {
         for (int i = 0; i < out && drawn != null; i++) lit.add(drawn[i]);
         int hits = 0;
         for (int n = 1; n <= Keno.NUMBERS; n++) {
-            TextDisplay t = cells[n];
-            if (t == null || !t.isValid()) continue;
-            boolean on = lit.contains(n), mark = marks.contains(n);
-            if (on && mark) hits++;
-            t.setBackgroundColor(on && mark ? HIT : on ? DRAWN : mark ? MARK : OFF);
-            String colour = on ? "<black>" : mark ? "<white>" : "<gray>";
-            t.text(MiniText.of(colour + "<b>" + (n < 10 ? " " + n + " " : Integer.toString(n))));
+            boolean on = lit.contains(n);
+            if (on && drawMarks.contains(n)) hits++;
+            if (lamps[n] != null && lamps[n].isValid()) lamps[n].setBlock((on ? Material.WHITE_CONCRETE : Material.GRAY_CONCRETE).createBlockData());
+            if (numbers[n] != null && numbers[n].isValid()) numbers[n].text(MiniText.of((on ? "<black><b>" : "<white>") + n));
+        }
+        for (Map.Entry<UUID, Map<Integer, BlockDisplay>> e : marks.entrySet()) {
+            boolean theirs = e.getKey().equals(drawer);
+            for (Map.Entry<Integer, BlockDisplay> m : e.getValue().entrySet()) {
+                boolean hit = theirs && lit.contains(m.getKey()) && drawMarks.contains(m.getKey());
+                if (m.getValue().isValid()) m.getValue().setBlock((hit ? Material.GOLD_BLOCK : Material.LIME_CONCRETE).createBlockData());
+            }
         }
         String line;
-        if (drawn == null) line = "<gray>Click to play";
-        else if (marks.isEmpty()) line = "<gray>Last draw" + (who == null ? "" : ": <white>" + MiniText.escape(who)) + "  <yellow>Click to play";
-        else line = "<white>" + MiniText.escape(who) + "  <gold>" + hits + " / " + marks.size() + " hit  <gray>" + out + " / " + Keno.DRAWN;
+        if (drawn == null) line = "<gray>Click numbers on the board, then press DRAW";
+        else if (drawMarks.isEmpty()) line = "<gray>Last draw" + (who == null ? "" : ": <white>" + MiniText.escape(who));
+        else line = "<white>" + MiniText.escape(who) + "  <gold>" + hits + " of " + drawMarks.size() + " hit  <gray>" + out + " / " + Keno.DRAWN + " drawn";
         caption.text(MiniText.of(line));
     }
 
-    @Override
-    void finish(LuckyCasinoPlugin plugin) {
-        stop();
-        if (idle != null) idle.cancel();
-        idle = null;
+    /** A player's mark on the board: a green plate behind the number, shown only to them. */
+    private void drawMarks(Player p) {
+        Map<Integer, BlockDisplay> mine = marks.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>());
+        TreeSet<Integer> picks = plugin.keno().picks(p);
+        for (var it = mine.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            if (!picks.contains(e.getKey())) {
+                e.getValue().remove();
+                it.remove();
+            }
+        }
+        Location at = base(header.getWorld());
+        for (int n : picks) {
+            if (mine.containsKey(n)) continue;
+            BlockDisplay plate = block(plugin, at, Material.LIME_CONCRETE, new Vector3f(cellX(n), cellY(n), BOARD_Z + 0.008f), new Vector3f(CELL, CELL, 0.012f));
+            plate.setVisibleByDefault(false);
+            p.showEntity(plugin, plate);
+            mine.put(n, plate);
+        }
+        render();
     }
+
+    private void status(Player p) {
+        KenoGame keno = plugin.keno();
+        p.sendActionBar(plugin.lang().get(p, "keno.status", Lang.tag("picks", keno.picks(p).size()),
+                Lang.tag("bet", plugin.money().format(keno.bet(p))), Lang.tag("amount", plugin.money().format(plugin.money().balance(p)))));
+    }
+
+    // --- Clicks ---
 
     @Override
     void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
-        if (part != low && part != top) return;
+        click(p, part, true);
+    }
+
+    @Override
+    void hit(LuckyCasinoPlugin plugin, Player p, Entity part) {
+        click(p, part, false);
+    }
+
+    private void click(Player p, Entity part, boolean right) {
         if (!p.hasPermission("luckycasino.play")) {
             plugin.lang().send(p, "no-permission");
             return;
@@ -190,23 +255,176 @@ final class KenoMachine extends Table {
             plugin.lang().send(p, "no-economy");
             return;
         }
-        new KenoMenu(plugin, p, this).open();
+        KenoGame keno = plugin.keno();
+        Integer n = cells.get(part);
+        if (n != null) {
+            if (playing != null && playing.player.equals(p)) return;
+            if (!keno.toggle(p, n)) {
+                plugin.lang().send(p, "keno.full", Lang.tag("max", Keno.MAX_PICKS));
+                return;
+            }
+            p.playSound(p, Sound.UI_BUTTON_CLICK, 0.5f, keno.picks(p).contains(n) ? 1.5f : 1.0f);
+            drawMarks(p);
+            status(p);
+            return;
+        }
+        Button b = buttons.get(part);
+        if (b == null) return;
+        p.playSound(p, Sound.BLOCK_STONE_BUTTON_CLICK_ON, 0.6f, 1.2f);
+        switch (b) {
+            case BET -> keno.changeBet(p, right ? 1 : -1);
+            case QUICK -> {
+                int count = keno.picks(p).isEmpty() ? 5 : keno.picks(p).size();
+                if (!right) count = Math.min(Keno.MAX_PICKS, count % Keno.MAX_PICKS + 1);
+                keno.quickPick(p, count);
+                drawMarks(p);
+            }
+            case CLEAR -> {
+                keno.picks(p).clear();
+                drawMarks(p);
+            }
+            case DRAW -> {
+                if (p.isSneaking()) {
+                    new KenoMenu(plugin, p, this).open();
+                    return;
+                }
+                if (playing != null) {
+                    plugin.lang().send(p, "keno.busy");
+                    return;
+                }
+                KenoGame.Play play = keno.start(p);
+                if (play == null) return;
+                playing = play;
+                animate(play, true);
+                return;
+            }
+        }
+        status(p);
+    }
+
+    /** A draw from the menu opened here: the board plays it too (the menu pays). */
+    void show(KenoGame.Play play, int step) {
+        if (!spawned() || playing != null) return;
+        animate(play, false);
+    }
+
+    // --- The draw ---
+
+    private void animate(KenoGame.Play play, boolean settle) {
+        stop();
+        World w = header.getWorld();
+        Location at = base(w);
+        for (Entity e : drawShown) e.remove();
+        drawShown.clear();
+        drawn = play.drawn;
+        drawMarks = new TreeSet<>(play.marks);
+        out = 0;
+        who = play.player.getName();
+        drawer = play.player.getUniqueId();
+        render();
+        w.playSound(at(w, BLOWER.x, BLOWER.y + 0.4f, BLOWER.z), Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.6f);
+        shaking = Bukkit.getScheduler().runTaskTimer(plugin, this::shake, 0, 2);
+        for (int i = 0; i < Keno.DRAWN; i++) {
+            int k = i;
+            steps.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!spawned()) return;
+                // A ball leaves the dome by the cap and flies to its place on the rack.
+                Vector3f from = new Vector3f(BLOWER.x, BLOWER.y + 0.12f + DOME, BLOWER.z), to = new Vector3f(rackX(k), RACK_Y, BOARD_Z + 0.08f);
+                ItemDisplay ball = itemDisplay(plugin, at, new ItemStack(Material.SNOWBALL), item(from, 0.16f));
+                ball.setBillboard(Display.Billboard.CENTER);
+                drawShown.add(ball);
+                w.playSound(at(w, from.x, from.y, from.z), Sound.ENTITY_CHICKEN_EGG, 0.5f, 1.4f);
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (!ball.isValid()) return;
+                    ball.setInterpolationDelay(0);
+                    ball.setInterpolationDuration(STEP);
+                    ball.setTransformation(item(to, 0.13f));
+                }, 1);
+            }, LEAD + (long) STEP * i));
+            steps.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!spawned()) return;
+                TextDisplay number = label(at, face(new Vector3f(rackX(k), RACK_Y - 0.045f, BOARD_Z + 0.06f), 0.36f),
+                        (drawMarks.contains(drawn[k]) ? "<gold><b>" : "<white><b>") + drawn[k]);
+                drawShown.add(number);
+                out = k + 1;
+                boolean hit = drawMarks.contains(drawn[k]);
+                w.playSound(at(w, cellX(drawn[k]), cellY(drawn[k]), BOARD_Z), hit ? Sound.BLOCK_NOTE_BLOCK_BELL : Sound.BLOCK_NOTE_BLOCK_HAT,
+                        hit ? 0.8f : 0.4f, hit ? 1.6f : 1.3f);
+                render();
+                if (k == Keno.DRAWN - 1) finishDraw(settle);
+            }, LEAD + (long) STEP * i + STEP + 1));
+        }
+    }
+
+    /** The blower stirs its balls while drawing. */
+    private void shake() {
+        if (!spawned()) {
+            stop();
+            return;
+        }
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        float h = DOME / 2 - 0.08f;
+        for (ItemDisplay ball : balls) {
+            if (!ball.isValid()) continue;
+            Vector3f c = new Vector3f(BLOWER.x + (r.nextFloat() * 2 - 1) * h, BLOWER.y + 0.14f + r.nextFloat() * (DOME - 0.2f), BLOWER.z + (r.nextFloat() * 2 - 1) * h);
+            ball.setInterpolationDelay(0);
+            ball.setInterpolationDuration(2);
+            ball.setTransformation(item(c, 0.16f));
+        }
+    }
+
+    private void finishDraw(boolean settle) {
+        if (shaking != null) shaking.cancel();
+        shaking = null;
+        steps.clear();
+        for (int i = 0; i < balls.size(); i++) {
+            ItemDisplay ball = balls.get(i);
+            if (!ball.isValid()) continue;
+            ball.setInterpolationDelay(0);
+            ball.setInterpolationDuration(6);
+            ball.setTransformation(item(restingBall(i), 0.16f));
+        }
+        KenoGame.Play play = playing;
+        playing = null;
+        out = drawn.length;
+        render();
+        if (settle && play != null) play.settle();
+    }
+
+    private void stop() {
+        if (shaking != null) shaking.cancel();
+        shaking = null;
+        for (BukkitTask t : steps) t.cancel();
+        steps.clear();
     }
 
     @Override
-    void hit(LuckyCasinoPlugin plugin, Player p, Entity part) {
-        use(plugin, p, part);
+    void finish(LuckyCasinoPlugin plugin) {
+        stop();
+        // Leaving mid-draw (plugin stopping, lounge removed): pay at once.
+        if (playing != null) {
+            KenoGame.Play play = playing;
+            playing = null;
+            play.settle();
+        }
     }
 
     @Override
     protected List<Solid> solids() {
-        return List.of(new Solid(-0.45f, -0.35f, 0.45f, 0.35f, 1, 2));
+        // The board's posts and the desk and blower, one block high; the board and buttons stay above, clickable.
+        return List.of(new Solid(-1.4f, -1.0f, 1.4f, -0.6f, 0, 1), new Solid(-1.4f, 0, 1.4f, 0.3f, 0, 1));
     }
 
     @Override
     protected void cleared() {
-        java.util.Arrays.fill(cells, null);
+        java.util.Arrays.fill(lamps, null);
+        java.util.Arrays.fill(numbers, null);
+        cells.clear();
+        buttons.clear();
+        balls.clear();
+        marks.clear();
+        drawShown.clear();
+        header = null;
         caption = null;
-        low = top = null;
     }
 }
