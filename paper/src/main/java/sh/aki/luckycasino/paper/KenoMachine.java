@@ -18,10 +18,8 @@ import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
-import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
@@ -54,7 +52,7 @@ final class KenoMachine extends Table {
     private final TextDisplay[] numbers = new TextDisplay[Keno.NUMBERS + 1];
     private final Map<Interaction, Integer> cells = new HashMap<>();
     private final Map<Interaction, Button> buttons = new HashMap<>();
-    private final List<ItemDisplay> balls = new ArrayList<>();
+    private final List<TextDisplay> balls = new ArrayList<>();
     /** Each player's marks on the board, seen only by them. */
     private final Map<UUID, Map<Integer, BlockDisplay>> marks = new HashMap<>();
     /** The rack and flying balls of the draw on show. */
@@ -163,14 +161,35 @@ final class KenoMachine extends Table {
         block(plugin, at, Material.GLASS, new Vector3f(BLOWER.x, BLOWER.y + 0.06f + DOME / 2, BLOWER.z), new Vector3f(DOME, DOME, DOME));
         block(plugin, at, Material.GOLD_BLOCK, new Vector3f(BLOWER.x, BLOWER.y + 0.08f + DOME, BLOWER.z), new Vector3f(0.18f, 0.06f, 0.18f));
         for (int i = 0; i < BALLS; i++) {
-            ItemDisplay ball = itemDisplay(plugin, at, new ItemStack(Material.SNOWBALL), item(restingBall(i), 0.16f));
-            ball.setBillboard(Display.Billboard.CENTER);
-            balls.add(ball);
+            balls.add(ball(at, restingBall(i), 1 + (i * 37) % Keno.NUMBERS, false, BALL));
         }
         drawn = plugin.keno().lastDraw();
         out = drawn == null ? 0 : drawn.length;
         who = plugin.keno().lastPlayer();
         render();
+    }
+
+    /** Ball sizes: in the blower, and on the rack where the number has to be read. */
+    private static final float BALL = 0.3f, RACK_BALL = 0.32f;
+
+    /**
+     * A keno ball: a numbered white (gold for a hit) ball, always facing the viewer. Text with a background is the
+     * one display that shows a number on a ball without a resource pack.
+     */
+    private TextDisplay ball(Location at, Vector3f c, int n, boolean hit, float scale) {
+        TextDisplay d = text(plugin, at, 1f);
+        d.setBillboard(Display.Billboard.CENTER);
+        d.setBackgroundColor(hit ? Color.fromARGB(255, 255, 200, 40) : Color.fromARGB(255, 245, 245, 240));
+        d.setShadowed(false);
+        d.text(MiniText.of("<black><b>" + (n < 10 ? " " + n + " " : String.valueOf(n))));
+        d.setTransformation(ballAt(c, scale));
+        return d;
+    }
+
+    /** Text is drawn upwards from its anchor: lower it by half its height so the ball is centred on {@code c}. */
+    private Transformation ballAt(Vector3f c, float scale) {
+        Vector3f t = new Vector3f(c).rotate(turn()).add(0, -0.14f * scale, 0);
+        return new Transformation(t, new Quaternionf(), new Vector3f(scale), new Quaternionf());
     }
 
     /** Where ball {@code i} lies when the blower is still: a heap on the floor of the dome. */
@@ -330,22 +349,18 @@ final class KenoMachine extends Table {
                 if (!spawned()) return;
                 // A ball leaves the dome by the cap and flies to its place on the rack.
                 Vector3f from = new Vector3f(BLOWER.x, BLOWER.y + 0.12f + DOME, BLOWER.z), to = new Vector3f(rackX(k), RACK_Y, BOARD_Z + 0.08f);
-                ItemDisplay ball = itemDisplay(plugin, at, new ItemStack(Material.SNOWBALL), item(from, 0.16f));
-                ball.setBillboard(Display.Billboard.CENTER);
+                TextDisplay ball = ball(at, from, drawn[k], drawMarks.contains(drawn[k]), BALL);
                 drawShown.add(ball);
                 w.playSound(at(w, from.x, from.y, from.z), Sound.ENTITY_CHICKEN_EGG, 0.5f, 1.4f);
                 Bukkit.getScheduler().runTaskLater(plugin, () -> {
                     if (!ball.isValid()) return;
                     ball.setInterpolationDelay(0);
                     ball.setInterpolationDuration(STEP);
-                    ball.setTransformation(item(to, 0.13f));
+                    ball.setTransformation(ballAt(to, RACK_BALL));
                 }, 1);
             }, LEAD + (long) STEP * i));
             steps.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (!spawned()) return;
-                TextDisplay number = label(at, face(new Vector3f(rackX(k), RACK_Y - 0.045f, BOARD_Z + 0.06f), 0.36f),
-                        (drawMarks.contains(drawn[k]) ? "<gold><b>" : "<white><b>") + drawn[k]);
-                drawShown.add(number);
                 out = k + 1;
                 boolean hit = drawMarks.contains(drawn[k]);
                 w.playSound(at(w, cellX(drawn[k]), cellY(drawn[k]), BOARD_Z), hit ? Sound.BLOCK_NOTE_BLOCK_BELL : Sound.BLOCK_NOTE_BLOCK_HAT,
@@ -364,12 +379,12 @@ final class KenoMachine extends Table {
         }
         ThreadLocalRandom r = ThreadLocalRandom.current();
         float h = DOME / 2 - 0.08f;
-        for (ItemDisplay ball : balls) {
+        for (TextDisplay ball : balls) {
             if (!ball.isValid()) continue;
             Vector3f c = new Vector3f(BLOWER.x + (r.nextFloat() * 2 - 1) * h, BLOWER.y + 0.14f + r.nextFloat() * (DOME - 0.2f), BLOWER.z + (r.nextFloat() * 2 - 1) * h);
             ball.setInterpolationDelay(0);
             ball.setInterpolationDuration(2);
-            ball.setTransformation(item(c, 0.16f));
+            ball.setTransformation(ballAt(c, BALL));
         }
     }
 
@@ -378,11 +393,11 @@ final class KenoMachine extends Table {
         shaking = null;
         steps.clear();
         for (int i = 0; i < balls.size(); i++) {
-            ItemDisplay ball = balls.get(i);
+            TextDisplay ball = balls.get(i);
             if (!ball.isValid()) continue;
             ball.setInterpolationDelay(0);
             ball.setInterpolationDuration(6);
-            ball.setTransformation(item(restingBall(i), 0.16f));
+            ball.setTransformation(ballAt(restingBall(i), BALL));
         }
         KenoGame.Play play = playing;
         playing = null;

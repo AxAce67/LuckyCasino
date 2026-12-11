@@ -41,6 +41,13 @@ final class Tables implements Listener {
                         String.valueOf(m.get("world")), ((Number) m.get("x")).intValue(), ((Number) m.get("y")).intValue(),
                         ((Number) m.get("z")).intValue(), ((Number) m.get("facing")).intValue());
                 if (t == null) throw new IllegalArgumentException("unknown game");
+                if (m.get("barriers") instanceof List<?> bs) {
+                    t.barriers = new ArrayList<>();
+                    for (Object o : bs) {
+                        List<?> xyz = (List<?>) o;
+                        t.barriers.add(new int[] {((Number) xyz.get(0)).intValue(), ((Number) xyz.get(1)).intValue(), ((Number) xyz.get(2)).intValue()});
+                    }
+                }
                 tables.put(t.id, t);
             } catch (RuntimeException e) {
                 plugin.getLogger().warning("Skipping a bad entry in tables.yml: " + m);
@@ -79,7 +86,7 @@ final class Tables implements Listener {
         }
     }
 
-    private void save() {
+    void save() {
         YamlConfiguration yaml = new YamlConfiguration();
         List<Map<String, Object>> list = new ArrayList<>();
         for (Table t : tables.values()) {
@@ -91,6 +98,11 @@ final class Tables implements Listener {
             m.put("y", t.y);
             m.put("z", t.z);
             m.put("facing", t.facing);
+            if (t.barriers != null) {
+                List<List<Integer>> bs = new ArrayList<>();
+                for (int[] o : t.barriers) bs.add(List.of(o[0], o[1], o[2]));
+                m.put("barriers", bs);
+            }
             list.add(m);
         }
         yaml.set("tables", list);

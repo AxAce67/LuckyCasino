@@ -36,6 +36,11 @@ abstract class Table {
     final int facing;
 
     protected final List<Entity> parts = new ArrayList<>();
+    /**
+     * The barriers this table last put down, as offsets from its base, saved with it: when its shape changes in an
+     * update, the old ones are taken away even where the new shape has none. Null for tables saved before this.
+     */
+    List<int[]> barriers;
 
     Table(UUID id, String world, int x, int y, int z, int facing) {
         this.id = id;
@@ -72,7 +77,9 @@ abstract class Table {
         despawn();
         build(plugin, w, base(w));
         // Not while the chunk is still loading.
-        Bukkit.getScheduler().runTask(plugin, () -> placeBarriers(w));
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (placeBarriers(w)) plugin.tables().save();
+        });
     }
 
     /**
@@ -102,16 +109,44 @@ abstract class Table {
         return out;
     }
 
-    /** Barriers go only where there is air, so nothing built there is lost. */
-    final void placeBarriers(World w) {
-        for (org.bukkit.block.Block b : footprint(w)) {
-            if (b.getType().isAir()) b.setType(Material.BARRIER, false);
+    /**
+     * Barriers go only where there is air, so nothing built there is lost; ones left from an older shape go.
+     * Returns whether the record of them changed.
+     */
+    final boolean placeBarriers(World w) {
+        List<org.bukkit.block.Block> now = footprint(w);
+        java.util.Set<org.bukkit.block.Block> keep = new java.util.HashSet<>(now);
+        if (barriers != null) {
+            for (int[] o : barriers) {
+                org.bukkit.block.Block b = w.getBlockAt(x + o[0], y + o[1], z + o[2]);
+                if (!keep.contains(b) && b.getType() == Material.BARRIER) b.setType(Material.AIR, false);
+            }
         }
+        List<int[]> placed = new ArrayList<>();
+        for (org.bukkit.block.Block b : now) {
+            if (b.getType().isAir()) b.setType(Material.BARRIER, false);
+            if (b.getType() == Material.BARRIER) placed.add(new int[] {b.getX() - x, b.getY() - y, b.getZ() - z});
+        }
+        boolean changed = barriers == null || !same(barriers, placed);
+        barriers = placed;
+        return changed;
+    }
+
+    private static boolean same(List<int[]> a, List<int[]> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) if (!java.util.Arrays.equals(a.get(i), b.get(i))) return false;
+        return true;
     }
 
     final void clearBarriers(World w) {
         for (org.bukkit.block.Block b : footprint(w)) {
             if (b.getType() == Material.BARRIER) b.setType(Material.AIR, false);
+        }
+        if (barriers != null) {
+            for (int[] o : barriers) {
+                org.bukkit.block.Block b = w.getBlockAt(x + o[0], y + o[1], z + o[2]);
+                if (b.getType() == Material.BARRIER) b.setType(Material.AIR, false);
+            }
         }
     }
 
