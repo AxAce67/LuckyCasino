@@ -40,8 +40,8 @@ let ranked = false, wins = 0, spins = 0;
 a.lines = [];
 for (; spins < 40 && (!ranked || wins === 0); spins++) {
   await a.clickWindow(44, 0, 0);
-  const l = await waitLine(a, /You won|No win this time/, 8000);
-  if (l && /You won/.test(l)) wins++;
+  const l = await waitLine(a, /^(Win \+|Loss -)/, 8000);
+  if (l && /^Win/.test(l)) wins++;
   await wait(500);
   if (seen.some(x => /VIP rank up!/.test(x))) ranked = true;
 }

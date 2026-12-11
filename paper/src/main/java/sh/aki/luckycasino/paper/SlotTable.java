@@ -328,7 +328,8 @@ final class SlotTable extends Table {
         }
         reels = null;
         done.settle();
-        plugin.slots().showStatus(done.player);
+        // The result is in the action bar for a moment: leave it there.
+        if (!plugin.showingResult(done.player)) plugin.slots().showStatus(done.player);
         if (!spawned()) return;
         World w = hit.getWorld();
         Location at = base(w).add(0, 1.2, 0.3);

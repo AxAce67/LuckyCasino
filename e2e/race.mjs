@@ -1,9 +1,9 @@
 // End-to-end check of horse racing: a bet in the menu, the race, the payout at the horse's odds; then a table in
 // the world with its bell. Same server as slots.mjs.
-import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, tallest } from './lib.mjs';
+import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, tallest, net } from './lib.mjs';
 
 const give = (name, n) => say(SET_MONEY.replace('{player}', name).replace('{amount}', String(n)));
-const RESULT = /(\d) (\S+) wins (?:You get (¥[0-9,]+)|You lose (¥[0-9,]+))/;
+const RESULT = /^(?:Win \+¥[0-9,]+|Loss -¥[0-9,]+|Push) \| (\d) (\S+) wins/;
 const ODDS = [2, 3, 4, 5, 7];
 
 const a = await join('Punter2');
@@ -28,7 +28,7 @@ let l = await waitLine(a, RESULT, 20000);
 check(!!l, `menu race: ${l}`);
 if (l) {
   const m = l.match(RESULT);
-  const paid = m[3] ? amount(m[3]) : 0;
+  const paid = net(l) + 10; // what came back on the ¥10 bet
   check(paid === (Number(m[1]) === 3 ? 10 * (ODDS[2] + 1) : 0), `pays 4:1 only when 3 wins (winner ${m[1]}, paid ${paid})`);
   await wait(300);
   check(await balance(a) === start - 10 + paid, 'menu money adds up');
@@ -58,7 +58,7 @@ l = await waitLine(a, RESULT, 25000);
 check(!!l, `table race: ${l}`);
 if (l) {
   const m = l.match(RESULT);
-  const paid = m[3] ? amount(m[3]) : 0;
+  const paid = net(l) + 10; // what came back on the ¥10 bet
   await wait(300);
   check(await balance(a) === start - 10 + paid, `table money adds up (paid ${paid})`);
 }

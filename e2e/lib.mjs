@@ -27,7 +27,8 @@ export const join = name => new Promise((ok, fail) => {
   // Chat comes with the casino's mark ("[Casino] ") or a list bar (" ┃ "); tests match what follows it.
   b.on('message', m => { const r = m.toString(); const t = r.replace(/^\[(Casino|カジノ)\] /, '').replace(/^ ┃ /, ''); if (t.trim()) { b.raw.push(r); b.lines.push(t); console.log(`  [${name}] ${r}`); } });
   // Action bar text arrives as an NBT text component; mineflayer does not read it on 1.21.8.
-  b._client.on('action_bar', p => { const t = flatText(p.text); b.lines.push(t); console.log(`  [${name} action bar] ${t}`); });
+  // Marked, so a result in the action bar ("Win +¥20 | Balance ...") is not taken for the one in chat.
+  b._client.on('action_bar', p => { const t = flatText(p.text); b.lines.push('[bar] ' + t); console.log(`  [${name} action bar] ${t}`); });
   b._client.on('add_resource_pack', p => { b.pack = p; });
   // The chip is kept with the player across runs: start every bot on the smallest, as a new player would.
   b.once('spawn', async () => { await wait(300); b.chat('/casino bet 10'); await wait(400); b.lines = []; b.raw = []; ok(b); });
@@ -42,6 +43,13 @@ export const waitLine = async (b, re, ms = 5000) => {
   return null;
 };
 export const amount = s => Number(s.replace(/[^0-9]/g, ''));
+/** A result line in chat: "Win +¥20 | ...", "Loss -¥10 | ..." or "Push | ...". */
+export const RESULT_LINE = /^(Win \+¥[0-9,]+|Loss -¥[0-9,]+|Push)/;
+/** What a result line did to the player's money: +20, -10 or 0. */
+export const net = line => {
+  const m = line.match(/^(Win|Loss) [+-](¥[0-9,]+)/);
+  return m ? (m[1] === 'Win' ? 1 : -1) * amount(m[2]) : 0;
+};
 export const balance = async b => { await wait(300); b.lines = []; b.chat('/bal'); const l = await waitLine(b, /(Balance|所持金).*¥[0-9,]+/); return l ? amount(l.match(/¥[0-9,]+/)?.[0] ?? '') : NaN; };
 
 

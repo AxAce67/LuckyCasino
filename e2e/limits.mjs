@@ -24,7 +24,7 @@ const spinUntilRefused = async (bot, n, refusal) => {
   for (let i = 0; i < n && !refused; i++) {
     bot.lines = [];
     await bot.clickWindow(44, 0, 0);
-    const l = await waitLine(bot, new RegExp(`You won|No win this time|${refusal.source}|You need`), 8000);
+    const l = await waitLine(bot, new RegExp(`^Win \\+|^Loss -|${refusal.source}|You need`), 8000);
     if (l && refusal.test(l)) refused = l;
     else spins++;
     await wait(600);

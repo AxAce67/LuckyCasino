@@ -1,8 +1,8 @@
 // End-to-end check of roulette: the board as a menu (bets on and off, a spin, the payout) and a table in
 // the world (a chip on the layout, the countdown, the spin, the payout). Same server as slots.mjs.
-import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, tallest, boxWidth } from './lib.mjs';
+import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, tallest, boxWidth, net } from './lib.mjs';
 
-const RESULT = /The ball lands on (\d+)\. (?:Paid (¥[0-9,]+)|Lost (¥[0-9,]+))/;
+const RESULT = /^(?:Win \+¥[0-9,]+|Loss -¥[0-9,]+|Push) \| (?:Red|Black|Green) (\d+)/;
 const give = (name, n) => say(SET_MONEY.replace('{player}', name).replace('{amount}', String(n)));
 
 const a = await join('Wheelie');
@@ -36,10 +36,10 @@ await a.clickWindow(53, 0, 0);   // spin
 let l = await waitLine(a, RESULT, 15000);
 check(!!l, `menu spin finished: ${l}`);
 if (l) {
-  const [, n, paid] = l.match(RESULT);
+  const [, n] = l.match(RESULT);
   const red = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].includes(Number(n));
-  check(paid ? red && amount(paid) === 40 : !red, `red bet of 20 paid right on ${n}`);
-  check(await balance(a) === 9980 + (paid ? 40 : 0), 'balance after the spin');
+  check(net(l) === (red ? 20 : -20), `red bet of 20 paid right on ${n}`);
+  check(await balance(a) === 9980 + 20 + net(l), 'balance after the spin');
 }
 
 // Closing the board with chips down gives them back.
@@ -80,8 +80,7 @@ l = await waitLine(a, RESULT, 45000);
 check(!!l, `table spin finished: ${l}`);
 check(Date.now() - asked < 15000, `spun without waiting for the countdown (${Math.round((Date.now() - asked) / 1000)}s)`);
 if (l) {
-  const [, , paid] = l.match(RESULT);
-  check(await balance(a) === money - bet + (paid ? amount(paid) : 0), 'balance after the table spin');
+  check(await balance(a) === money + net(l), `balance after the table spin (bet ${bet})`);
 }
 
 await wait(4000);

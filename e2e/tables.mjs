@@ -1,7 +1,7 @@
 // End-to-end check of baccarat, sic bo, big six and casino hold'em: the odds, the menus, and a table of
 // each in the world (a chip on the layout, ready, the round, the payout; hold'em's call, fold and walking
 // away). Same server as slots.mjs.
-import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, tallest } from './lib.mjs';
+import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, tallest, RESULT_LINE, net } from './lib.mjs';
 
 const give = (name, n) => say(SET_MONEY.replace('{player}', name).replace('{amount}', String(n)));
 const near = (b, at, r = 4) => Object.values(b.entities).filter(e => e.name === 'interaction' && e.position.distanceTo(at) < r);
@@ -41,17 +41,16 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   await a.clickWindow(53, 0, 0);   // deal
   await wait(5000);                // seven cards, 8 ticks apart
   await a.clickWindow(53, 0, 0);   // call
-  const l = await waitLine(a, /You get ¥[0-9,]+|You lose ¥[0-9,]+|comes back/, 8000);
+  const l = await waitLine(a, RESULT_LINE, 8000);
   check(!!l, `menu hand settled: ${l}`);
   a.closeWindow(win);
   if (l) {
-    const back = /You lose/.test(l) ? 0 : amount(l.match(/¥[0-9,]+/)[0]);
-    check(await balance(a) === before - 30 + back, `menu money adds up (back ${back})`);
+    check(await balance(a) === before + net(l), `menu money adds up (${net(l)})`);
   }
 }
 
 // --- One-outcome tables ---
-const RESULT = /You get (¥[0-9,]+)|You lose (¥[0-9,]+)/;
+const RESULT = RESULT_LINE;
 let x = 60; // clear of tables kept around x -30..30 for people to try
 for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   x += 12;
@@ -85,9 +84,7 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   const l = await waitLine(a, RESULT, 20000);
   check(!!l, `${game}: round settled: ${l}`);
   if (l) {
-    const [, got] = l.match(RESULT);
-    const paid = got ? amount(got) : 0;
-    check(await balance(a) === before - staked + paid, `${game}: money adds up (bet ${staked}, back ${paid})`);
+    check(await balance(a) === before + net(l), `${game}: money adds up (bet ${staked}, ${net(l)})`);
   }
 
   // Walking away with a chip down gives it back.
@@ -152,11 +149,10 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   c.activateEntity(c.entities[ante.id]);
   check(!!await waitLine(c, /Someone is playing a hand here/, 3000), 'a second player waits');
   a.activateEntity(call);
-  let l = await waitLine(a, /You get ¥[0-9,]+|You lose ¥[0-9,]+|comes back/, 8000);
+  let l = await waitLine(a, RESULT_LINE, 8000);
   check(!!l, `called hand settled: ${l}`);
   if (l) {
-    const back = /You lose/.test(l) ? 0 : amount(l.match(/¥[0-9,]+/)[0]);
-    check(await balance(a) === before - 30 + back, `table call money adds up (back ${back})`);
+    check(await balance(a) === before + net(l), `table call money adds up (${net(l)})`);
   }
 
   // Fold: the ante is lost.
@@ -167,7 +163,7 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   a.activateEntity(deal);
   check(!!await waitLine(a, /You have /, 6000), 'dealt again');
   a.activateEntity(ante);
-  check(!!await waitLine(a, /You folded and lost ¥10/, 6000), 'fold loses the ante');
+  check(!!await waitLine(a, /^Loss -¥10 \| You folded/, 6000), 'fold loses the ante');
   check(await balance(a) === before - 10, 'fold money');
 
   // Walk away while deciding: a fold.

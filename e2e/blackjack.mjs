@@ -1,12 +1,8 @@
 // End-to-end check of blackjack: the menu (hit, stand, double, closing mid-round) and a table in the
 // world with two players, a taken seat, and leaving a seat before the round. Same server as slots.mjs.
-import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY } from './lib.mjs';
+import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, RESULT_LINE, net } from './lib.mjs';
 
-const RESULT = /Win: \+|Blackjack! \+|Push: |Lose: -|Bust: -/;
-const net = line => {
-  const n = amount(line.match(/[+-]?¥[0-9,]+/)?.[0] ?? '0');
-  return /Win:|Blackjack!/.test(line) ? n : /Push:/.test(line) ? 0 : -n;
-};
+const RESULT = RESULT_LINE;
 /** Waits for a round's results (one line per hand) and returns the money won or lost. */
 const results = async (b, ms = 15000) => {
   const first = await waitLine(b, RESULT, ms);
@@ -45,7 +41,7 @@ for (let i = 0; i < 8; i++) {
   await a.clickWindow(53, 0, 0); // deal
   let done = null;
   for (let step = 0; step < 12 && done === null; step++) {
-    const l = await waitLine(a, /Your move:|Win: \+|Blackjack! \+|Push: |Lose: -|Bust: -/, 8000);
+    const l = await waitLine(a, /Your move:|^Win \+|^Loss -|^Push/, 8000);
     if (!l) break;
     if (/Your move:/.test(l)) {
       await wait(200);
@@ -109,7 +105,7 @@ c.activateEntity(c.entities[shoe.id]);
 let netA = null, netB = null;
 const play = async (b, seat, byCommand) => {
   for (let step = 0; step < 12; step++) {
-    const l = await waitLine(b, /Your move:|Win: \+|Blackjack! \+|Push: |Lose: -|Bust: -/, 30000);
+    const l = await waitLine(b, /Your move:|^Win \+|^Loss -|^Push/, 30000);
     if (!l) return null;
     if (/Your move:/.test(l)) {
       await wait(300);

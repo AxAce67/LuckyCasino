@@ -2,7 +2,7 @@
 // menu show it, and three sevens pay the pool (here with reels of nothing but sevens, so it hits every time).
 // Needs SERVER, the test server's folder, to change the reels; puts config.yml back afterwards.
 import fs from 'node:fs';
-import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY } from './lib.mjs';
+import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, net } from './lib.mjs';
 
 const CONFIG = `${process.env.SERVER}/plugins/LuckyCasino/config.yml`;
 const original = fs.readFileSync(CONFIG, 'utf8');
@@ -31,7 +31,7 @@ check(/Jackpot: ¥/.test(JSON.stringify(win.slots[27]?.customName ?? win.slots[2
 for (let i = 0; i < 10; i++) {
   a.lines = [];
   await a.clickWindow(44, 0, 0);
-  await waitLine(a, /You won|No win this time/, 8000);
+  await waitLine(a, /^(Win \+|Loss -)/, 8000);
   await wait(600);
 }
 a.closeWindow(win);
@@ -48,9 +48,10 @@ a.chat('/casino slot');
 const win2 = await new Promise(r => a.once('windowOpen', r));
 a.lines = []; b.lines = [];
 await a.clickWindow(44, 0, 0);
-const l = await waitLine(a, /You won (¥[0-9,]+)/, 8000);
+const l = await waitLine(a, /^Win \+/, 8000);
 const share = Math.floor((before + 0.1) * 10 / 1000);
-check(!!l && amount(l.match(/¥[0-9,]+/)[0]) === 2500 + share, `jackpot pays 250x plus the share: ${l} (share ${share})`);
+// 250 times the ¥10 bet plus the share comes back: the bet itself is the ¥10 less.
+check(!!l && net(l) === 2500 + share - 10, `jackpot pays 250x plus the share: ${l} (share ${share})`);
 check(!!await waitLine(b, /Lucky7 won ¥[0-9,]+ from the slots' progressive jackpot/, 3000), 'everyone is told');
 a.closeWindow(win2);
 check(await balance(a) === money - 10 + 2500 + share, 'money adds up');

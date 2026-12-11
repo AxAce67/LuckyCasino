@@ -24,7 +24,7 @@ const win = await new Promise(r => a.once('windowOpen', r));
 for (let i = 0; i < 2; i++) {
   a.lines = [];
   await a.clickWindow(44, 0, 0);
-  await waitLine(a, /You won|No win this time/, 8000);
+  await waitLine(a, /^(Win \+|Loss -)/, 8000);
   await wait(600);
 }
 a.closeWindow(win);

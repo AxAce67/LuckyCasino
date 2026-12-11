@@ -1,9 +1,9 @@
 // End-to-end check of keno: 80 numbers on two pages, marking numbers, the card limit, quick pick, a draw paid by
 // the pay table, closing mid-draw, and a keno machine in the world whose screen shows the draw. Same server as slots.mjs.
-import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, boxWidth, boxHeight } from './lib.mjs';
+import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, boxWidth, boxHeight, net } from './lib.mjs';
 
 const give = (name, n) => say(SET_MONEY.replace('{player}', name).replace('{amount}', String(n)));
-const RESULT = /(\d+) of (\d+) hit(?:! You get (¥[0-9,]+)|\. You lose)/;
+const RESULT = /^(?:Win \+¥[0-9,]+|Loss -¥[0-9,]+|Push) \| (\d+) of (\d+) hit/;
 const slot = n => Math.floor(((n - 1) % 40) / 8) * 9 + (n - 1) % 8;
 const QUICK = 45, CLEAR = 46, PLAY = 53, PAYS = 52, PAGE = 17;
 // Pays for 3 picks, in tenths of the bet: 2 hits 2x, 3 hits 45x.
@@ -41,7 +41,7 @@ for (let round = 0; round < 3; round++) {
   check(!!l, `draw ${round + 1}: ${l}`);
   if (!l) continue;
   const m = l.match(RESULT);
-  const hits = Number(m[1]), paid = m[3] ? amount(m[3]) : 0;
+  const hits = Number(m[1]), paid = net(l) + 10; // what came back on the ¥10 bet
   check(Number(m[2]) === 3, 'three picks counted');
   check(paid === Math.floor(10 * (PAY3[hits] ?? 0) / 10), `pays the table for ${hits} hits (${paid})`);
   await wait(300);
@@ -89,7 +89,7 @@ check(!!l, `closing mid-draw settles: ${l}`);
 if (l) {
   const m = l.match(RESULT);
   await wait(300);
-  check(await balance(a) === start - 10 + (m[3] ? amount(m[3]) : 0), 'money after closing');
+  check(await balance(a) === start + net(l), 'money after closing');
 }
 
 // A keno lounge in the world: the board, the desk with its buttons, the blower.
@@ -126,8 +126,8 @@ check(!!res, `draw at the lounge: ${res}`);
 if (res) {
   const m = res.match(RESULT);
   check(Number(m[2]) === markedCount, `the draw used the board's ${markedCount} marks`);
-  const bet = start - (await balance(a)) + (m[3] ? amount(m[3]) : 0);
-  check(bet > 0, `a bet was taken (${bet})`);
+  await wait(300);
+  check(await balance(a) === start + net(res), `the money follows the result (${net(res)})`);
 }
 // (Sneak + DRAW opens the menu; mineflayer does not send the 1.21.6+ sneak input, so it isn't checked here.)
 await a.lookAt(drawButton.position.offset(0, 0.05, 0), true);

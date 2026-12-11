@@ -30,7 +30,7 @@ const spin = async (bot, n) => {
   for (let i = 0; i < n; i++) {
     bot.lines = [];
     await bot.clickWindow(44, 0, 0);
-    await waitLine(bot, /You won|No win this time/, 8000);
+    await waitLine(bot, /^(Win \+|Loss -)/, 8000);
     await wait(600);
   }
   bot.closeWindow(win);

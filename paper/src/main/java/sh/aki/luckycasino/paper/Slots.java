@@ -143,7 +143,7 @@ final class Slots {
 
     /** Money and bet in the action bar, for players at a machine. */
     void showStatus(Player p) {
-        if (!p.isOnline() || plugin.showingResult(p)) return;
+        if (!p.isOnline()) return;
         p.sendActionBar(plugin.lang().get(p, "status",
                 Lang.tag("amount", money(plugin.money().balance(p))), Lang.tag("bet", money(bet(p)))));
     }

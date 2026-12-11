@@ -2,7 +2,7 @@
 // Needs a test server with Vault, an economy plugin whose console command is given in SET_MONEY
 // (default: Ballast Economy), and LuckyCasino. The server reads console commands from the file in CMDS.
 import crypto from 'node:crypto';
-import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY } from './lib.mjs';
+import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, net } from './lib.mjs';
 
 const a = await join('SlotTester');
 const c = await join('Bystander');
@@ -31,14 +31,15 @@ check(win.slots.length >= 45, 'menu opened');
 await wait(300);
 const symbolsShown = [3, 4, 5, 12, 13, 14, 21, 22, 23].every(i => win.slots[i]);
 check(symbolsShown, 'the 3x3 window shows symbols');
-let won = 0, spins = 0;
+// Each result says what the spin did to the money ("Win +¥30", "Loss -¥10").
+let total = 0, spins = 0;
 for (let i = 0; i < 15; i++) {
   a.lines = [];
   await a.clickWindow(44, 0, 0);
-  const l = await waitLine(a, /You won|No win/, 6000);
+  const l = await waitLine(a, /^(Win \+|Loss -)/, 6000);
   if (!l) { check(false, `spin ${i} gave a result`); break; }
   spins++;
-  if (/You won/.test(l)) won += amount(l.match(/won ¥?([0-9,]+)/)[1]);
+  total += net(l);
   await wait(600);
 }
 // Change the bet and spin once more.
@@ -46,22 +47,21 @@ await a.clickWindow(42, 0, 0);
 await wait(300);
 a.lines = [];
 await a.clickWindow(44, 0, 0);
-let l = await waitLine(a, /You won|No win/, 6000);
+let l = await waitLine(a, /^(Win \+|Loss -)/, 6000);
 spins++;
-if (l && /You won/.test(l)) won += amount(l.match(/won ¥?([0-9,]+)/)[1]);
+if (l) total += net(l);
 await wait(700);
 // Close while it spins: paid at once.
 a.lines = [];
 await a.clickWindow(44, 0, 0);
 await wait(150);
 a.closeWindow(win);
-l = await waitLine(a, /You won|No win/, 1500);
+l = await waitLine(a, /^(Win \+|Loss -)/, 1500);
 check(!!l, 'closing mid-spin settles at once');
-if (l && /You won/.test(l)) won += amount(l.match(/won ¥?([0-9,]+)/)[1]);
+if (l) total += net(l);
 spins++;
-const bets = 15 * 10 + 50 + 50;
 const after = await balance(a);
-check(after === start - bets + won, `money adds up: ${start} - ${bets} + ${won} = ${after}`);
+check(after === start + total, `money adds up: ${start} + (${total}) = ${after}`);
 
 // A machine in the world. First clear any left by an earlier run.
 say('tp SlotTester 0.5 -60 -48.5 180 0');
@@ -97,11 +97,10 @@ a.activateEntity(hit);
 await wait(300);
 c.activateEntity(c.entities[hit.id] ?? hit);
 check(!!await waitLine(c, /Someone is playing/, 2000), 'a second player is turned away while it spins');
-l = await waitLine(a, /You won|No win/, 6000);
+l = await waitLine(a, /^(Win \+|Loss -)/, 6000);
 check(!!l, 'machine spin gives a result');
-const got = l && /You won/.test(l) ? amount(l.match(/won ¥?([0-9,]+)/)[1]) : 0;
 await wait(300);
-check(await balance(a) === before - 100 + got, 'machine takes the bet and pays');
+check(await balance(a) === before + (l ? net(l) : 0), 'machine takes the bet and pays');
 
 a.lines = [];
 a.chat('/casino reload');

@@ -35,6 +35,8 @@ Bets and wins go through your economy plugin (Vault), so it works with Ballast E
 - **Limits**: daily bet and loss caps for the server, and players can set their own loss limit or take a break
 - **PlaceholderAPI**: the jackpot, a player's results and the leaderboards for scoreboards and holograms
 - **Menus**: `/casino` opens the main menu: every game, your bet, record, leaderboards, VIP, odds and limits. `/casino <game>` opens a game straight away
+- **Short, clear chat**: every result starts with the win or loss and what it did to your money (`Win +¥3,000 | You 20, dealer 18`); the action bar shows your money after. How-to hints show once, then on hover
+- **Result boards**: roulette, baccarat and sic bo show their last results over the table, newest first
 - **No mods needed**: the tables are built from display entities
 - **Pictures and models**: a resource pack handed out by the plugin itself, with 3D models of the slot machine, the dealer and the wheel, and a printed felt. Players who decline it still play and see tables built from blocks
 - **Fair and open**: the result is decided when you spin; `/casino odds` shows the exact return and the chance of each pay
@@ -46,7 +48,7 @@ In-game money only. Selling chips or spins for real money breaks the Minecraft E
 
 ## Requirements
 
-- Paper 1.21.8 or newer, or a fork such as Purpur. Tested with bots on 1.21.8. Spigot and Folia are not supported.
+- Paper 1.21.8 or newer, or a fork such as Purpur. Every game is played by bots on Paper 1.21.8 in CI. Spigot and Folia are not supported.
 - Java 21 or newer
 - Vault or VaultUnlocked, and an economy plugin
 
@@ -54,7 +56,7 @@ In-game money only. Selling chips or spins for real money breaks the Minecraft E
 
 1. Put `LuckyCasino.jar` in `plugins/` and start the server.
 2. Open port 8174 (TCP) so players can download the pictures, or set `pack.url` (see below).
-3. Look at the floor and run `/casino place <game>` (`slot`, `blackjack`, `roulette`, `baccarat`, `sicbo`, `bigsix` or `holdem`). It faces you.
+3. Look at the floor and run `/casino place <game>` (`slot`, `blackjack`, `roulette`, `baccarat`, `sicbo`, `bigsix`, `holdem`, `craps`, `race`, `keno`, `top` or `vip`). It faces you.
 
 ## Commands
 
@@ -138,6 +140,12 @@ The plugin builds `plugins/LuckyCasino/luckycasino.zip` from `plugins/LuckyCasin
 - Change the pictures by replacing the PNGs in `plugins/LuckyCasino/pack/assets/luckycasino/textures/item/`, then `/casino reload`.
 - Behind Velocity or BungeeCord, or to use your own web server, upload `luckycasino.zip` and set `pack.url`.
 
+## Wins and losses
+
+Your bet leaves your money when the chip goes down. A result says how your money changed against before you bet:
+bet ¥3,000 and win at 1 to 1, and ¥6,000 comes back, so the result reads `Win +¥3,000`. A loss reads `Loss -¥3,000`
+(nothing more is taken), and a push gives your bet back. The figure over the table is the same.
+
 ## Choosing your bet
 
 One amount for every game: a chip on a layout, a slot spin, a blackjack hand, the hold'em ante. Sneak and
@@ -149,18 +157,18 @@ opens the betting board; at keno, the game in a menu.
 
 ## Blackjack at a table
 
-Each seat has a betting circle on the felt; you click the circle.
+Each seat has a betting spot on the felt; the card box (the shoe) by the dealer deals.
 
-1. Right-click a circle to sit with your chip. Right-click your circle again to add another chip.
-2. Right-click the shoe when you're ready. The cards are dealt when everyone seated is ready, or when the betting time ends.
-3. On your turn: right-click your circle to hit, left-click to stand, or use the buttons in chat (hit, stand, double, split).
-4. If you leave or wait too long, you stand. Before the deal, left-click your circle to leave with your bet back.
+1. Right-click an open spot to sit with your chip. Right-click your chips again to add another.
+2. Right-click the card box when you're ready ("Right-click to deal" shows over it). The cards are dealt when everyone seated is ready, or when the betting time ends.
+3. On your turn: right-click your spot to hit, left-click to stand, or use the buttons in chat (hit, stand, double, split).
+4. If you leave or wait too long, you stand. Before the deal, left-click your spot to leave with your bet back.
 
 ## Roulette at a table
 
 1. Right-click a place on the layout to put a chip there; left-click to take your chips off it.
 2. Left-click the wheel to change your chip, right-click it to see the whole layout as a menu (bets made there count too).
-3. The wheel spins 20 seconds after the first chip goes down. Winners are paid when the ball drops.
+3. The wheel spins 20 seconds after the first chip goes down, or as soon as everyone betting right-clicks it. Winners are paid when the ball drops.
 
 ## Baccarat, sic bo and big six at a table
 
@@ -206,7 +214,8 @@ One player at a time plays against the dealer.
 ./gradlew build
 ```
 
-The jar is `paper/build/libs/LuckyCasino-<version>.jar`. `e2e/` holds the bot test.
+The jar is `paper/build/libs/LuckyCasino-<version>.jar`. `e2e/` holds the bot tests; CI runs them all on a fresh
+Paper server (`e2e/ci.sh`).
 
 ## License
 

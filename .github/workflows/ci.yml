@@ -32,3 +32,44 @@ jobs:
         with:
           name: plugin-jar
           path: paper/build/libs/*.jar
+
+  # Bots play every game on a fresh Paper 1.21.8 server (e2e/ci.sh). Ballast Economy, the economy the tests
+  # give money with, is built from its public repository.
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AxAce67/BallastEconomy
+          path: ballast
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin-jar
+          path: paper/build/libs
+      - name: Build Ballast Economy
+        working-directory: ballast
+        run: ./gradlew :paper:build -x test --console=plain
+      - name: Install the bots
+        working-directory: e2e
+        run: npm ci
+      - name: Bot tests
+        run: e2e/ci.sh "$(ls ballast/paper/build/libs/BallastEconomy-Paper-*.jar | head -1)"
+      - name: Upload server log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-server-log
+          path: run/e2e/console.log
