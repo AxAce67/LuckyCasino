@@ -13,6 +13,8 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ECONOMY_JAR="${1:?usage: e2e/ci.sh /path/to/BallastEconomy-Paper.jar}"
+[ -f "$ECONOMY_JAR" ] || { echo "no such file: $ECONOMY_JAR"; exit 2; }
+ECONOMY_JAR="$(cd "$(dirname "$ECONOMY_JAR")" && pwd)/$(basename "$ECONOMY_JAR")" # the script changes folder below
 PLUGIN_JAR="$(ls "$ROOT"/paper/build/libs/LuckyCasino-*.jar 2>/dev/null | head -1)"
 [ -n "$PLUGIN_JAR" ] || { echo "Build first: ./gradlew build"; exit 2; }
 SERVER_VERSION="${SERVER_VERSION:-1.21.8}"
@@ -64,8 +66,8 @@ fetch https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar plugin
   a6b5ed97f43a5cf5bbaf00a7c8cd23c5afc9bd003f849875af8b36e6cf77d01d
 fetch https://cdn.modrinth.com/data/lKEzGugV/versions/pIvQcXW8/PlaceholderAPI-2.12.3.jar plugins/PlaceholderAPI.jar 512 \
   f048d55b633fd816c08e2e4472bd54a75fc4d13534682e6e7745408253d2f393706efdc389d12ca2cf28d4dc035a9afdda3eed9ecde51c7e332831391d9b6479
-cp "$PLUGIN_JAR" plugins/LuckyCasino.jar
-cp "$ECONOMY_JAR" plugins/BallastEconomy.jar
+cp "$PLUGIN_JAR" plugins/LuckyCasino.jar || exit 1
+cp "$ECONOMY_JAR" plugins/BallastEconomy.jar || exit 1
 
 echo "eula=true" >eula.txt
 cat >server.properties <<'PROPS'
