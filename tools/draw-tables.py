@@ -433,41 +433,68 @@ def holdem_table():
 
 # --- Craps (CrapsTable) ---------------------------------------------------------------------------------
 
-CR_X, CR_Z0, CR_Z1 = 1.6, -1.1, 0.7
-CR_PASS_Z, CR_DONT_Z, CR_FIELD_Z, CR_PROP_Z, CR_PLACE_Z = 0.46, 0.28, 0.07, -0.2, -0.5
-CR_LINE_W, CR_LINE_D, CR_FIELD_D, CR_PROP_W, CR_PROP_D, CR_PLACE_W, CR_PLACE_D = 2.8, 0.16, 0.22, 0.27, 0.24, 0.36, 0.28
-CR_BOWL = (1.2, -0.8)
-CR_PROPS = [("HARD 4", "7:1"), ("HARD 6", "9:1"), ("HARD 8", "9:1"), ("HARD 10", "7:1"), ("ANY 7", "4:1"), ("ANY CRAPS", "7:1"),
-            ("YO 11", "15:1"), ("ACES 2", "30:1"), ("ACE-DEUCE 3", "15:1"), ("BOXCARS 12", "30:1")]
+CR_X, CR_Z0, CR_Z1 = 2.7, -1.2, 0.8
+CR_PASS_Z, CR_PASS_D, CR_DONT_Z, CR_DONT_D, CR_FIELD_Z, CR_FIELD_D = 0.54, 0.2, 0.36, 0.14, 0.15, 0.26
+CR_LINE_X, CR_LINE_W = 1.62, 1.8
+CR_COME_X, CR_COME_W, CR_COME_Z, CR_COME_D, CR_DC_Z, CR_DC_D = 1.47, 1.5, -0.15, 0.3, -0.40, 0.18
+CR_BIG_X, CR_BIG_W, CR_BIG6_Z, CR_BIG8_Z, CR_BIG_D = 2.38, 0.3, -0.13, -0.39, 0.24
+CR_PLACE_X0, CR_PLACE_W, CR_PLACE_Z, CR_PLACE_D = 0.87, 0.3, -0.78, 0.5
 CR_PLACE = [(4, "9:5"), (5, "7:5"), (6, "7:6"), (8, "7:6"), (9, "7:5"), (10, "9:5")]
+CR_BOWL = (0.0, 0.5)
+CR_RED = (170, 35, 35)
+
+
+def craps_end(f, side):
+    """One end of the layout; side 1 for the right end, -1 for its mirror image on the left."""
+    def x(v):
+        return side * v
+
+    f.rect(x(CR_LINE_X), CR_PASS_Z, CR_LINE_W - 0.02, CR_PASS_D - 0.02, outline=CREAM, width=8, radius=24)
+    f.text(x(CR_LINE_X), CR_PASS_Z, "PASS LINE", 0.1)
+    f.rect(x(CR_LINE_X), CR_DONT_Z, CR_LINE_W - 0.02, CR_DONT_D - 0.02, outline=CREAM, width=8, radius=18)
+    f.text(x(CR_LINE_X - 0.25), CR_DONT_Z, "DON'T PASS BAR", 0.07)
+    f.text(x(CR_LINE_X + 0.55), CR_DONT_Z, "12 pushes", 0.045)
+    f.rect(x(CR_LINE_X), CR_FIELD_Z, CR_LINE_W - 0.02, CR_FIELD_D - 0.02, outline=CREAM, width=8, radius=18)
+    f.text(x(CR_LINE_X - 0.62), CR_FIELD_Z, "FIELD", 0.09, fill=GOLD)
+    f.text(x(CR_LINE_X + 0.2), CR_FIELD_Z - 0.04, "2  3  4  9  10  11  12", 0.075)
+    f.text(x(CR_LINE_X + 0.2), CR_FIELD_Z + 0.07, "2 pays double   12 pays triple", 0.04)
+    f.rect(x(CR_COME_X), CR_COME_Z, CR_COME_W - 0.02, CR_COME_D - 0.02, outline=CREAM, width=8, radius=18)
+    f.text(x(CR_COME_X), CR_COME_Z, "COME", 0.16, fill=CR_RED)
+    f.rect(x(CR_COME_X), CR_DC_Z, CR_COME_W - 0.02, CR_DC_D - 0.02, outline=CREAM, width=8, radius=14)
+    f.text(x(CR_COME_X + 0.15), CR_DC_Z, "DON'T COME BAR", 0.065)
+    for z, n in ((CR_BIG6_Z, "6"), (CR_BIG8_Z, "8")):
+        f.rect(x(CR_BIG_X), z, CR_BIG_W - 0.02, CR_BIG_D - 0.02, outline=CREAM, fill=CR_RED, width=6, radius=14)
+        f.text(x(CR_BIG_X), z - 0.03, n, 0.12)
+        f.text(x(CR_BIG_X), z + 0.08, "BIG", 0.035)
+    for k, (n, pays) in enumerate(CR_PLACE):
+        px = x(CR_PLACE_X0 + CR_PLACE_W * k)
+        f.rect(px, CR_PLACE_Z, CR_PLACE_W - 0.02, CR_PLACE_D - 0.02, outline=CREAM, width=8, radius=16)
+        # The don't come strip at the top of each box, and the number's name the way casinos spell 6 and 9.
+        f.rect(px, CR_PLACE_Z - CR_PLACE_D / 2 + 0.06, CR_PLACE_W - 0.06, 0.08, outline=CREAM, width=4, radius=8)
+        f.text(px, CR_PLACE_Z + 0.02, "SIX" if n == 6 else "NINE" if n == 9 else str(n), 0.11 if n not in (6, 9) else 0.075)
+        f.text(px, CR_PLACE_Z + 0.17, pays, 0.04)
 
 
 def craps_table():
     f = Felt(-CR_X + RAIL, CR_X - RAIL, CR_Z0 + RAIL, CR_Z1 - RAIL)
-    f.rect(0, CR_PASS_Z, CR_LINE_W - 0.02, CR_LINE_D - 0.02, outline=CREAM, width=8, radius=20)
-    f.text(0, CR_PASS_Z, "PASS LINE", 0.08)
-    f.rect(0, CR_DONT_Z, CR_LINE_W - 0.02, CR_LINE_D - 0.02, outline=CREAM, width=8, radius=20)
-    f.text(-0.5, CR_DONT_Z, "DON'T PASS BAR", 0.07)
-    f.text(0.8, CR_DONT_Z, "12 pushes", 0.045)
-    f.rect(0, CR_FIELD_Z, CR_LINE_W - 0.02, CR_FIELD_D - 0.02, outline=CREAM, width=8, radius=20)
-    f.text(-0.9, CR_FIELD_Z, "FIELD", 0.08, fill=GOLD)
-    f.text(0.35, CR_FIELD_Z - 0.035, "2  3  4  9  10  11  12", 0.07)
-    f.text(0.35, CR_FIELD_Z + 0.06, "2 pays double   12 pays triple", 0.035)
-    for k, (label, pays) in enumerate(CR_PROPS):
-        x = -1.215 + CR_PROP_W * k
-        colour = (150, 40, 40) if label.startswith("ANY") else (110, 50, 120) if label.startswith("HARD") else (150, 90, 30)
-        f.rect(x, CR_PROP_Z, CR_PROP_W - 0.02, CR_PROP_D - 0.02, outline=CREAM, fill=colour, width=6, radius=16)
-        f.text(x, CR_PROP_Z - 0.04, label, 0.045, max_w=CR_PROP_W - 0.05)
-        f.text(x, CR_PROP_Z + 0.06, pays, 0.04)
-    for k, (n, pays) in enumerate(CR_PLACE):
-        x = -0.9 + CR_PLACE_W * k
-        f.rect(x, CR_PLACE_Z, CR_PLACE_W - 0.02, CR_PLACE_D - 0.02, outline=CREAM, width=8, radius=20)
-        f.text(x, CR_PLACE_Z - 0.02, "SIX" if n == 6 else "NINE" if n == 9 else str(n), 0.1 if n not in (6, 9) else 0.075)
-        f.text(x, CR_PLACE_Z + 0.09, pays, 0.04)
-    f.text(-0.4, -0.82, "CRAPS", 0.1, fill=GOLD)
+    craps_end(f, 1)
+    craps_end(f, -1)
+    # The middle: hardways, any seven, the one-roll numbers, any craps.
+    mid = [(-0.3, -0.88, "HARD 6", "9:1", (110, 50, 120)), (0.3, -0.88, "HARD 10", "7:1", (110, 50, 120)),
+           (-0.3, -0.64, "HARD 8", "9:1", (110, 50, 120)), (0.3, -0.64, "HARD 4", "7:1", (110, 50, 120)),
+           (-0.3, -0.18, "ACES 2", "30:1", (150, 90, 30)), (0.3, -0.18, "BOXCARS 12", "30:1", (150, 90, 30)),
+           (-0.3, 0.04, "ACE-DEUCE 3", "15:1", (150, 90, 30)), (0.3, 0.04, "YO 11", "15:1", (150, 90, 30))]
+    for cx, cz, label, pays, colour in mid:
+        f.rect(cx, cz, 0.56, 0.2, outline=CREAM, fill=colour, width=6, radius=14)
+        f.text(cx, cz - 0.03, label, 0.055, max_w=0.5)
+        f.text(cx, cz + 0.06, pays, 0.04)
+    for cz, label, pays in ((-0.40, "SEVEN", "4 to 1"), (0.26, "ANY CRAPS", "7 to 1")):
+        f.rect(0, cz, 1.16, 0.18, outline=CREAM, fill=CR_RED, width=6, radius=14)
+        f.text(-0.15, cz, label, 0.075)
+        f.text(0.4, cz, pays, 0.045)
     x, y = f.p(*CR_BOWL)
-    r = 0.16 * f.k
-    f.d.ellipse([x - r, y - r, x + r, y + r], outline=GOLD + (255,), width=10)
+    r = 0.15 * f.k
+    f.d.ellipse([x - r, y - r, x + r, y + r], outline=GOLD + (255,), width=8)
     rect_table("craps_table", -CR_X, CR_X, CR_Z0, CR_Z1, f)
 
 
@@ -538,6 +565,24 @@ def horses():
         write("horse_%d" % (k + 1), t, e)
 
 
+# --- Keno (KenoMachine) ---------------------------------------------------------------------------------
+
+def keno_machine():
+    """A video keno cabinet: a pedestal, a console with buttons, the screen (the board is drawn on it in game) and the lit sign on top."""
+    t = {"wood": "luckycasino:item/bj_wood_dark", "brass": "luckycasino:item/bj_brass",
+         "screen": tex("keno_screen", noise((14, 15, 22), 16, 3, 41)), "red": tex("keno_red", noise((150, 22, 32), 16, 8, 42))}
+    e = [half_box(-0.42, 0, -0.34, 0.42, 0.08, 0.34, "wood"),             # foot
+         half_box(-0.36, 0.08, -0.3, 0.36, 0.78, 0.3, "wood"),            # pedestal
+         half_box(-0.4, 0.78, -0.32, 0.4, 0.86, 0.38, "brass"),           # console
+         half_box(-0.38, 0.86, -0.3, 0.38, 1.55, 0.0, "wood"),            # screen housing
+         half_box(-0.345, 0.9, 0.0, 0.345, 1.52, 0.008, "screen", ("south",)),
+         half_box(-0.38, 1.55, -0.3, 0.38, 1.78, 0.02, "red")]            # sign box
+    for k in range(5):                                                   # buttons on the console
+        x = -0.28 + 0.14 * k
+        e.append(half_box(x - 0.045, 0.86, 0.2, x + 0.045, 0.885, 0.3, "brass"))
+    write("keno_machine", t, e)
+
+
 # --- Dice -----------------------------------------------------------------------------------------------
 
 def die_face(n):
@@ -590,6 +635,7 @@ def main():
     craps_table()
     race_table()
     horses()
+    keno_machine()
     dice()
     shaker()
 

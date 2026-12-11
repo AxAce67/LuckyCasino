@@ -48,16 +48,30 @@ final class RaceGame extends SharedGame<HorseRace.Bet, HorseRace.Result> {
         return HorseRace.ODDS[bet.horse()] + ":1";
     }
 
+    /** When each place crosses the line, as a share of the race's time: the winner first, the last by 96%. */
+    static float finishTime(int place) {
+        return 0.80f + 0.04f * place;
+    }
+
     /**
-     * How far along the track a horse is at {@code t} (0 to 1 of the race's time), 0 to 1. Each finishes in the
-     * order of the result, the winner at 85% of the time; on the way they surge and fade a little.
+     * How far along the track a horse is at {@code t} (0 to 1 of the race's time): 0 at the start, 1 on the line.
+     * Each crosses in the order of the result; on the way they surge and fade a little, never going backwards;
+     * past the line they ease to a stop a little further on.
      */
     static float progress(HorseRace.Result r, int horse, float t, long seed) {
-        int place = r.place(horse);
-        float finish = 0.85f + 0.045f * place;
-        float base = Math.min(1, t / finish);
+        float finish = finishTime(r.place(horse));
+        if (t >= finish) {
+            return 1 + RUN_OUT * (1 - (float) Math.exp(-(t - finish) / 0.035));
+        }
+        float u = t / finish;
         double phase = ((seed >>> (horse * 8)) & 0xff) / 255.0 * Math.PI * 2;
-        float wobble = (float) (0.04 * Math.sin(Math.PI * 3 * t + phase) * (1 - base) * base * 4);
-        return Math.max(0, Math.min(base >= 1 ? 1 : 0.995f, base + wobble));
+        // Speed builds from the gate, then the surges: zero at the start and on the line, small enough never to
+        // make a horse go back.
+        double start = u - 0.08 * Math.sin(Math.PI * u);
+        double surge = 0.045 * Math.sin(2 * Math.PI * u + phase) * Math.sin(Math.PI * u);
+        return (float) Math.max(0, Math.min(1, start + surge));
     }
+
+    /** How far past the line the horses pull up, as a share of the track. */
+    static final float RUN_OUT = 0.06f;
 }

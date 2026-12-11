@@ -57,7 +57,7 @@ final class RaceBoard extends SharedBoard<HorseRace.Bet, HorseRace.Result> {
         for (int s = 1; s <= steps; s++) {
             float t = (float) s / steps;
             seq.then(3, () -> {
-                for (int h = 0; h < HorseRace.HORSES; h++) at[h] = Math.round(RaceGame.progress(r, h, t, seed) * LANE);
+                for (int h = 0; h < HorseRace.HORSES; h++) at[h] = Math.min(LANE, Math.round(RaceGame.progress(r, h, t, seed) * LANE));
                 player.playSound(player, Sound.ENTITY_HORSE_GALLOP, 0.25f, 1.2f);
                 draw();
             });

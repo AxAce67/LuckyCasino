@@ -42,11 +42,39 @@ final class CrapsGame extends SharedGame<CrapsBet, Craps.Roll> {
     }
 
     @Override
-    String refuse(Book<CrapsBet, Craps.Roll> book, CrapsBet bet) {
+    CrapsBet adjust(Book<CrapsBet, Craps.Roll> book, java.util.UUID player, CrapsBet bet) {
+        // Once the point is on, more chips behind your pass or don't pass bet are odds.
+        int point = point(book);
+        if (point == 0) return bet;
+        var mine = book.of(player);
+        if (bet.type() == CrapsBet.Type.PASS && mine.containsKey(bet)) return new CrapsBet(CrapsBet.Type.PASS_ODDS, point);
+        if (bet.type() == CrapsBet.Type.DONT_PASS && mine.containsKey(bet)) return new CrapsBet(CrapsBet.Type.DONT_PASS_ODDS, point);
+        return bet;
+    }
+
+    @Override
+    String refuse(Book<CrapsBet, Craps.Roll> book, java.util.UUID player, CrapsBet bet, long amount) {
         // Nothing riding on the point: start again from a come-out roll.
         if (book.empty()) points.remove(book);
-        boolean line = bet.type() == CrapsBet.Type.PASS || bet.type() == CrapsBet.Type.DONT_PASS;
-        return line && point(book) != 0 ? "craps.line-closed" : null;
+        int point = point(book);
+        var mine = book.of(player);
+        return switch (bet.type()) {
+            case PASS, DONT_PASS -> point != 0 ? "craps.line-closed" : null;
+            case COME, DONT_COME -> bet.number() != 0 ? "game.locked" : point == 0 ? "craps.come-closed" : null;
+            case PASS_ODDS, DONT_PASS_ODDS -> {
+                CrapsBet line = CrapsBet.of(bet.type() == CrapsBet.Type.PASS_ODDS ? CrapsBet.Type.PASS : CrapsBet.Type.DONT_PASS);
+                Long flat = mine.get(line);
+                if (point == 0 || bet.number() != point || flat == null) yield "craps.odds-needs-line";
+                long now = mine.getOrDefault(bet, 0L);
+                yield now + amount > CrapsBet.maxOdds(bet.type(), point, flat) ? "craps.odds-max" : null;
+            }
+            default -> null;
+        };
+    }
+
+    @Override
+    CrapsBet carry(CrapsBet bet, Craps.Roll r) {
+        return bet.after(r);
     }
 
     @Override

@@ -38,6 +38,21 @@ abstract class SharedGame<B extends Wager<O>, O> {
         return null;
     }
 
+    /** Why this player can't put {@code amount} on a bet now (a language key), or null. */
+    String refuse(Book<B, O> book, java.util.UUID player, B bet, long amount) {
+        return refuse(book, bet);
+    }
+
+    /** The bet a chip on {@code bet} really goes to (craps: the pass line once the point is on takes odds). */
+    B adjust(Book<B, O> book, java.util.UUID player, B bet) {
+        return bet;
+    }
+
+    /** A bet left up by an outcome, as it stands for the next (craps: a come bet moves to its number). */
+    B carry(B bet, O outcome) {
+        return bet;
+    }
+
     /** The outcome for messages, in MiniMessage. */
     abstract String describe(Player p, O outcome);
 

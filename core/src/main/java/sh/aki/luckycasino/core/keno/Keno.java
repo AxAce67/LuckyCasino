@@ -5,28 +5,28 @@ import java.util.Collection;
 import java.util.random.RandomGenerator;
 
 /**
- * Keno on a 40-number board: the player marks 1 to 10 numbers, 10 are drawn, and the pay depends on how many
- * marks were drawn. Every pick count returns between 88% and 92% of what is bet.
+ * Keno as casinos play it: the player marks 1 to 10 of 80 numbers, 20 are drawn, and the pay depends on how many
+ * marks were drawn. Every pick count returns between 87% and 91% of what is bet.
  */
 public final class Keno {
     private Keno() {}
 
-    public static final int NUMBERS = 40, DRAWN = 10, MAX_PICKS = 10;
+    public static final int NUMBERS = 80, DRAWN = 20, MAX_PICKS = 10;
 
     /** PAYS[picks][hits]: what a win pays, in tenths of the bet, counting the bet itself; 0 loses. */
     private static final long[][] PAYS = new long[MAX_PICKS + 1][];
 
     static {
         pays(1, 1, 36);
-        pays(2, 2, 155);
-        pays(3, 2, 20, 3, 520);
-        pays(4, 2, 10, 3, 100, 4, 1250);
-        pays(5, 3, 20, 4, 430, 5, 8500);
-        pays(6, 3, 10, 4, 140, 5, 1500, 6, 30000);
-        pays(7, 4, 80, 5, 420, 6, 5500, 7, 150000);
-        pays(8, 4, 20, 5, 220, 6, 1900, 7, 38000, 8, 1000000);
-        pays(9, 5, 160, 6, 800, 7, 8000, 8, 160000, 9, 1000000);
-        pays(10, 0, 20, 5, 90, 6, 360, 7, 2500, 8, 30000, 9, 300000, 10, 1000000);
+        pays(2, 2, 150);
+        pays(3, 2, 20, 3, 450);
+        pays(4, 2, 10, 3, 60, 4, 1400);
+        pays(5, 3, 20, 4, 180, 5, 8000);
+        pays(6, 3, 10, 4, 80, 5, 1000, 6, 18000);
+        pays(7, 3, 10, 4, 20, 5, 220, 6, 3500, 7, 70000);
+        pays(8, 4, 20, 5, 100, 6, 1000, 7, 12000, 8, 250000);
+        pays(9, 4, 10, 5, 50, 6, 450, 7, 3000, 8, 40000, 9, 500000);
+        pays(10, 0, 30, 5, 30, 6, 200, 7, 1200, 8, 10000, 9, 60000, 10, 1000000);
     }
 
     private static void pays(int picks, long... hitsAndPay) {

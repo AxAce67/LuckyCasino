@@ -23,9 +23,9 @@ Bets and wins go through your economy plugin (Vault), so it works with Ballast E
 - **Sic bo**: three dice, Macau pays, all 52 bets (small and big, totals, doubles, triples, pairs of numbers, singles)
 - **Big six**: a 54-segment money wheel with a clapper; 1, 2, 5, 10 and 20 to 1, and 40 to 1 for the joker and the logo
 - **Casino hold'em**: you against the dealer. Ante, see the flop, then call (twice the ante) or fold; the dealer needs a pair of 4s
-- **Craps**: pass and don't pass, the field, place bets, hardways and one-roll bets; the pass line rides until the point is made or a seven comes
+- **Craps**: a long table with the same layout at both ends. Pass and don't pass, come and don't come, odds behind the line at true odds (3-4-5x), the field, place bets, big 6 and 8, hardways and one-roll bets
 - **Horse racing**: five horses at 2, 3, 4, 5 and 7 to 1 run down a track on the table
-- **Keno**: mark 1 to 10 of 40 numbers, 10 are drawn
+- **Keno**: mark 1 to 10 of 80 numbers, 20 are drawn, on a video keno machine whose screen lights up the draw
 - **Progressive jackpot**: 1% of every slot bet goes into a shared pool, won with three sevens and shown above the machines
 - **Leaderboards**: this week's biggest winners and the biggest wins, on a board in the world and with `/casino top`
 - **Limits**: daily bet and loss caps for the server, and players can set their own loss limit or take a break
@@ -89,9 +89,9 @@ Every roulette bet returns 36 for every 37 staked: the house keeps 2.7%, whateve
 | Sic bo | small and big 2.78%, the other bets 7.9% to 19% |
 | Big six | 1: 11.1%, 2: 16.7%, 5: 22.2%, 10: 18.5%, 20: 22.2%, joker and logo 24.1% |
 | Casino hold'em | about 2.2% of the ante |
-| Craps | pass 1.41%, don't pass 1.36%, field 2.78%, place 6 and 8 1.52%, 5 and 9 4.00%, 4 and 10 6.67%, hardways 9.09% to 11.1%, one-roll bets 11.1% to 16.7% |
+| Craps | pass and come 1.41%, don't pass and don't come 1.36%, odds 0%, field 2.78%, place 6 and 8 1.52%, 5 and 9 4.00%, 4 and 10 6.67%, big 6 and 8 9.09%, hardways 9.09% to 11.1%, one-roll bets 11.1% to 16.7% |
 | Horse racing | 7.0% on every horse |
-| Keno | 8% to 12%, depending on how many numbers you mark |
+| Keno | about 10% to 12%, depending on how many numbers you mark |
 
 The progressive jackpot adds to the slots' return: what goes into the pool comes back out to whoever wins it.
 
@@ -149,16 +149,21 @@ These work like roulette: everyone at the table bets on the same coup, roll or s
 
 ## Craps at a table
 
-Craps works like baccarat: right-click the layout to bet and the dice bowl to roll.
-Pass and don't pass can only be bet on the come-out roll (when the puck says OFF). Once the point is set, bets that
-are still in play stay on the layout: you can't take them back, and walking away leaves them to play out. Place bets
-are off on the come-out roll.
+Craps works like baccarat: right-click the layout to bet and the dice bowl to roll. Both ends of the table have
+the same layout; your chips show at the end you bet at.
+
+- Pass and don't pass go down on the come-out roll (the pucks say OFF); come and don't come once the point is on.
+  A come bet moves into the box of the next number rolled.
+- With the point on, right-click your pass or don't pass bet again to take odds behind it: up to 3, 4 or 5 times
+  the line bet on 4 and 10, 5 and 9, 6 and 8 (6 times on don't pass). Odds pay true odds.
+- Pass and come bets with a point can't be taken back; the others can. Bets left on the layout ride the next
+  roll, and walking away leaves them to play out. Place bets are off on the come-out roll.
 
 ## Horse racing and keno
 
 Horse racing is a shared table too: put chips on a horse, then ring the bell or wait. The menu shows the same race.
-Keno is played in a menu: mark numbers, use quick pick or clear the card, and draw. `/casino place keno` puts up a
-board with the last draw; clicking it opens the game.
+Keno is played on a video keno machine (`/casino place keno`) or with `/casino keno`: mark numbers on the two
+pages of the card, or use quick pick, then draw. On a machine the screen lights up the 20 numbers as they come.
 
 ## Casino hold'em at a table
 

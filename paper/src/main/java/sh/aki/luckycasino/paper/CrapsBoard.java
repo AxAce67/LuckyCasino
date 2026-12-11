@@ -25,36 +25,68 @@ final class CrapsBoard extends SharedBoard<CrapsBet, Craps.Roll> {
         if (shown != null) faces = new int[] {shown.a(), shown.b()};
     }
 
+    /**
+     * Laid out like one end of the table: the place numbers at the top with big 6 and 8 at the sides, come, the
+     * field and don't come, the hardways and one-roll bets of the middle, then pass and don't pass at the bottom.
+     */
     @Override
     protected CrapsBet betAt(int slot) {
         return switch (slot) {
-            case 1 -> CrapsBet.of(CrapsBet.Type.PASS);
-            case 4 -> CrapsBet.of(CrapsBet.Type.FIELD);
-            case 7 -> CrapsBet.of(CrapsBet.Type.DONT_PASS);
-            case 10 -> new CrapsBet(CrapsBet.Type.PLACE, 4);
-            case 11 -> new CrapsBet(CrapsBet.Type.PLACE, 5);
-            case 12 -> new CrapsBet(CrapsBet.Type.PLACE, 6);
-            case 14 -> new CrapsBet(CrapsBet.Type.PLACE, 8);
-            case 15 -> new CrapsBet(CrapsBet.Type.PLACE, 9);
-            case 16 -> new CrapsBet(CrapsBet.Type.PLACE, 10);
-            case 20 -> new CrapsBet(CrapsBet.Type.HARD, 4);
-            case 21 -> new CrapsBet(CrapsBet.Type.HARD, 6);
-            case 23 -> new CrapsBet(CrapsBet.Type.HARD, 8);
-            case 24 -> new CrapsBet(CrapsBet.Type.HARD, 10);
-            case 28 -> CrapsBet.of(CrapsBet.Type.ANY_SEVEN);
-            case 29 -> CrapsBet.of(CrapsBet.Type.ANY_CRAPS);
-            case 30 -> CrapsBet.of(CrapsBet.Type.YO);
-            case 32 -> CrapsBet.of(CrapsBet.Type.ACES);
-            case 33 -> CrapsBet.of(CrapsBet.Type.ACE_DEUCE);
+            case 0 -> new CrapsBet(CrapsBet.Type.BIG, 6);
+            case 1 -> new CrapsBet(CrapsBet.Type.PLACE, 4);
+            case 2 -> new CrapsBet(CrapsBet.Type.PLACE, 5);
+            case 3 -> new CrapsBet(CrapsBet.Type.PLACE, 6);
+            case 5 -> new CrapsBet(CrapsBet.Type.PLACE, 8);
+            case 6 -> new CrapsBet(CrapsBet.Type.PLACE, 9);
+            case 7 -> new CrapsBet(CrapsBet.Type.PLACE, 10);
+            case 8 -> new CrapsBet(CrapsBet.Type.BIG, 8);
+            case 10 -> CrapsBet.of(CrapsBet.Type.COME);
+            case 13 -> CrapsBet.of(CrapsBet.Type.FIELD);
+            case 16 -> CrapsBet.of(CrapsBet.Type.DONT_COME);
+            case 19 -> new CrapsBet(CrapsBet.Type.HARD, 4);
+            case 20 -> new CrapsBet(CrapsBet.Type.HARD, 6);
+            case 22 -> CrapsBet.of(CrapsBet.Type.ANY_SEVEN);
+            case 24 -> new CrapsBet(CrapsBet.Type.HARD, 8);
+            case 25 -> new CrapsBet(CrapsBet.Type.HARD, 10);
+            case 28 -> CrapsBet.of(CrapsBet.Type.ACES);
+            case 29 -> CrapsBet.of(CrapsBet.Type.ACE_DEUCE);
+            case 31 -> CrapsBet.of(CrapsBet.Type.ANY_CRAPS);
+            case 33 -> CrapsBet.of(CrapsBet.Type.YO);
             case 34 -> CrapsBet.of(CrapsBet.Type.BOXCARS);
+            case 37 -> CrapsBet.of(CrapsBet.Type.PASS);
+            case 43 -> CrapsBet.of(CrapsBet.Type.DONT_PASS);
             default -> null;
         };
     }
 
+    /** Come bets moved to a number show on that place number; odds show on their line. */
+    @Override
+    protected void moreLore(CrapsBet bet, java.util.Map<CrapsBet, Long> mine, List<Component> lore) {
+        Lang lang = plugin.lang();
+        java.util.List<CrapsBet> extra = new java.util.ArrayList<>();
+        switch (bet.type()) {
+            case PLACE -> {
+                extra.add(new CrapsBet(CrapsBet.Type.COME, bet.number()));
+                extra.add(new CrapsBet(CrapsBet.Type.DONT_COME, bet.number()));
+            }
+            case PASS -> mine.keySet().stream().filter(b -> b.type() == CrapsBet.Type.PASS_ODDS).forEach(extra::add);
+            case DONT_PASS -> mine.keySet().stream().filter(b -> b.type() == CrapsBet.Type.DONT_PASS_ODDS).forEach(extra::add);
+            default -> { }
+        }
+        for (CrapsBet b : extra) {
+            Long amount = mine.get(b);
+            if (amount != null) lore.add(lang.get(player, "craps.riding", Lang.tag("name", game.name(player, b)), Lang.tag("bet", game.money(amount))));
+        }
+        if ((bet.type() == CrapsBet.Type.PASS || bet.type() == CrapsBet.Type.DONT_PASS) && mine.containsKey(bet) && ((CrapsGame) game).point(book) != 0) {
+            lore.add(lang.get(player, "craps.odds-hint"));
+        }
+    }
+
     static Material material(CrapsBet bet) {
         return switch (bet.type()) {
-            case PASS -> Material.WHITE_CONCRETE;
-            case DONT_PASS -> Material.BLACK_CONCRETE;
+            case PASS, COME, PASS_ODDS -> Material.WHITE_CONCRETE;
+            case DONT_PASS, DONT_COME, DONT_PASS_ODDS -> Material.BLACK_CONCRETE;
+            case BIG -> Material.RED_TERRACOTTA;
             case FIELD -> Material.YELLOW_CONCRETE;
             case PLACE -> Material.LIGHT_BLUE_CONCRETE;
             case HARD -> Material.MAGENTA_CONCRETE;

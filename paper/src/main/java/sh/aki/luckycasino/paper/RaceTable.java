@@ -93,7 +93,7 @@ final class RaceTable extends SharedTable<HorseRace.Bet, HorseRace.Result> {
             numbers[h] = text(plugin, at(w, START_X, TOP + 0.12f, laneZ(h)), 0.25f);
             numbers[h].text(MiniText.of(RaceGame.COLOURS[h] + "<b>" + (h + 1)));
             numbers[h].setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
-            numbers[h].setTeleportDuration(4);
+            numbers[h].setTeleportDuration(2);
             plugin.looks().plainOnly(numbers[h]);
         }
         return clickable(plugin, at(w, BELL.x, TOP - 0.02f, BELL.z), 0.34f, 0.35f);
@@ -110,13 +110,17 @@ final class RaceTable extends SharedTable<HorseRace.Bet, HorseRace.Result> {
     private Transformation horseTransform(int h, float along) {
         float x = START_X + (FINISH_X - START_X) * along;
         Vector3f c = new Vector3f(x, TOP + 0.5f * HORSE, laneZ(h)).rotate(turn());
-        return new Transformation(c, new Quaternionf(turn()), new Vector3f(HORSE), new Quaternionf());
+        // The model's nose points the other way: turn it to face the finish.
+        return new Transformation(c, new Quaternionf(turn()).rotateY((float) Math.PI), new Vector3f(HORSE), new Quaternionf());
     }
 
     private void moveHorses(HorseRace.Result r, float t, long seed, int ticks) {
         for (int h = 0; h < HorseRace.HORSES; h++) {
             float along = r == null ? 0 : RaceGame.progress(r, h, t, seed);
-            float hop = r == null || along >= 1 ? 0 : 0.015f * (float) Math.abs(Math.sin(t * 60 + h));
+            // A gallop: one bound every 6 ticks while running, fading out as they pull up past the line.
+            float running = r == null ? 0 : Math.max(0, 1 - (along - 1) / RaceGame.RUN_OUT * 1.2f);
+            if (along < 1) running = along > 0 ? 1 : 0;
+            float hop = 0.02f * running * (float) Math.abs(Math.sin(Math.PI * t * RACE_TICKS / 6 + h * 1.3));
             if (horses[h] != null && horses[h].isValid()) {
                 Transformation tr = horseTransform(h, along);
                 horses[h].setInterpolationDelay(0);
@@ -140,20 +144,20 @@ final class RaceTable extends SharedTable<HorseRace.Bet, HorseRace.Result> {
         long seed = ThreadLocalRandom.current().nextLong();
         moveHorses(null, 0, seed, 1);
         w.playSound(at(w, BELL.x, TOP + 0.2f, BELL.z), Sound.BLOCK_BELL_USE, 1f, 1.0f);
-        int step = 4;
+        int step = 2;
         for (int tick = step; tick <= RACE_TICKS; tick += step) {
             float t = (float) tick / RACE_TICKS;
             int k = tick;
             Roulette.later(plugin, () -> {
                 if (!spawned()) return;
                 moveHorses(r, t, seed, step);
-                if (k % 8 == 0) w.playSound(at(w, 0, TOP, laneZ(2)), Sound.ENTITY_HORSE_GALLOP, 0.5f, 1.3f);
-                if (dealer != null) dealer.look(START_X + (FINISH_X - START_X) * Math.min(1, t / 0.85f), laneZ(2));
+                if (k % 6 == 0 && t < RaceGame.finishTime(HorseRace.HORSES - 1)) w.playSound(at(w, 0, TOP, laneZ(2)), Sound.ENTITY_HORSE_GALLOP, 0.5f, 1.3f);
+                if (dealer != null) dealer.look(START_X + (FINISH_X - START_X) * RaceGame.progress(r, r.winner(), t, seed), laneZ(2));
             }, 10 + tick);
         }
         Roulette.later(plugin, () -> {
             if (spawned()) w.playSound(at(w, FINISH_X, TOP + 0.2f, laneZ(2)), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.4f);
-        }, 10 + (long) (RACE_TICKS * 0.86f));
+        }, 10 + (long) Math.ceil(RACE_TICKS * RaceGame.finishTime(0)));
         return 10 + RACE_TICKS + 10;
     }
 

@@ -97,8 +97,11 @@ final class CasinoCommand implements TabExecutor {
                 }
                 // Face the player, snapped to the nearest side.
                 int facing = Math.floorMod(Math.round((p.getLocation().getYaw() + 180) / 90f) * 90, 360);
-                plugin.tables().place(game, p.getWorld(), target.getX(), target.getY() + 1, target.getZ(), facing);
-                lang.send(p, "placed." + game);
+                if (plugin.tables().place(game, p.getWorld(), target.getX(), target.getY() + 1, target.getZ(), facing) == null) {
+                    lang.send(p, "place.overlap");
+                } else {
+                    lang.send(p, "placed." + game);
+                }
             }
             case "remove" -> {
                 if (!admin(sender)) return true;

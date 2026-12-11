@@ -14,12 +14,13 @@ import org.bukkit.scheduler.BukkitTask;
 import sh.aki.luckycasino.core.keno.Keno;
 
 /**
- * Keno in a chest menu: the 40 numbers fill five rows of eight; the right column and the bottom row hold the bet,
- * quick pick, the pay table and the draw. The drawn numbers light up one by one; closing the menu settles at once.
+ * Keno in a chest menu: the 80 numbers on two pages of five rows of eight; the right column turns the page and
+ * lists the draw, the bottom row holds the bet, quick pick, the pay table and the draw. The drawn numbers light up
+ * one by one; closing the menu settles at once. Opened from a keno machine, the machine's screen shows the draw too.
  */
 final class KenoMenu implements Menu {
-    static final int BALANCE = 8, QUICK = 45, CLEAR = 46, DOWN = 48, BET = 49, UP = 50, PAYS = 52, PLAY = 53;
-    private static final int STEP = 5;
+    static final int BALANCE = 8, PAGE = 17, DRAWN = 26, QUICK = 45, CLEAR = 46, DOWN = 48, BET = 49, UP = 50, PAYS = 52, PLAY = 53;
+    static final int STEP = 4;
 
     private final LuckyCasinoPlugin plugin;
     private final KenoGame keno;
@@ -30,8 +31,16 @@ final class KenoMenu implements Menu {
     private int[] shown = new int[0];
     private int out;
     private BukkitTask task;
+    /** 0: numbers 1 to 40; 1: 41 to 80. */
+    private int page;
+    private final KenoMachine machine;
 
     KenoMenu(LuckyCasinoPlugin plugin, Player player) {
+        this(plugin, player, null);
+    }
+
+    KenoMenu(LuckyCasinoPlugin plugin, Player player, KenoMachine machine) {
+        this.machine = machine;
         this.plugin = plugin;
         this.keno = plugin.keno();
         this.player = player;
@@ -39,13 +48,18 @@ final class KenoMenu implements Menu {
         draw();
     }
 
+    /** The slot of a number on its page. */
     static int slot(int number) {
-        int i = number - 1;
+        int i = (number - 1) % 40;
         return i / 8 * 9 + i % 8;
     }
 
-    static int number(int slot) {
-        return slot % 9 < 8 && slot / 9 < 5 ? slot / 9 * 8 + slot % 9 + 1 : 0;
+    static int pageOf(int number) {
+        return (number - 1) / 40;
+    }
+
+    private int number(int slot) {
+        return slot % 9 < 8 && slot / 9 < 5 ? page * 40 + slot / 9 * 8 + slot % 9 + 1 : 0;
     }
 
     @Override
@@ -65,11 +79,13 @@ final class KenoMenu implements Menu {
     private void draw() {
         Lang lang = plugin.lang();
         var marks = play != null ? play.marks : keno.picks(player);
-        for (int n = 1; n <= Keno.NUMBERS; n++) {
+        for (int n = page * 40 + 1; n <= page * 40 + 40; n++) {
             boolean mark = marks.contains(n), hit = drawn(n);
             Material m = mark && hit ? Material.GOLD_BLOCK : hit ? Material.LIGHT_BLUE_CONCRETE : mark ? Material.LIME_CONCRETE : Material.PAPER;
             String key = mark && hit ? "keno.number.hit" : hit ? "keno.number.drawn" : mark ? "keno.number.marked" : "keno.number";
             ItemStack item = Slots.named(m, lang.get(player, key, Lang.tag("n", n)), List.of());
+            // Stacks go to 99 with a larger limit, so 65 to 80 show their number too.
+            item.editMeta(meta -> meta.setMaxStackSize(99));
             item.setAmount(n);
             inventory.setItem(slot(n), item);
         }
@@ -77,6 +93,24 @@ final class KenoMenu implements Menu {
         for (int s = 45; s < 54; s++) inventory.setItem(s, Slots.filler(Material.BLACK_STAINED_GLASS_PANE));
         String money = plugin.money().format(plugin.money().balance(player));
         inventory.setItem(BALANCE, Slots.named(Material.SUNFLOWER, lang.get(player, "menu.balance", Lang.tag("amount", money)), List.of()));
+        int other = 0;
+        for (int n : marks) if (pageOf(n) != page) other++;
+        inventory.setItem(PAGE, Slots.named(Material.MAP, lang.get(player, "keno.page", Lang.tag("from", page * 40 + 1), Lang.tag("to", page * 40 + 40)),
+                List.of(lang.get(player, "keno.page.lore", Lang.tag("marked", other)))));
+        List<Component> drawnLore = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (int i = 0; i < out; i++) {
+            int n = shown[i];
+            line.append(marks.contains(n) ? "<gold><b>" + n + "</b></gold>" : "<aqua>" + n + "</aqua>").append(' ');
+            if (i % 10 == 9) {
+                drawnLore.add(MiniText.of(line.toString().trim()));
+                line.setLength(0);
+            }
+        }
+        if (!line.isEmpty()) drawnLore.add(MiniText.of(line.toString().trim()));
+        int hits = 0;
+        for (int i = 0; i < out; i++) if (marks.contains(shown[i])) hits++;
+        inventory.setItem(DRAWN, Slots.named(Material.SNOWBALL, lang.get(player, "keno.drawn", Lang.tag("n", out), Lang.tag("hits", hits)), drawnLore));
         inventory.setItem(QUICK, Slots.named(Material.ENDER_EYE, lang.get(player, "keno.quick"), List.of(lang.get(player, "keno.quick.lore"))));
         inventory.setItem(CLEAR, Slots.named(Material.BARRIER, lang.get(player, "keno.clear"), List.of()));
         String bet = plugin.money().format(keno.bet(player));
@@ -113,6 +147,12 @@ final class KenoMenu implements Menu {
 
     @Override
     public void click(int slot, ClickType type) {
+        if (slot == PAGE) {
+            page = 1 - page;
+            player.playSound(player, Sound.ITEM_BOOK_PAGE_TURN, 0.6f, 1.2f);
+            draw();
+            return;
+        }
         if (play != null) return;
         int n = number(slot);
         if (n > 0) {
@@ -159,6 +199,7 @@ final class KenoMenu implements Menu {
         if (play == null) return;
         shown = play.drawn;
         player.playSound(player, Sound.BLOCK_LEVER_CLICK, 1f, 1f);
+        if (machine != null) machine.show(play, STEP);
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, STEP, STEP);
     }
 

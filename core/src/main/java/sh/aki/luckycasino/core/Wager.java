@@ -16,4 +16,9 @@ public interface Wager<O> {
     default boolean stays(O outcome) {
         return false;
     }
+
+    /** Whether the bet, once carried over a round, must stay until it is settled (craps' pass and come). */
+    default boolean locks() {
+        return true;
+    }
 }

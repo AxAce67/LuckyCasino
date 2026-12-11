@@ -105,7 +105,8 @@ final class Book<B extends Wager<O>, O> {
             lang.send(p, "game.closed");
             return false;
         }
-        String no = game.refuse(this, bet);
+        bet = game.adjust(this, p.getUniqueId(), bet);
+        String no = game.refuse(this, p.getUniqueId(), bet, amount);
         if (no != null) {
             lang.send(p, no);
             return false;
@@ -131,6 +132,9 @@ final class Book<B extends Wager<O>, O> {
     /** Takes the player's chips off {@code bet}, with the money back. */
     long remove(Player p, B bet) {
         if (!open) return 0;
+        // Taking chips off the pass line with odds behind it takes the odds; without odds, it's the line bet.
+        B adjusted = game.adjust(this, p.getUniqueId(), bet);
+        if (of(p.getUniqueId()).containsKey(adjusted)) bet = adjusted;
         if (locked(p.getUniqueId(), bet)) {
             plugin.lang().send(p, "game.locked");
             return 0;
@@ -165,6 +169,8 @@ final class Book<B extends Wager<O>, O> {
         Map<B, Long> prev = last.get(p.getUniqueId());
         if (prev == null) return;
         for (Map.Entry<B, Long> e : prev.entrySet()) {
+            // Bets that can't go down now (craps odds on the come-out) are skipped; short of money, stop.
+            if (game.refuse(this, p.getUniqueId(), e.getKey(), e.getValue()) != null) continue;
             if (!place(p, e.getKey(), e.getValue())) break;
         }
     }
@@ -193,7 +199,7 @@ final class Book<B extends Wager<O>, O> {
             boolean resolved = false;
             for (Map.Entry<B, Long> b : e.getValue().entrySet()) {
                 if (b.getKey().stays(outcome)) {
-                    staying.computeIfAbsent(e.getKey(), k -> new LinkedHashMap<>()).put(b.getKey(), b.getValue());
+                    staying.computeIfAbsent(e.getKey(), k -> new LinkedHashMap<>()).merge(game.carry(b.getKey(), outcome), b.getValue(), Long::sum);
                     continue;
                 }
                 resolved = true;
@@ -225,7 +231,11 @@ final class Book<B extends Wager<O>, O> {
         bets.clear();
         bets.putAll(staying);
         locked.clear();
-        for (Map.Entry<UUID, Map<B, Long>> e : staying.entrySet()) locked.put(e.getKey(), new java.util.HashSet<>(e.getValue().keySet()));
+        for (Map.Entry<UUID, Map<B, Long>> e : staying.entrySet()) {
+            java.util.Set<B> keep = new java.util.HashSet<>();
+            for (B b : e.getValue().keySet()) if (b.locks()) keep.add(b);
+            locked.put(e.getKey(), keep);
+        }
         java.util.Set<UUID> keep = new java.util.HashSet<>(last.keySet());
         keep.addAll(staying.keySet());
         players.keySet().retainAll(keep);

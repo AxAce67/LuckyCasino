@@ -23,18 +23,27 @@ import sh.aki.luckycasino.core.craps.Craps;
 import sh.aki.luckycasino.core.craps.CrapsBet;
 
 /**
- * A craps table. From the players back: the pass line, don't pass, the field, the hardways and one-roll bets,
- * the place bets; the dice bowl at the back corner, and the puck on the point. Same numbers as tools/draw-tables.py.
+ * A craps table as in a casino: long, with the same layout at both ends (pass line along the front, don't pass,
+ * the field, come and don't come, big 6 and 8 in the corner, the place numbers along the back) and the hardways
+ * and one-roll bets in the middle. The stickman's dice bowl sits at the front of the middle, the boxman behind;
+ * each end has its puck. Same numbers as tools/draw-tables.py.
  */
 final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
-    private static final float HALF_X = 1.6f, Z0 = -1.1f, Z1 = 0.7f, RAIL = 0.14f;
-    private static final float PASS_Z = 0.46f, DONT_Z = 0.28f, FIELD_Z = 0.07f, PROP_Z = -0.2f, PLACE_Z = -0.5f;
-    private static final float LINE_W = 2.8f, LINE_D = 0.16f, FIELD_D = 0.22f, PROP_W = 0.27f, PROP_D = 0.24f, PLACE_W = 0.36f, PLACE_D = 0.28f;
-    private static final Vector3f BOWL = new Vector3f(1.2f, TOP, -0.8f);
-    private static final float DIE = 0.14f, LAND_Z = -0.82f;
+    static final float HALF_X = 2.7f, Z0 = -1.2f, Z1 = 0.8f, RAIL = 0.14f;
+    /** One end's layout, for the right end (x > 0); the left end is its mirror image. */
+    static final float PASS_Z = 0.54f, PASS_D = 0.2f, DONT_Z = 0.36f, DONT_D = 0.14f, FIELD_Z = 0.15f, FIELD_D = 0.26f;
+    static final float LINE_X = 1.62f, LINE_W = 1.8f;
+    static final float COME_X = 1.47f, COME_W = 1.5f, COME_Z = -0.15f, COME_D = 0.3f, DC_Z = -0.40f, DC_D = 0.18f;
+    static final float BIG_X = 2.38f, BIG_W = 0.3f, BIG6_Z = -0.13f, BIG8_Z = -0.39f, BIG_D = 0.24f;
+    static final float PLACE_X0 = 0.87f, PLACE_W = 0.3f, PLACE_Z = -0.78f, PLACE_D = 0.5f;
+    /** The middle: hardways, any seven, the one-roll numbers, any craps. */
+    static final float MID_W = 0.58f, MID_D = 0.22f;
+    static final Vector3f BOWL = new Vector3f(0, TOP, 0.5f);
+    private static final float DIE = 0.14f;
 
-    /** The puck: white "ON" on the point's place box, black "OFF" when there is none. */
-    private TextDisplay puck;
+    /** The puck at each end. */
+    private final TextDisplay[] pucks = new TextDisplay[2];
+    private List<Map<CrapsBet, Cell>> ends;
 
     CrapsTable(UUID id, String world, int x, int y, int z, int facing) {
         super(id, world, x, y, z, facing);
@@ -50,6 +59,7 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
         return plugin.craps();
     }
 
+    /** A place number's box, x at the right end (the 4 nearest the middle). */
     static float placeX(int n) {
         int k = switch (n) {
             case 4 -> 0;
@@ -59,28 +69,74 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
             case 9 -> 4;
             default -> 5;
         };
-        return -0.9f + PLACE_W * k;
+        return PLACE_X0 + PLACE_W * k;
+    }
+
+    private static Cell at(float side, float x, float z, float w, float d, Material m, String text) {
+        return new Cell(new Vector3f(side * x, TOP, z), w, d, m, text);
+    }
+
+    /** One end's cells: side 1 for the right end, -1 for the left. */
+    private static Map<CrapsBet, Cell> end(float side) {
+        Map<CrapsBet, Cell> out = new LinkedHashMap<>();
+        out.put(CrapsBet.of(CrapsBet.Type.PASS), at(side, LINE_X, PASS_Z, LINE_W, PASS_D, Material.WHITE_CONCRETE, "PASS LINE"));
+        out.put(CrapsBet.of(CrapsBet.Type.DONT_PASS), at(side, LINE_X, DONT_Z, LINE_W, DONT_D, Material.BLACK_CONCRETE, "DON'T PASS"));
+        out.put(CrapsBet.of(CrapsBet.Type.FIELD), at(side, LINE_X, FIELD_Z, LINE_W, FIELD_D, Material.YELLOW_CONCRETE, "FIELD"));
+        out.put(CrapsBet.of(CrapsBet.Type.COME), at(side, COME_X, COME_Z, COME_W, COME_D, Material.RED_CONCRETE, "COME"));
+        out.put(CrapsBet.of(CrapsBet.Type.DONT_COME), at(side, COME_X, DC_Z, COME_W, DC_D, Material.BLACK_CONCRETE, "DON'T COME"));
+        out.put(new CrapsBet(CrapsBet.Type.BIG, 6), at(side, BIG_X, BIG6_Z, BIG_W, BIG_D, Material.RED_TERRACOTTA, "6"));
+        out.put(new CrapsBet(CrapsBet.Type.BIG, 8), at(side, BIG_X, BIG8_Z, BIG_W, BIG_D, Material.RED_TERRACOTTA, "8"));
+        for (int n : new int[] {4, 5, 6, 8, 9, 10}) {
+            out.put(new CrapsBet(CrapsBet.Type.PLACE, n), at(side, placeX(n), PLACE_Z, PLACE_W, PLACE_D, Material.LIGHT_BLUE_CONCRETE, Integer.toString(n)));
+        }
+        return out;
+    }
+
+    /** The middle, shared by both ends. */
+    private static Map<CrapsBet, Cell> middle() {
+        Map<CrapsBet, Cell> out = new LinkedHashMap<>();
+        out.put(new CrapsBet(CrapsBet.Type.HARD, 6), at(1, -0.3f, -0.88f, MID_W, MID_D, Material.MAGENTA_CONCRETE, "H6"));
+        out.put(new CrapsBet(CrapsBet.Type.HARD, 10), at(1, 0.3f, -0.88f, MID_W, MID_D, Material.MAGENTA_CONCRETE, "H10"));
+        out.put(new CrapsBet(CrapsBet.Type.HARD, 8), at(1, -0.3f, -0.64f, MID_W, MID_D, Material.MAGENTA_CONCRETE, "H8"));
+        out.put(new CrapsBet(CrapsBet.Type.HARD, 4), at(1, 0.3f, -0.64f, MID_W, MID_D, Material.MAGENTA_CONCRETE, "H4"));
+        out.put(CrapsBet.of(CrapsBet.Type.ANY_SEVEN), at(1, 0, -0.40f, 2 * MID_W + 0.02f, 0.2f, Material.RED_CONCRETE, "ANY 7"));
+        out.put(CrapsBet.of(CrapsBet.Type.ACES), at(1, -0.3f, -0.18f, MID_W, 0.2f, Material.ORANGE_CONCRETE, "2"));
+        out.put(CrapsBet.of(CrapsBet.Type.BOXCARS), at(1, 0.3f, -0.18f, MID_W, 0.2f, Material.ORANGE_CONCRETE, "12"));
+        out.put(CrapsBet.of(CrapsBet.Type.ACE_DEUCE), at(1, -0.3f, 0.04f, MID_W, 0.2f, Material.ORANGE_CONCRETE, "3"));
+        out.put(CrapsBet.of(CrapsBet.Type.YO), at(1, 0.3f, 0.04f, MID_W, 0.2f, Material.ORANGE_CONCRETE, "11"));
+        out.put(CrapsBet.of(CrapsBet.Type.ANY_CRAPS), at(1, 0, 0.26f, 2 * MID_W + 0.02f, 0.2f, Material.RED_CONCRETE, "CRAPS"));
+        return out;
     }
 
     @Override
     protected Map<CrapsBet, Cell> layout() {
-        Map<CrapsBet, Cell> out = new LinkedHashMap<>();
-        out.put(CrapsBet.of(CrapsBet.Type.PASS), new Cell(new Vector3f(0, TOP, PASS_Z), LINE_W, LINE_D, Material.WHITE_CONCRETE, "PASS LINE"));
-        out.put(CrapsBet.of(CrapsBet.Type.DONT_PASS), new Cell(new Vector3f(0, TOP, DONT_Z), LINE_W, LINE_D, Material.BLACK_CONCRETE, "DON'T PASS"));
-        out.put(CrapsBet.of(CrapsBet.Type.FIELD), new Cell(new Vector3f(0, TOP, FIELD_Z), LINE_W, FIELD_D, Material.YELLOW_CONCRETE, "FIELD"));
-        String[][] props = {{"HARD", "4"}, {"HARD", "6"}, {"HARD", "8"}, {"HARD", "10"}, {"ANY_SEVEN", "ANY 7"}, {"ANY_CRAPS", "CRAPS"},
-                {"YO", "YO 11"}, {"ACES", "2"}, {"ACE_DEUCE", "3"}, {"BOXCARS", "12"}};
-        for (int k = 0; k < props.length; k++) {
-            CrapsBet bet = props[k][0].equals("HARD") ? new CrapsBet(CrapsBet.Type.HARD, Integer.parseInt(props[k][1]))
-                    : CrapsBet.of(CrapsBet.Type.valueOf(props[k][0]));
-            String text = bet.type() == CrapsBet.Type.HARD ? "H" + bet.number() : props[k][1];
-            out.put(bet, new Cell(new Vector3f(-1.215f + PROP_W * k, TOP, PROP_Z), PROP_W, PROP_D, CrapsBoard.material(bet), text));
+        return ends().getFirst();
+    }
+
+    @Override
+    protected List<Map<CrapsBet, Cell>> ends() {
+        if (ends == null) {
+            Map<CrapsBet, Cell> right = end(1);
+            right.putAll(middle());
+            ends = List.of(right, end(-1));
         }
-        for (int n : new int[] {4, 5, 6, 8, 9, 10}) {
-            out.put(new CrapsBet(CrapsBet.Type.PLACE, n), new Cell(new Vector3f(placeX(n), TOP, PLACE_Z), PLACE_W, PLACE_D, Material.LIGHT_BLUE_CONCRETE,
-                    Integer.toString(n)));
-        }
-        return out;
+        return ends;
+    }
+
+    /** Come bets moved to a number sit in its box, low for come and high for don't come; odds sit beside their line bet. */
+    @Override
+    protected Cell chipCell(CrapsBet bet, int end) {
+        float side = end == 1 ? -1 : 1;
+        return switch (bet.type()) {
+            case COME, DONT_COME -> {
+                if (bet.number() == 0) yield super.chipCell(bet, end);
+                float z = bet.type() == CrapsBet.Type.COME ? PLACE_Z + 0.12f : PLACE_Z - 0.15f;
+                yield at(side, placeX(bet.number()), z, 0.16f, 0.16f, null, null);
+            }
+            case PASS_ODDS -> at(side, LINE_X + 0.3f, PASS_Z, 0.16f, 0.16f, null, null);
+            case DONT_PASS_ODDS -> at(side, LINE_X + 0.3f, DONT_Z, 0.16f, 0.14f, null, null);
+            default -> super.chipCell(bet, end);
+        };
     }
 
     @Override
@@ -98,28 +154,34 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
         for (int i = 0; i < 2; i++) {
             model(plugin, at, Settings.dieModel(5 + i), new Vector3f(BOWL.x + (i - 0.5f) * 0.1f, TOP + 0.06f - 0.25f * DIE, BOWL.z), DIE, 0.3f * i);
         }
-        puck = text(plugin, at, 1f);
-        puck.setBillboard(Display.Billboard.FIXED);
+        for (int i = 0; i < 2; i++) {
+            pucks[i] = text(plugin, at, 1f);
+            pucks[i].setBillboard(Display.Billboard.FIXED);
+        }
         drawPuck();
         return clickable(plugin, at(w, BOWL.x, TOP - 0.02f, BOWL.z), 0.34f, 0.2f);
     }
 
     @Override
     protected void clearedParts() {
-        puck = null;
+        pucks[0] = pucks[1] = null;
     }
 
-    /** The puck sits on the point's place box, or off to the side. */
+    /** Each end's puck: white side up (ON) on the point's box, black side up (OFF) in the don't come bar. */
     private void drawPuck() {
-        if (puck == null || !puck.isValid()) return;
         int point = book == null ? 0 : plugin.craps().point(book);
-        float x = point == 0 ? -1.3f : placeX(point), z = PLACE_Z - 0.08f;
-        puck.text(MiniText.of(point == 0 ? "<white><b>OFF" : "<black><b>ON"));
-        puck.setBackgroundColor(point == 0 ? Color.fromARGB(255, 20, 20, 24) : Color.fromARGB(255, 245, 245, 240));
-        Vector3f pos = new Vector3f(x, TOP + 0.012f, z).rotate(turn());
-        puck.setInterpolationDelay(0);
-        puck.setInterpolationDuration(6);
-        puck.setTransformation(new Transformation(pos, new Quaternionf(turn()).rotateX((float) -Math.PI / 2), new Vector3f(0.4f), new Quaternionf()));
+        for (int i = 0; i < 2; i++) {
+            TextDisplay puck = pucks[i];
+            if (puck == null || !puck.isValid()) continue;
+            float side = i == 0 ? 1 : -1;
+            float x = side * (point == 0 ? COME_X - COME_W / 2 + 0.12f : placeX(point)), z = point == 0 ? DC_Z + 0.02f : PLACE_Z - 0.1f;
+            puck.text(MiniText.of(point == 0 ? "<white><b>OFF" : "<black><b>ON"));
+            puck.setBackgroundColor(point == 0 ? Color.fromARGB(255, 20, 20, 24) : Color.fromARGB(255, 245, 245, 240));
+            Vector3f pos = new Vector3f(x, TOP + 0.012f, z).rotate(turn());
+            puck.setInterpolationDelay(0);
+            puck.setInterpolationDuration(6);
+            puck.setTransformation(new Transformation(pos, new Quaternionf(turn()).rotateX((float) -Math.PI / 2), new Vector3f(0.4f), new Quaternionf()));
+        }
     }
 
     @Override
@@ -129,12 +191,15 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
         // The two dice fly from the bowl, tumbling, and land on the felt.
         int[] v = {r.a(), r.b()};
         ItemDisplay[] dice = new ItemDisplay[2];
-        float[] landX = {-0.18f, 0.12f};
+        // Thrown to the far end, as a shooter must: to one end or the other.
+        float side = java.util.concurrent.ThreadLocalRandom.current().nextBoolean() ? 1 : -1;
+        float[] landX = {side * 1.95f, side * 2.12f};
+        float[] landZ = {-0.25f, -0.12f};
         for (int i = 0; i < 2; i++) {
             dice[i] = model(plugin, at, Settings.dieModel(1 + (i * 3)), new Vector3f(BOWL.x, TOP + 0.1f, BOWL.z), DIE, 0);
             shown.add(dice[i]);
         }
-        int steps = 8;
+        int steps = 10;
         for (int s = 1; s <= steps; s++) {
             int k = s;
             Roulette.later(plugin, () -> {
@@ -143,14 +208,14 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
                 for (int i = 0; i < 2; i++) {
                     if (!dice[i].isValid()) continue;
                     float x = BOWL.x + (landX[i] - BOWL.x) * f;
-                    float z = BOWL.z + (LAND_Z + 0.04f * i - BOWL.z) * f;
-                    float y = TOP + 0.5f * DIE + 0.35f * (float) Math.sin(Math.PI * f);
+                    float z = BOWL.z + (landZ[i] - BOWL.z) * f;
+                    float y = TOP + 0.5f * DIE + 0.55f * (float) Math.sin(Math.PI * f);
                     Quaternionf spin = new Quaternionf(turn()).rotateXYZ(2.1f * k + i, 1.7f * k, 0.9f * k * (i + 1));
                     dice[i].setInterpolationDelay(0);
                     dice[i].setInterpolationDuration(3);
                     dice[i].setTransformation(new Transformation(new Vector3f(x, y, z).rotate(turn()), spin, new Vector3f(DIE), new Quaternionf()));
                 }
-                if (k == steps) w.playSound(at(w, 0, TOP, LAND_Z), Sound.BLOCK_WOOD_HIT, 0.9f, 1.4f);
+                if (k == steps) w.playSound(at(w, landX[0], TOP, landZ[0]), Sound.BLOCK_WOOD_HIT, 0.9f, 1.4f);
             }, 3L * k);
         }
         // Then they lie still, face up.
@@ -158,7 +223,7 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
             if (!spawned()) return;
             for (int i = 0; i < 2; i++) {
                 if (dice[i].isValid()) dice[i].remove();
-                float x = landX[i], z = LAND_Z + 0.04f * i;
+                float x = landX[i], z = landZ[i];
                 shown.add(model(plugin, at, Settings.dieModel(v[i]), new Vector3f(x, TOP - 0.25f * DIE, z), DIE, 0.25f * (i - 0.5f)));
                 shown.add(plainBlock(plugin, at, Material.WHITE_CONCRETE, new Vector3f(x, TOP + 0.035f, z), new Vector3f(0.07f)));
                 TextDisplay t = text(plugin, at, 1f);
@@ -170,7 +235,7 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
                 plugin.looks().plainOnly(t);
                 shown.add(t);
             }
-            w.playSound(at(w, 0, TOP, LAND_Z), Sound.BLOCK_WOOD_PLACE, 0.9f, 1.1f);
+            w.playSound(at(w, landX[0], TOP, landZ[0]), Sound.BLOCK_WOOD_PLACE, 0.9f, 1.1f);
         }, 3L * steps + 3);
         return 3 * steps + 18;
     }
@@ -188,7 +253,7 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
 
     @Override
     protected Vector3f dealerFeet() {
-        return new Vector3f(0.6f, 0, -1.55f);
+        return new Vector3f(0, 0, -1.65f); // the boxman, behind the middle
     }
 
     @Override
@@ -198,7 +263,7 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
 
     @Override
     protected Vector3f labelSpot() {
-        return new Vector3f(-0.6f, TOP + 1.05f, Z0 + 0.05f);
+        return new Vector3f(1.1f, TOP + 1.05f, Z0 + 0.05f);
     }
 
     @Override

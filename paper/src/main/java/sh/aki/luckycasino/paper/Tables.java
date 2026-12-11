@@ -66,7 +66,7 @@ final class Tables implements Listener {
             case "holdem" -> new HoldemTable(id, world, x, y, z, facing);
             case "craps" -> new CrapsTable(id, world, x, y, z, facing);
             case "race" -> new RaceTable(id, world, x, y, z, facing);
-            case "keno" -> new KenoSign(id, world, x, y, z, facing);
+            case "keno" -> new KenoMachine(id, world, x, y, z, facing);
             case "top" -> new TopBoard(id, world, x, y, z, facing);
             default -> null;
         };
@@ -101,13 +101,27 @@ final class Tables implements Listener {
         }
     }
 
+    /** Puts a table down, or returns null when it would overlap one already there. */
     Table place(String game, World w, int x, int y, int z, int facing) {
         Table t = create(game, UUID.randomUUID(), w.getName(), x, y, z, facing);
         if (t == null) throw new IllegalArgumentException("unknown game " + game);
+        if (overlaps(t, w)) return null;
         tables.put(t.id, t);
         save();
         t.spawn(plugin);
         return t;
+    }
+
+    /** Whether a new table would stand in another's space: their barriers would get mixed up. */
+    private boolean overlaps(Table t, World w) {
+        List<org.bukkit.block.Block> mine = t.footprint(w);
+        for (Table o : tables.values()) {
+            if (!o.world.equals(t.world) || Math.abs(o.x - t.x) > 9 || Math.abs(o.z - t.z) > 9 || Math.abs(o.y - t.y) > 3) continue;
+            if (o.x == t.x && o.y == t.y && o.z == t.z) return true;
+            for (org.bukkit.block.Block b : mine) if (o.covers(b)) return true;
+            for (org.bukkit.block.Block b : o.footprint(w)) if (t.covers(b)) return true;
+        }
+        return false;
     }
 
     boolean remove(Table t) {

@@ -46,6 +46,10 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
     protected O result;
 
     private final Map<Entity, B> cells = new HashMap<>();
+    /** Which end of the table each click box is on (craps has the same layout at both ends). */
+    private final Map<Entity, Integer> cellEnd = new HashMap<>();
+    /** The end each player last bet at, for where their chips go. */
+    private final Map<UUID, Integer> playerEnd = new HashMap<>();
     protected Interaction main;
     protected TextDisplay label;
     protected Dealer dealer;
@@ -65,6 +69,18 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
     protected record Cell(Vector3f centre, float width, float depth, Material plain, String text) {}
 
     protected abstract Map<B, Cell> layout();
+
+    /** The layout at each end of the table: most tables have one; the first holds the shared middle too. */
+    protected List<Map<B, Cell>> ends() {
+        return List.of(layout());
+    }
+
+    /** Where a player's chips on {@code bet} go, at the end they bet at; null when nowhere on the layout. */
+    protected Cell chipCell(B bet, int end) {
+        List<Map<B, Cell>> all = ends();
+        Cell c = end < all.size() ? all.get(end).get(bet) : null;
+        return c != null ? c : all.getFirst().get(bet);
+    }
 
     /** The table, models and plain blocks, the main part; returns the main part's click box. */
     protected abstract Interaction buildTable(LuckyCasinoPlugin plugin, World w, Location at);
@@ -111,7 +127,10 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
     protected final void build(LuckyCasinoPlugin plugin, World w, Location at) {
         book(plugin);
         main = buildTable(plugin, w, at);
-        for (Map.Entry<B, Cell> e : layout().entrySet()) cell(plugin, at, e.getKey(), e.getValue());
+        List<Map<B, Cell>> all = ends();
+        for (int end = 0; end < all.size(); end++) {
+            for (Map.Entry<B, Cell> e : all.get(end).entrySet()) cell(plugin, at, e.getKey(), e.getValue(), end);
+        }
         dealer = new Dealer(plugin, this, at, dealerFeet());
         Vector3f l = labelSpot();
         label = text(plugin, at(w, l.x, l.y, l.z), 0.4f);
@@ -119,7 +138,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         labels();
     }
 
-    private void cell(LuckyCasinoPlugin plugin, Location at, B bet, Cell c) {
+    private void cell(LuckyCasinoPlugin plugin, Location at, B bet, Cell c, int end) {
         if (c.plain() != null) {
             plainBlock(plugin, at, c.plain(), new Vector3f(c.centre().x, TOP + 0.003f, c.centre().z),
                     new Vector3f(c.width() - 0.012f, 0.002f, c.depth() - 0.012f));
@@ -142,7 +161,9 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             for (int j = 0; j < deep; j++) {
                 float sx = c.centre().x - c.width() / 2 + sw * (i + 0.5f), sz = c.centre().z - c.depth() / 2 + sd * (j + 0.5f);
                 // Tops above the barrier under the table (y 1), so clicks reach them.
-                cells.put(clickable(plugin, at(at.getWorld(), sx, TOP - 0.02f, sz), Math.min(sw, sd) - 0.01f, 0.075f), bet);
+                Interaction box = clickable(plugin, at(at.getWorld(), sx, TOP - 0.02f, sz), Math.min(sw, sd) - 0.01f, 0.075f);
+                cells.put(box, bet);
+                cellEnd.put(box, end);
             }
         }
     }
@@ -167,6 +188,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             plugin.lang().send(p, "game.closed");
             return;
         }
+        playerEnd.put(p.getUniqueId(), cellEnd.getOrDefault(part, 0));
         book.place(p, b);
     }
 
@@ -216,13 +238,13 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         if (!spawned() || book == null) return;
         Location at = base(label.getWorld());
         List<Long> values = service(plugin).settings().chips();
-        Map<B, Cell> layout = layout();
-        Map<B, Integer> players = new HashMap<>();
+        Map<Cell, Integer> players = new HashMap<>();
         for (Map.Entry<UUID, Map<B, Long>> e : book.all().entrySet()) {
+            int end = playerEnd.getOrDefault(e.getKey(), 0);
             for (Map.Entry<B, Long> b : e.getValue().entrySet()) {
-                Cell c = layout.get(b.getKey());
+                Cell c = chipCell(b.getKey(), end);
                 if (c == null) continue;
-                int k = players.merge(b.getKey(), 1, Integer::sum) - 1;
+                int k = players.merge(c, 1, Integer::sum) - 1;
                 long amount = b.getValue();
                 int colour = 0;
                 for (int i = 0; i < values.size(); i++) if (values.get(i) <= amount) colour = i;
@@ -332,6 +354,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
     @Override
     protected void cleared() {
         cells.clear();
+        cellEnd.clear();
         main = null;
         label = null;
         dealer = null;

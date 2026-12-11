@@ -14,7 +14,7 @@ class KenoTest {
     void everyPickCountReturnsAboutNinetyPercent() {
         for (int picks = 1; picks <= Keno.MAX_PICKS; picks++) {
             double r = Keno.returned(picks);
-            assertTrue(r > 0.88 && r < 0.925, picks + " picks returns " + r);
+            assertTrue(r > 0.87 && r < 0.91, picks + " picks returns " + r);
             double sum = 0;
             for (int h = 0; h <= picks; h++) sum += Keno.chance(picks, h);
             assertEquals(1, sum, 1e-9);
@@ -36,7 +36,7 @@ class KenoTest {
             }
             assertEquals(Keno.DRAWN, s.size());
         }
-        for (int n = 1; n <= Keno.NUMBERS; n++) assertEquals(5000, seen[n], 300, "number " + n);
+        for (int n = 1; n <= Keno.NUMBERS; n++) assertEquals(5000, seen[n], 300, "number " + n); // 20,000 draws of 20 of 80
     }
 
     @Test
@@ -56,6 +56,6 @@ class KenoTest {
         assertEquals(36, Keno.payout(10, 1, 1));
         assertEquals(3, Keno.payout(1, 1, 1));
         assertEquals(0, Keno.payout(10, 1, 0));
-        assertEquals(20, Keno.payout(10, 10, 0));
+        assertEquals(30, Keno.payout(10, 10, 0));
     }
 }

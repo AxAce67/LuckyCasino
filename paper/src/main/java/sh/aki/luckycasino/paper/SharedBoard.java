@@ -94,6 +94,7 @@ abstract class SharedBoard<B extends Wager<O>, O> implements Menu {
                 if (!e.getKey().equals(me)) others += e.getValue().getOrDefault(bet, 0L);
             }
             if (others > 0) lore.add(lang.get(player, "roulette.others", Lang.tag("bet", game.money(others))));
+            moreLore(bet, mine, lore);
             lore.add(lang.get(player, "game.pays", Lang.tag("pays", game.pays(bet))));
             meta.lore(lore);
             boolean won = shown != null && !playing && Book.won(bet, shown);
@@ -164,6 +165,9 @@ abstract class SharedBoard<B extends Wager<O>, O> implements Menu {
             default -> clickOther(slot, type);
         }
     }
+
+    /** More lines for a bet's item: what else of the player's rides there (craps: come bets, odds). */
+    protected void moreLore(B bet, Map<B, Long> mine, List<Component> lore) {}
 
     /** Clicks on the game's own slots (a page button, say). */
     protected void clickOther(int slot, ClickType type) {}
