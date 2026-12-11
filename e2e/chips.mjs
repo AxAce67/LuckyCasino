@@ -18,20 +18,39 @@ if (win) {
   await a.clickWindow(first + 2, 0, 0);
   check(!!await waitLine(a, /Your bet is now ¥100 at every game/, 3000), 'picking a chip sets the bet');
 }
+// The + and - buttons: one step up twice, ten steps down once is refused below one step... then 120 by hand.
+await wait(500);
+a.chat('/casino bet');
+const fine = await Promise.race([new Promise(r => a.once('windowOpen', r)), wait(3000).then(() => null)]);
+if (fine) {
+  await wait(300);
+  await a.clickWindow(23, 0, 0); // +1 step (10 here)
+  await wait(200);
+  await a.clickWindow(23, 0, 0);
+  await wait(200);
+  const shown = JSON.stringify(fine.slots[22]?.customName ?? '');
+  check(/120/.test(shown), `+ twice: ¥120 in the middle (${shown.slice(0, 80)})`);
+  a.lines = [];
+  a.closeWindow(fine);
+  check(!!await waitLine(a, /Your bet is now ¥120/, 3000), 'closing tells the new amount once');
+}
 await wait(500);
 a.lines = [];
 a.chat('/casino bet 500');
 check(!!await waitLine(a, /Your bet is now ¥500/, 3000), '/casino bet 500');
 check(a.raw.some(l => l.startsWith('[Casino] ')), 'chat carries the casino mark');
 a.lines = [];
+a.chat('/casino bet 130');
+check(!!await waitLine(a, /Your bet is now ¥130/, 3000), 'any amount in steps: ¥130');
+a.lines = [];
 a.chat('/casino bet 123');
-check(!!await waitLine(a, /Pick one of: ¥10, ¥50/, 3000), 'an amount not in the list is refused with the list');
+check(!!await waitLine(a, /steps of ¥10/, 3000), 'an amount off the steps is refused');
 
 // The same amount at another game: the slot menu shows it.
 a.chat('/casino slot');
 const slot = await Promise.race([new Promise(r => a.once('windowOpen', r)), wait(3000).then(() => null)]);
 const text = o => JSON.stringify(o ?? '');
-check(!!slot && slot.slots.some(i => i && /500/.test(text(i.customName)) && /Bet|bet/.test(text(i.customName))), 'the slot menu bets the chosen ¥500');
+check(!!slot && slot.slots.some(i => i && /130/.test(text(i.customName)) && /Bet|bet/.test(text(i.customName))), 'the slot menu bets the chosen ¥130');
 if (slot) a.closeWindow(slot);
 a.chat('/casino bet 10');
 await wait(500);

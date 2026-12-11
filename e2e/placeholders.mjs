@@ -34,7 +34,9 @@ a.chat('/casino me');
 const me = await waitLine(a, /This week: (\d+) rounds, bet ¥[0-9,]+, ([+-])(¥[0-9,]+)/, 3000);
 const [, plays, sign, net] = me.match(/This week: (\d+) rounds, bet ¥[0-9,]+, ([+-])(¥[0-9,]+)/);
 const p = await parse('P=%luckycasino_week_plays% N=%luckycasino_week_net_raw% T=%luckycasino_today_bet_raw%');
-check(p === `P=${plays} N=${sign === '-' ? '-' : ''}${amount(net)} T=${Number(plays) * 10}`, `own totals: ${p}`);
+// Today's bets: at least this run's two ¥10 spins, at most the week's (earlier days are not today).
+const today = Number(p.match(/T=(\d+)/)?.[1] ?? -1);
+check(p.startsWith(`P=${plays} N=${sign === '-' ? '-' : ''}${amount(net)} `) && today >= 20 && today <= Number(plays) * 10, `own totals: ${p}`);
 
 const top = await parse('%luckycasino_top_week_1_name%|%luckycasino_top_week_11_name%|%luckycasino_top_best_9_name%');
 check(/^\S+\|%luckycasino_top_week_11_name%\|\S+$/.test(top ?? ''), `leaderboard placeholders: ${top}`);

@@ -7,9 +7,13 @@ import org.bukkit.persistence.PersistentDataType;
 
 /**
  * The amount a player bets, the same at every game: one chip at the roulette layout, the bet on a slot spin, the
- * ante at hold'em. Kept with the player, so it stays across games and restarts.
+ * ante at hold'em. Any amount in steps of {@code bet-step} (100 by default); the chips are quick picks. Kept with
+ * the player, so it stays across games and restarts.
  */
 final class Chips {
+    /** Far beyond any sensible bet; keeps sums of bets well inside a long. */
+    static final long MOST = 1_000_000_000_000L;
+
     private final LuckyCasinoPlugin plugin;
     private final NamespacedKey key;
 
@@ -22,25 +26,42 @@ final class Chips {
         return plugin.settings().chips();
     }
 
-    /** The player's chip; the smallest when they never chose or their amount is no longer in the config. */
+    long step() {
+        return plugin.settings().betStep();
+    }
+
+    /** One of the chips, or a whole number of steps. */
+    boolean valid(long amount) {
+        return values().contains(amount) || (amount >= step() && amount <= MOST && amount % step() == 0);
+    }
+
+    /** The player's bet; the smallest chip when they never chose or theirs no longer fits the config. */
     long get(Player p) {
         Long v = p.getPersistentDataContainer().get(key, PersistentDataType.LONG);
-        List<Long> values = values();
-        return v != null && values.contains(v) ? v : values.getFirst();
+        return v != null && valid(v) ? v : values().getFirst();
     }
 
-    int index(Player p) {
-        return values().indexOf(get(p));
-    }
-
-    /** The next chip up ({@code by} 1) or down (-1), going round. */
+    /** The next chip up ({@code by} 1) or down (-1) from the bet, going round. */
     long step(Player p, int by) {
         List<Long> values = values();
-        return set(p, values.get(Math.floorMod(index(p) + by, values.size())));
+        long now = get(p);
+        if (by > 0) {
+            for (long v : values) if (v > now) return set(p, v);
+            return set(p, values.getFirst());
+        }
+        for (int i = values.size() - 1; i >= 0; i--) if (values.get(i) < now) return set(p, values.get(i));
+        return set(p, values.getLast());
+    }
+
+    /** The bet moved by {@code amount} (negative: down), kept to at least one step. */
+    long add(Player p, long amount) {
+        long next = Math.min(MOST, Math.max(step(), get(p) + amount));
+        next -= next % step();
+        return set(p, Math.max(step(), next));
     }
 
     long set(Player p, long amount) {
-        if (!values().contains(amount)) return get(p);
+        if (!valid(amount)) return get(p);
         p.getPersistentDataContainer().set(key, PersistentDataType.LONG, amount);
         return amount;
     }
@@ -49,7 +70,7 @@ final class Chips {
         return set(p, values().getLast());
     }
 
-    /** The biggest chip, which wins the whole slot jackpot. */
+    /** The biggest chip: a bet of it or more wins the whole slot jackpot. */
     long biggest() {
         return values().getLast();
     }

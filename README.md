@@ -140,9 +140,10 @@ The plugin builds `plugins/LuckyCasino/luckycasino.zip` from `plugins/LuckyCasin
 ## Choosing your bet
 
 One amount for every game: a chip on a layout, a slot spin, a blackjack hand, the hold'em ante. Sneak and
-right-click any table (or type `/casino bet`) for the chips, from ¥100 to ¥100,000 by default, and click one.
-Left-click at a table still steps through them one by one. `chips` in the config sets the amounts; there is no
-most per bet unless a game's `max-bet` sets one. At roulette and the other shared tables, the chip menu also
+right-click any table (or type `/casino bet`) and click a chip (¥100 to ¥100,000 by default), or move the amount
+with the + and - buttons in steps of ¥100, ¥1,000 and ¥10,000. `/casino bet 1200` sets it directly. Left-click at
+a table still steps through the chips. `chips` and `bet-step` in the config set the amounts; there is no most
+per bet unless a game's `max-bet` sets one. At roulette and the other shared tables, the chip menu also
 opens the betting board; at keno, the game in a menu.
 
 ## Blackjack at a table

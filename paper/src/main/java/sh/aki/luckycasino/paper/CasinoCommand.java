@@ -379,9 +379,8 @@ final class CasinoCommand implements TabExecutor {
         } catch (NumberFormatException e) {
             amount = -1;
         }
-        if (!plugin.chips().values().contains(amount)) {
-            lang.send(p, "chips.unknown", Lang.tag("amounts", String.join(", ",
-                    plugin.chips().values().stream().map(v -> plugin.money().format(v)).toList())));
+        if (!plugin.chips().valid(amount)) {
+            lang.send(p, "chips.unknown", Lang.tag("amount", plugin.money().format(plugin.chips().step())));
             return;
         }
         plugin.chips().set(p, amount);
@@ -402,7 +401,7 @@ final class CasinoCommand implements TabExecutor {
         if (args.length == 2 && args[0].equalsIgnoreCase("pause")) return List.of("1", "24", "168");
         if (args.length == 2 && args[0].equalsIgnoreCase("vip")) return List.of("claim");
         if (args.length == 2 && args[0].equalsIgnoreCase("bet")) {
-            return plugin.chips().values().stream().map(String::valueOf).filter(s -> s.startsWith(args[1])).toList();
+            return plugin.chips().values().stream().map(String::valueOf).filter(v -> v.startsWith(args[1])).toList();
         }
         if (args.length == 2 && (args[0].equalsIgnoreCase("log") || (args[0].equalsIgnoreCase("stats") && sender.hasPermission("luckycasino.stats.others")))) {
             return org.bukkit.Bukkit.getOnlinePlayers().stream().map(Player::getName)

@@ -6,10 +6,13 @@
 language: auto
 
 # Amounts players bet in, the same at every game: one chip on a layout, the bet on a slot spin or a blackjack
-# hand, the ante at hold'em. Smallest first, up to 7 (each has its own chip colour). Players pick theirs by
-# sneaking and right-clicking any table, or with /casino bet. The biggest one wins the whole slot jackpot.
-# No most per bet beyond this: chips on a layout add up (each game's max-bet can cap that; 0 is no cap).
+# hand, the ante at hold'em. Players pick theirs by sneaking and right-clicking any table, or with /casino bet.
+# The chips are quick picks, smallest first, up to 7 (each has its own chip colour); a bet of the biggest or
+# more wins the whole slot jackpot.
 chips: [100, 500, 1000, 5000, 10000, 50000, 100000]
+# Any amount in steps of this works too (the menu's + and - buttons, /casino bet 1200). There is no most per bet
+# unless a game's max-bet sets one.
+bet-step: 100
 
 # Resource pack with the pictures (slot symbols and more).
 # Players who decline it still play: they see the plain items the pictures are drawn over.

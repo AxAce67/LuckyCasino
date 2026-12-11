@@ -16,7 +16,7 @@ import sh.aki.luckycasino.core.blackjack.Shoe;
 /** config.yml, checked as a whole: a bad edit is refused and the old settings stay. */
 record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, BlackjackSettings blackjack, RouletteSettings roulette,
                 TableGameSettings baccarat, TableGameSettings sicbo, TableGameSettings bigsix, TableGameSettings craps, TableGameSettings race, HoldemSettings holdem, KenoSettings keno,
-                AnnounceSettings announce, LogSettings log, VipSettings vip, String language, List<Long> chips) {
+                AnnounceSettings announce, LogSettings log, VipSettings vip, String language, List<Long> chips, long betStep) {
 
     /** Big wins told to everyone: won at least {@code minWin}, or paid {@code multiplier} times the bet (0: never). */
     record AnnounceSettings(long minWin, long multiplier, String webhook) {}
@@ -148,7 +148,14 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
                 tableGame(c, "baccarat", 15, chips), tableGame(c, "sicbo", 20, chips), tableGame(c, "bigsix", 20, chips),
                 tableGame(c, "craps", 20, chips), tableGame(c, "race", 20, chips), holdem(c.getConfigurationSection("holdem"), chips),
                 new KenoSettings(chips), announce(c.getConfigurationSection("announce")), log(c.getConfigurationSection("log")),
-                vip(c.getConfigurationSection("vip")), language(c.getString("language", "auto")), chips);
+                vip(c.getConfigurationSection("vip")), language(c.getString("language", "auto")), chips, betStep(c));
+    }
+
+    /** Bets go up and down in this much, from it up; the chips are quick picks. */
+    private static long betStep(FileConfiguration c) {
+        long step = c.getLong("bet-step", 100);
+        if (step <= 0) throw new IllegalArgumentException("bet-step must be 1 or more");
+        return step;
     }
 
     static final List<Long> DEFAULT_CHIPS = List.of(100L, 500L, 1_000L, 5_000L, 10_000L, 50_000L, 100_000L);
