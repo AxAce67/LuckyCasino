@@ -116,19 +116,6 @@ final class CasinoCommand implements TabExecutor {
                 if (t == null || !plugin.tables().remove(t)) lang.send(p, "no-table");
                 else lang.send(p, "removed");
             }
-            case "build" -> {
-                if (!admin(sender)) return true;
-                if (!(sender instanceof Player p)) {
-                    lang.send(sender, "players-only");
-                    return true;
-                }
-                String step = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
-                switch (step) {
-                    case "confirm" -> plugin.builder().confirm(p);
-                    case "undo" -> plugin.builder().undo(p);
-                    default -> plugin.builder().ask(p);
-                }
-            }
             case "reload" -> {
                 if (!admin(sender)) return true;
                 try {
@@ -266,12 +253,11 @@ final class CasinoCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> subs = sender.hasPermission("luckycasino.admin")
-                    ? List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "odds", "top", "me", "limit", "pause", "place", "remove", "build", "reload")
+                    ? List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "odds", "top", "me", "limit", "pause", "place", "remove", "reload")
                     : List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "odds", "top", "me", "limit", "pause");
             return subs.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("place")) return Tables.GAMES;
-        if (args.length == 2 && args[0].equalsIgnoreCase("build") && sender.hasPermission("luckycasino.admin")) return List.of("confirm", "undo");
         if (args.length == 2 && args[0].equalsIgnoreCase("top")) return List.of("week", "all", "best");
         if (args.length == 2 && args[0].equalsIgnoreCase("limit")) return List.of("1000", "10000", "off");
         if (args.length == 2 && args[0].equalsIgnoreCase("pause")) return List.of("1", "24", "168");

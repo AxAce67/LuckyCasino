@@ -67,7 +67,6 @@ In-game money only. Selling chips or spins for real money breaks the Minecraft E
 | `/casino pause <hours>` | No betting for a while; can't be undone | `luckycasino.play` |
 | `/casino place <game>` | Put a machine or table on the block you look at | `luckycasino.admin` |
 | `/casino remove` | Remove the machine or table you look at | `luckycasino.admin` |
-| `/casino build` | Build a whole casino hall in front of you (`confirm` to go ahead, `undo` to take it down) | `luckycasino.admin` |
 | `/casino reload` | Read config.yml again | `luckycasino.admin` |
 
 `luckycasino.play` (default: everyone) lets players use the machines and tables.
@@ -175,23 +174,6 @@ One player at a time plays against the dealer.
 1. Left-click ANTE to change the ante, right-click it to put the ante down and deal.
 2. After the flop, right-click CALL to bet twice the ante and see the turn and river, or right-click ANTE to fold.
 3. Waiting too long or walking away folds. If the server stops the hand, the ante comes back.
-
-## A whole casino
-
-`/casino build` puts up a casino in front of you, in the direction you face (89 by 84 blocks with its plaza),
-and fills it with about 90 tables and slot machines. Outside: a stepped art deco tower over the door with the
-name on it, a lit canopy over the red carpet, a plaza with two fountains, quartz walls with pilasters and tall
-windows, corner pavilions and a raised glass roof. Inside: a marble lobby under the tower with the cashier's cage,
-a bar and the leaderboards; a vaulted promenade between two table-game pits under gold-rimmed ceilings and
-chandeliers (blackjack, hold'em, roulette, baccarat, craps, sic bo, big six); 40 slot machines in banks; keno
-lounges and a race book; a glass-walled high-limit room. It asks first; type `/casino build confirm` within a
-minute.
-
-Whatever was in the area is saved before building (in `plugins/LuckyCasino/builds/`). Standing inside the hall,
-`/casino build undo` takes the hall and its tables away and puts the area back as it was.
-
-The design is in `HallPlan.java`. `java -cp paper/build/classes/java/main tools/DumpHall.java hall.json` and
-`python3 tools/render-hall.py hall.json out` draw it from outside, inside and above without a server.
 
 ## Building
 

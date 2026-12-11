@@ -88,7 +88,7 @@ final class Tables implements Listener {
 
     private boolean saveQueued;
 
-    /** Saves at the end of the tick: building a hall puts down hundreds of tables at once. */
+    /** Saves at the end of the tick: many tables can change at once (their barriers, after a restart). */
     void save() {
         if (saveQueued) return;
         saveQueued = true;
@@ -150,10 +150,6 @@ final class Tables implements Listener {
             for (org.bukkit.block.Block b : o.footprint(w)) if (t.covers(b)) return true;
         }
         return false;
-    }
-
-    java.util.Collection<Table> all() {
-        return java.util.Collections.unmodifiableCollection(tables.values());
     }
 
     boolean remove(Table t) {

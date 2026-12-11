@@ -66,7 +66,6 @@ Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブ�
 | `/casino pause <時間>` | しばらく賭けられなくする。取り消せません | `luckycasino.play` |
 | `/casino place <ゲーム>` | 見ているブロックの上に台か卓を置く | `luckycasino.admin` |
 | `/casino remove` | 見ている台か卓を取り除く | `luckycasino.admin` |
-| `/casino build` | 目の前にカジノの建物をまるごと建てる（`confirm` で実行、`undo` で取り壊す） | `luckycasino.admin` |
 | `/casino reload` | config.yml を読み込み直す | `luckycasino.admin` |
 
 `luckycasino.play`（初期設定: 全員）があると台や卓で遊べます。
@@ -170,21 +169,6 @@ DRAW を押します。抽選機の中でボールが舞い、出た 20 個が�
 2. フロップのあと、CALL を右クリックするとアンティの 2 倍を賭けて残りの 2 枚を見ます。ANTE を右クリックするとフォールドです。
 3. 時間切れや卓を離れるとフォールドになります。サーバーが勝負を止めた場合は、アンティが戻ります。
 
-
-## カジノの建物
-
-`/casino build` で、向いている方向にカジノを建て（広場を含めて 89 × 84 ブロック）、台とスロットをおよそ 90 台並べます。
-外には、店名を掲げた段々のアールデコの塔、レッドカーペットの上の光るひさし、噴水が 2 つある広場、付け柱と縦長の窓の
-クォーツの壁、四隅のパビリオン、一段高いガラスの屋根があります。中には、塔の下の大理石のロビー（両替所、バー、ランキング）、
-金の縁取りの天井とシャンデリアの下にある 2 つのテーブルゲームのピット（ブラックジャック、ホールデム、ルーレット、バカラ、
-クラップス、シックボー、ビッグシックス）、その間のヴォールト天井の通路、40 台のスロット、キノラウンジと競馬、ガラス張りの
-ハイリミットルームがあります。最初に確認するので、1 分以内に `/casino build confirm` と入力してください。
-
-建てる前に、その範囲にあったものを `plugins/LuckyCasino/builds/` に保存します。建物の中で `/casino build undo` と入力すると、
-建物と台を取り除いて元に戻します。
-
-設計は `HallPlan.java` にあります。`java -cp paper/build/classes/java/main tools/DumpHall.java hall.json` と
-`python3 tools/render-hall.py hall.json out` で、サーバーなしで外観、内観、見取り図を描けます。
 
 ## ビルド
 
