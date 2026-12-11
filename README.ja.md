@@ -2,7 +2,7 @@
 
 # Lucky Casino
 
-Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブラックジャック、ルーレット、バカラ、シックボー、ビッグシックス、カジノホールデムを、ワールドに置いた台と卓、メニュー画面で遊べる
+Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブラックジャック、ルーレット、バカラ、シックボー、ビッグシックス、カジノホールデム、クラップス、競馬、キノを、ワールドに置いた台と卓、メニュー画面で遊べる
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.8%2B-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
@@ -22,6 +22,13 @@ Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブ�
 - **シックボー**: サイコロ 3 つ、マカオ式の配当で 52 種類の賭け（大小、合計、ダブル、ゾロ目、2 つの目、1 つの目）
 - **ビッグシックス**: 54 マスのマネーホイール。1、2、5、10、20 倍と、ジョーカーとロゴは 40 倍
 - **カジノホールデム**: ディーラーとの 1 対 1。アンティを置いてフロップを見たら、コール（アンティの 2 倍）かフォールド。ディーラーは 4 のペア以上で参加します
+- **クラップス**: パス、ドントパス、フィールド、プレイス、ハードウェイ、1 回勝負の賭け。パスラインはポイントが成立するか 7 が出るまで残ります
+- **競馬**: 配当 2、3、4、5、7 倍の 5 頭が卓の上のコースを走ります
+- **キノ**: 40 個の数字から 1 から 10 個を選び、10 個が抽選されます
+- **プログレッシブジャックポット**: スロットの賭け金の 1% が共通のプールに積み立てられ、7 が 3 つ揃うと当たります。額は台の上に表示されます
+- **ランキング**: 今週勝った人と最大の勝ちを、ワールドに置いたボードと `/casino top` で見られます
+- **上限**: サーバー全体で 1 日の賭け金と負けの上限を決められます。プレイヤーは自分で負けの上限を決めたり、しばらく賭けを止めたりできます
+- **PlaceholderAPI**: ジャックポット、プレイヤーの成績、ランキングをスコアボードやホログラムに出せます
 - **メニュー**: `/casino <ゲーム>` で、どのゲームもチェストのメニューで開けます
 - **Mod は不要**: 台や卓は表示用エンティティで作っています
 - **絵柄**: プラグインが自分でリソースパックを配ります。パックを断った人も、普通のアイテムの見た目で遊べます
@@ -51,8 +58,12 @@ Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブ�
 | `/casino slot` | スロットをメニューで開く | `luckycasino.menu` |
 | `/casino blackjack` | ブラックジャックをメニューで開く | `luckycasino.menu` |
 | `/casino roulette` | ルーレットをメニューで 1 人で遊ぶ | `luckycasino.menu` |
-| `/casino baccarat`、`sicbo`、`bigsix`、`holdem` | ほかのゲームをメニューで開く | `luckycasino.menu` |
+| `/casino baccarat`、`sicbo`、`bigsix`、`holdem`、`craps`、`race`、`keno` | ほかのゲームをメニューで開く | `luckycasino.menu` |
 | `/casino odds` | 還元率、配当ごとの確率、これまでの合計 | `luckycasino.play` |
+| `/casino top [week\|all\|best]` | ランキング | `luckycasino.play` |
+| `/casino me` | 自分の成績、今日の賭け金、上限 | `luckycasino.play` |
+| `/casino limit <額\|off>` | 自分の 1 日の負けの上限。下げるとすぐに、上げると翌日から効きます | `luckycasino.play` |
+| `/casino pause <時間>` | しばらく賭けられなくする。取り消せません | `luckycasino.play` |
 | `/casino place <ゲーム>` | 見ているブロックの上に台か卓を置く | `luckycasino.admin` |
 | `/casino remove` | 見ている台か卓を取り除く | `luckycasino.admin` |
 | `/casino reload` | config.yml を読み込み直す | `luckycasino.admin` |
@@ -76,6 +87,30 @@ Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブ�
 | シックボー | 大・小 2.78%、ほかの賭け 7.9% から 19% |
 | ビッグシックス | 1: 11.1%、2: 16.7%、5: 22.2%、10: 18.5%、20: 22.2%、ジョーカーとロゴ 24.1% |
 | カジノホールデム | アンティの約 2.2% |
+| クラップス | パス 1.41%、ドントパス 1.36%、フィールド 2.78%、プレイス 6・8 が 1.52%、5・9 が 4.00%、4・10 が 6.67%、ハードウェイ 9.09% から 11.1%、1 回勝負の賭け 11.1% から 16.7% |
+| 競馬 | どの馬も 7.0% |
+| キノ | 選ぶ数によって 8% から 12% |
+
+プログレッシブジャックポットの分はスロットの還元率に上乗せされます。プールに入ったお金は、当てた人にすべて戻ります。
+
+## ジャックポット、ランキング、上限
+
+- `slot.progressive` で、賭け金のうちプールに入る割合と、プールの最初の額を決めます。最大の賭け金で当てるとプール全部、それより少ない賭け金なら賭け金に応じた分を受け取ります。
+- `/casino place top` でランキングのボードを置きます。右クリックで今週のランキング、左クリックで最大の勝ちをチャットに出します。
+- `limits.daily-bet` と `limits.daily-loss` で全員の上限を決めます（0 で上限なし）。数えるのは精算した勝負だけで、返金は含みません。`limits.self: false` にすると `/casino limit` と `/casino pause` が使えなくなります。
+
+## PlaceholderAPI
+
+PlaceholderAPI を入れると、次のプレースホルダーが使えます。末尾に `_raw` を付けると数字だけになります。
+
+| プレースホルダー | 値 |
+|---|---|
+| `%luckycasino_jackpot%` | ジャックポットのプール |
+| `%luckycasino_week_net%`、`%luckycasino_all_net%` | 今週または累計の、勝ち額から賭け金を引いた額 |
+| `%luckycasino_best%` | 1 回の最大の勝ち |
+| `%luckycasino_plays%`、`%luckycasino_week_plays%` | 遊んだ回数 |
+| `%luckycasino_today_bet%`、`%luckycasino_today_lost%`、`%luckycasino_limit%` | 今日の賭け金と負け、自分の上限 |
+| `%luckycasino_top_<week\|all\|best>_<1-10>_<name\|amount>%` | ランキング |
 
 ## リソースパック
 
@@ -109,6 +144,18 @@ Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブ�
 2. シュー、シェイカー、ホイールを左クリックするとチップの額を変えます。スニークしながら右クリックすると盤全体をメニューで開きます。
 3. 賭けの受付時間が終わるか、賭けた全員がシュー、シェイカー、ホイールを右クリックすると、勝負が始まります。
 4. 始まる前に 5 ブロックより離れると、チップが戻ります。
+
+## 卓でのクラップス
+
+バカラと同じく、盤を右クリックして賭け、ダイスボウルを右クリックして振ります。
+パスとドントパスに賭けられるのはカムアウトロール（パックが OFF のとき）だけです。ポイントが決まったあと、勝負の続いている
+賭けは盤に残ります。戻すことはできず、卓を離れてもそのまま勝負が続きます。プレイスはカムアウトロールでは無効です。
+
+## 競馬とキノ
+
+競馬も全員で同じレースに賭けます。馬にチップを置き、ベルを鳴らすか時間を待ちます。メニューでも同じレースが見られます。
+キノはメニューで遊びます。数字を選ぶか、クイックピックを使うか、選択を消して、抽選します。`/casino place keno` で
+最後の抽選結果を表示するボードを置けます。クリックするとゲームが開きます。
 
 ## 卓でのカジノホールデム
 

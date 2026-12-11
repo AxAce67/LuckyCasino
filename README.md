@@ -2,7 +2,7 @@
 
 # Lucky Casino
 
-Casino games for Minecraft servers (Paper / Purpur): slots, blackjack, roulette, baccarat, sic bo, big six and casino hold'em, on tables in the world and in menus
+Casino games for Minecraft servers (Paper / Purpur): slots, blackjack, roulette, baccarat, sic bo, big six, casino hold'em, craps, horse racing and keno, on tables in the world and in menus
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.8%2B-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
@@ -23,6 +23,13 @@ Bets and wins go through your economy plugin (Vault), so it works with Ballast E
 - **Sic bo**: three dice, Macau pays, all 52 bets (small and big, totals, doubles, triples, pairs of numbers, singles)
 - **Big six**: a 54-segment money wheel with a clapper; 1, 2, 5, 10 and 20 to 1, and 40 to 1 for the joker and the logo
 - **Casino hold'em**: you against the dealer. Ante, see the flop, then call (twice the ante) or fold; the dealer needs a pair of 4s
+- **Craps**: pass and don't pass, the field, place bets, hardways and one-roll bets; the pass line rides until the point is made or a seven comes
+- **Horse racing**: five horses at 2, 3, 4, 5 and 7 to 1 run down a track on the table
+- **Keno**: mark 1 to 10 of 40 numbers, 10 are drawn
+- **Progressive jackpot**: 1% of every slot bet goes into a shared pool, won with three sevens and shown above the machines
+- **Leaderboards**: this week's biggest winners and the biggest wins, on a board in the world and with `/casino top`
+- **Limits**: daily bet and loss caps for the server, and players can set their own loss limit or take a break
+- **PlaceholderAPI**: the jackpot, a player's results and the leaderboards for scoreboards and holograms
 - **Menus**: `/casino <game>` opens any of them in a chest menu
 - **No mods needed**: the tables are built from display entities
 - **Pictures and models**: a resource pack handed out by the plugin itself, with 3D models of the slot machine, the dealer and the wheel, and a printed felt. Players who decline it still play and see tables built from blocks
@@ -52,8 +59,12 @@ In-game money only. Selling chips or spins for real money breaks the Minecraft E
 | `/casino slot` | Slots in a menu | `luckycasino.menu` |
 | `/casino blackjack` | Blackjack in a menu | `luckycasino.menu` |
 | `/casino roulette` | Roulette in a menu, on your own | `luckycasino.menu` |
-| `/casino baccarat`, `sicbo`, `bigsix`, `holdem` | The other games in a menu | `luckycasino.menu` |
+| `/casino baccarat`, `sicbo`, `bigsix`, `holdem`, `craps`, `race`, `keno` | The other games in a menu | `luckycasino.menu` |
 | `/casino odds` | Return, chance of each pay, and the totals so far | `luckycasino.play` |
+| `/casino top [week\|all\|best]` | Leaderboards | `luckycasino.play` |
+| `/casino me` | Your own results, today's bets and your limit | `luckycasino.play` |
+| `/casino limit <amount\|off>` | Your own daily loss limit; lowering it applies now, raising it tomorrow | `luckycasino.play` |
+| `/casino pause <hours>` | No betting for a while; can't be undone | `luckycasino.play` |
 | `/casino place <game>` | Put a machine or table on the block you look at | `luckycasino.admin` |
 | `/casino remove` | Remove the machine or table you look at | `luckycasino.admin` |
 | `/casino reload` | Read config.yml again | `luckycasino.admin` |
@@ -78,6 +89,30 @@ Every roulette bet returns 36 for every 37 staked: the house keeps 2.7%, whateve
 | Sic bo | small and big 2.78%, the other bets 7.9% to 19% |
 | Big six | 1: 11.1%, 2: 16.7%, 5: 22.2%, 10: 18.5%, 20: 22.2%, joker and logo 24.1% |
 | Casino hold'em | about 2.2% of the ante |
+| Craps | pass 1.41%, don't pass 1.36%, field 2.78%, place 6 and 8 1.52%, 5 and 9 4.00%, 4 and 10 6.67%, hardways 9.09% to 11.1%, one-roll bets 11.1% to 16.7% |
+| Horse racing | 7.0% on every horse |
+| Keno | 8% to 12%, depending on how many numbers you mark |
+
+The progressive jackpot adds to the slots' return: what goes into the pool comes back out to whoever wins it.
+
+## Jackpot, leaderboards and limits
+
+- `slot.progressive` sets the share of each bet that goes into the pool and the amount it starts from. A max bet wins the whole pool; smaller bets win their share of it.
+- `/casino place top` puts up a leaderboard. Right-click it for this week in chat, left-click for the biggest wins.
+- `limits.daily-bet` and `limits.daily-loss` cap every player (0: no cap). Only settled rounds count, so refunds never do. Set `limits.self: false` to turn off `/casino limit` and `/casino pause`.
+
+## PlaceholderAPI
+
+With PlaceholderAPI installed, these work anywhere it does. Add `_raw` for a plain number.
+
+| Placeholder | Value |
+|---|---|
+| `%luckycasino_jackpot%` | The jackpot pool |
+| `%luckycasino_week_net%`, `%luckycasino_all_net%` | The player's wins minus bets, this week or ever |
+| `%luckycasino_best%` | The player's biggest single win |
+| `%luckycasino_plays%`, `%luckycasino_week_plays%` | Rounds played |
+| `%luckycasino_today_bet%`, `%luckycasino_today_lost%`, `%luckycasino_limit%` | Today's bets and losses, and the player's limit |
+| `%luckycasino_top_<week\|all\|best>_<1-10>_<name\|amount>%` | The leaderboards |
 
 ## The resource pack
 
@@ -111,6 +146,19 @@ These work like roulette: everyone at the table bets on the same coup, roll or s
 2. Left-click the shoe, the shaker or the wheel to change your chip; sneak and right-click it for the whole layout as a menu.
 3. The round starts when the betting time runs out, or as soon as everyone betting right-clicks the shoe, shaker or wheel.
 4. Walk more than five blocks away before then and your chips come back.
+
+## Craps at a table
+
+Craps works like baccarat: right-click the layout to bet and the dice bowl to roll.
+Pass and don't pass can only be bet on the come-out roll (when the puck says OFF). Once the point is set, bets that
+are still in play stay on the layout: you can't take them back, and walking away leaves them to play out. Place bets
+are off on the come-out roll.
+
+## Horse racing and keno
+
+Horse racing is a shared table too: put chips on a horse, then ring the bell or wait. The menu shows the same race.
+Keno is played in a menu: mark numbers, use quick pick or clear the card, and draw. `/casino place keno` puts up a
+board with the last draw; clicking it opens the game.
 
 ## Casino hold'em at a table
 
