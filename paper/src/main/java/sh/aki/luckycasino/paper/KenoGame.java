@@ -100,10 +100,11 @@ final class KenoGame {
             var hit = Lang.tag("hits", hits);
             var of = Lang.tag("picks", marks.size());
             if (paid > 0) {
-                lang.send(player, "keno.win", hit, of, Lang.tag("amount", plugin.money().format(paid)));
+                lang.send(player, "keno.win", hit, of, Lang.tag("amount", plugin.money().format(paid)),
+                        lang.money(player, bet, paid, v -> plugin.money().format(v)));
                 player.playSound(player, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.4f);
             } else {
-                lang.send(player, "keno.lose", hit, of);
+                lang.send(player, "keno.lose", hit, of, lang.money(player, bet, 0, v -> plugin.money().format(v)));
                 player.playSound(player, Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.7f);
             }
         }

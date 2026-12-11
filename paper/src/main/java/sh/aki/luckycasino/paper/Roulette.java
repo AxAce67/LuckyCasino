@@ -215,10 +215,11 @@ final class Roulette {
                 if (paid > 0) {
                     lang.send(online, "roulette.win", Lang.tag("number", MiniText.of(mini(n))),
                             Lang.tag("amount", money(paid)), Lang.tag("net", money(Math.abs(paid - staked))),
-                            Lang.tag("sign", paid >= staked ? "+" : "-"));
+                            Lang.tag("sign", paid >= staked ? "+" : "-"), lang.money(online, staked, paid, v -> money(v)));
                     online.playSound(online, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.3f);
                 } else {
-                    lang.send(online, "roulette.lose", Lang.tag("number", MiniText.of(mini(n))), Lang.tag("bet", money(staked)));
+                    lang.send(online, "roulette.lose", Lang.tag("number", MiniText.of(mini(n))), Lang.tag("bet", money(staked)),
+                            lang.money(online, staked, 0, v -> money(v)));
                     online.playSound(online, Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.8f);
                 }
             }

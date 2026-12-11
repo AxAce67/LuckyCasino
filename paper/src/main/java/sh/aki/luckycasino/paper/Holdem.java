@@ -65,7 +65,8 @@ final class Holdem {
             String key = "holdem.result." + r.outcome().name().toLowerCase(Locale.ROOT).replace('_', '-');
             lang.send(online, key, Lang.tag("hand", handName(online, r.player())), Lang.tag("dealer", handName(online, r.dealer())),
                     Lang.tag("amount", money(r.back())), Lang.tag("net", money(Math.abs(r.back() - staked))),
-                    Lang.tag("sign", r.back() >= staked ? "+" : "-"), Lang.tag("bet", money(staked)));
+                    Lang.tag("sign", r.back() >= staked ? "+" : "-"), Lang.tag("bet", money(staked)),
+                    lang.money(online, staked, r.back(), this::money));
             boolean good = r.back() > staked;
             online.playSound(online, good ? Sound.ENTITY_PLAYER_LEVELUP : Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, good ? 1.3f : 0.8f);
         }

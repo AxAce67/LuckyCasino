@@ -267,10 +267,12 @@ final class Book<B extends Wager<O>, O> {
             var result = MiniText.of(game.describe(online, outcome));
             if (paid > 0) {
                 lang.send(online, "game.win", Lang.tag("result", result), Lang.tag("amount", game.money(paid)),
-                        Lang.tag("net", game.money(Math.abs(paid - staked))), Lang.tag("sign", paid >= staked ? "+" : "-"));
+                        Lang.tag("net", game.money(Math.abs(paid - staked))), Lang.tag("sign", paid >= staked ? "+" : "-"),
+                        lang.money(online, staked, paid, game::money));
                 online.playSound(online, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.3f);
             } else {
-                lang.send(online, "game.lose", Lang.tag("result", result), Lang.tag("bet", game.money(staked)));
+                lang.send(online, "game.lose", Lang.tag("result", result), Lang.tag("bet", game.money(staked)),
+                        lang.money(online, staked, 0, game::money));
                 online.playSound(online, Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.8f);
             }
         }

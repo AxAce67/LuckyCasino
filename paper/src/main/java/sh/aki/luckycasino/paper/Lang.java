@@ -140,6 +140,13 @@ final class Lang {
         return false;
     }
 
+    /** {@code <money>}: what a round did to the player's money, in one form for every game (win +, loss -, even). */
+    TagResolver money(Audience to, long staked, long paid, java.util.function.LongFunction<String> format) {
+        long net = paid - staked;
+        String key = net > 0 ? "result.up" : net == 0 ? "result.even" : "result.down";
+        return tag("money", get(to, key, tag("amount", format.apply(Math.abs(net)))));
+    }
+
     static TagResolver tag(String name, Object value) {
         return Placeholder.unparsed(name, String.valueOf(value));
     }
