@@ -1,0 +1,437 @@
+"""Builds the baccarat, sic bo and big six tables, the big six wheel and the dice in the bundled resource pack.
+
+Run from the repository root: python3 tools/draw-tables.py
+Needs Pillow (10.1 or newer, for its built-in font).
+
+Geometry here must match the Java tables (BaccaratTable, SicBoTable, BigSixTable): sizes in blocks, x to the
+table's right, z towards the players, the table standing on y 0 with its top at TOP. Tables are built at half size
+and shown at scale 2, so they may be up to six blocks across.
+"""
+import json
+import math
+import os
+import random
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = "paper/src/main/resources/pack/assets/luckycasino"
+MODELS = ROOT + "/models/item"
+TEXTURES = ROOT + "/textures/item"
+DISPLAY = {"fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}}
+TOP, RAIL = 0.955, 0.14
+CREAM = (236, 226, 196)
+GOLD = (222, 184, 92)
+RED, BLACK, BLUE = (178, 22, 30), (20, 20, 24), (36, 92, 190)
+FELT_PX = 4096
+
+
+def font(size):
+    return ImageFont.load_default(size=max(8, int(size)))
+
+
+def tex(name, img):
+    img.save(os.path.join(TEXTURES, name + ".png"))
+    return "luckycasino:item/" + name
+
+
+def face(t, uv=(0, 0, 16, 16)):
+    return {"uv": list(uv), "texture": "#" + t}
+
+
+def write(name, textures, elements):
+    textures = dict(textures)
+    textures.setdefault("particle", next(iter(textures.values())))
+    with open(os.path.join(MODELS, name + ".json"), "w") as f:
+        json.dump({"textures": textures, "display": DISPLAY, "elements": elements}, f, separators=(",", ":"))
+    print("%s: %d elements" % (name, len(elements)))
+
+
+def half_box(x0, y0, z0, x1, y1, z1, t, faces=("north", "south", "east", "west", "up", "down")):
+    """A box in blocks, for a model built at half size (shown at scale 2)."""
+    frm = [round(8 + 8 * x0, 4), round(8 * y0, 4), round(8 + 8 * z0, 4)]
+    to = [round(8 + 8 * x1, 4), round(8 * y1, 4), round(8 + 8 * z1, 4)]
+    for v in frm + to:
+        assert -16 <= v <= 32, (frm, to)
+    return {"from": frm, "to": to, "faces": {n: face(t) for n in faces}}
+
+
+def noise(base, size=64, amount=8, seed=1):
+    img = Image.new("RGBA", (size, size))
+    rnd = random.Random(seed)
+    for y in range(size):
+        for x in range(size):
+            n = rnd.randint(-amount, amount)
+            img.putpixel((x, y), tuple(max(0, min(255, c + n)) for c in base) + (255,))
+    return img
+
+
+class Felt:
+    """A felt top from x0..x1, z0..z1 (blocks) with things printed on it."""
+
+    def __init__(self, x0, x1, z0, z1, colour=(24, 100, 54), seed=31):
+        self.x0, self.x1, self.z0, self.z1 = x0, x1, z0, z1
+        self.k = FELT_PX / (x1 - x0)
+        self.h = int((z1 - z0) * self.k)
+        rnd = random.Random(seed)
+        small = Image.new("RGBA", (FELT_PX // 4, self.h // 4 + 1))
+        sp = small.load()
+        for y in range(small.height):
+            for x in range(small.width):
+                n = rnd.randint(-5, 5)
+                sp[x, y] = (colour[0] + n, colour[1] + n, colour[2] + n, 255)
+        self.img = Image.new("RGBA", (FELT_PX, FELT_PX), (0, 0, 0, 0))
+        self.img.paste(small.resize((FELT_PX, self.h), Image.BILINEAR), (0, 0))
+        self.d = ImageDraw.Draw(self.img)
+
+    def p(self, x, z):
+        return ((x - self.x0) * self.k, (z - self.z0) * self.k)
+
+    def rect(self, cx, cz, w, dd, outline=CREAM, fill=None, width=10, radius=0):
+        x0, y0 = self.p(cx - w / 2, cz - dd / 2)
+        x1, y1 = self.p(cx + w / 2, cz + dd / 2)
+        if radius:
+            self.d.rounded_rectangle([x0, y0, x1, y1], radius=radius, outline=outline + (255,) if outline else None,
+                                     fill=fill + (255,) if fill else None, width=width)
+        else:
+            self.d.rectangle([x0, y0, x1, y1], outline=outline + (255,) if outline else None,
+                             fill=fill + (255,) if fill else None, width=width)
+
+    def text(self, cx, cz, s, size, fill=CREAM, max_w=None):
+        """size in blocks of letter height."""
+        px = size * self.k
+        f = font(px)
+        tw = self.d.textlength(s, font=f)
+        if max_w and tw > max_w * self.k:
+            px *= max_w * self.k / tw
+            f = font(px)
+            tw = self.d.textlength(s, font=f)
+        x, y = self.p(cx, cz)
+        self.d.text((x - tw / 2, y - px * 0.62), s, font=f, fill=fill + (255,), stroke_width=2, stroke_fill=fill + (255,))
+
+    def done(self):
+        return self.img.resize((FELT_PX // 2, FELT_PX // 2), Image.LANCZOS), self.h / FELT_PX
+
+
+def rect_table(name, x0, x1, z0, z1, felt, extra=()):
+    """A rectangular table with a padded rail, a wooden top, an apron and four legs; the felt printed."""
+    img, used = felt.done()
+    t = {"felt": tex(name + "_felt", img), "rail": "luckycasino:item/bj_rail", "wood": "luckycasino:item/bj_wood",
+         "dark": "luckycasino:item/bj_wood_dark", "brass": "luckycasino:item/bj_brass"}
+    fx0, fx1, fz0, fz1 = x0 + RAIL, x1 - RAIL, z0 + RAIL, z1 - RAIL
+    e = [half_box(fx0, TOP, fz0, fx1, TOP, fz1, "felt", ("up",))]
+    e[0]["faces"]["up"]["uv"] = [0, 0, 16, round(16 * used, 4)]
+    e.append(half_box(x0, TOP - 0.06, z0, x1, TOP - 0.003, z1, "wood"))
+    e.append(half_box(x0, TOP - 0.05, z1 - RAIL, x1, TOP + 0.06, z1, "rail"))
+    e.append(half_box(x0, TOP - 0.05, z0, x1, TOP + 0.04, z0 + RAIL, "wood"))
+    e.append(half_box(x0, TOP - 0.05, z0 + RAIL, x0 + RAIL, TOP + 0.06, z1 - RAIL, "rail"))
+    e.append(half_box(x1 - RAIL, TOP - 0.05, z0 + RAIL, x1, TOP + 0.06, z1 - RAIL, "rail"))
+    e.append(half_box(x0 + 0.12, 0.62, z0 + 0.12, x1 - 0.12, TOP - 0.06, z1 - 0.12, "dark"))
+    for lx in (x0 + 0.2, x1 - 0.32):
+        for lz in (z0 + 0.2, z1 - 0.32):
+            e.append(half_box(lx, 0, lz, lx + 0.12, 0.62, lz + 0.12, "dark"))
+    e.extend(extra)
+    write(name, t, e)
+
+
+# --- Baccarat (BaccaratTable) ---------------------------------------------------------------------------
+
+BAC_X, BAC_Z0, BAC_Z1 = 1.5, -0.7, 0.7
+BAC_CARDS_Z, BAC_PLAYER_X, BAC_BANKER_X = -0.28, -0.45, 0.45
+BAC_BET_Z, BAC_BET_W, BAC_BET_D = 0.25, 0.38, 0.36
+BAC_BETS = [(-0.84, "P PAIR", "11:1", BLUE), (-0.42, "PLAYER", "1:1", BLUE), (0.0, "TIE", "8:1", (40, 140, 70)),
+            (0.42, "BANKER", "0.95:1", RED), (0.84, "B PAIR", "11:1", RED)]
+BAC_SHOE = (1.12, -0.35)
+
+
+def baccarat():
+    f = Felt(-BAC_X + RAIL, BAC_X - RAIL, BAC_Z0 + RAIL, BAC_Z1 - RAIL)
+    for x, label, colour in ((BAC_PLAYER_X, "PLAYER", BLUE), (BAC_BANKER_X, "BANKER", RED)):
+        f.rect(x, BAC_CARDS_Z, 0.7, 0.3, outline=CREAM, width=8, radius=30)
+        f.text(x, BAC_CARDS_Z - 0.2, label, 0.07, fill=colour)
+    for x, label, pays, colour in BAC_BETS:
+        f.rect(x, BAC_BET_Z, BAC_BET_W - 0.02, BAC_BET_D - 0.02, outline=CREAM, width=10, radius=40)
+        f.rect(x, BAC_BET_Z, BAC_BET_W - 0.07, BAC_BET_D - 0.07, outline=colour, width=6, radius=30)
+        f.text(x, BAC_BET_Z - 0.05, label, 0.06, max_w=BAC_BET_W - 0.1)
+        f.text(x, BAC_BET_Z + 0.07, pays, 0.045)
+    f.text(0, -0.02, "BACCARAT", 0.09, fill=GOLD)
+    f.text(0, 0.06, "Banker wins pay 0.95 to 1   Tie pays 8 to 1", 0.035)
+    sx, sz = BAC_SHOE
+    shoe = [half_box(sx - 0.11, TOP, sz - 0.2, sx + 0.11, TOP + 0.13, sz + 0.12, "dark"),
+            half_box(sx - 0.08, TOP + 0.131, sz - 0.18, sx + 0.08, TOP + 0.132, sz + 0.1, "brass", ("up",))]
+    rect_table("bac_table", -BAC_X, BAC_X, BAC_Z0, BAC_Z1, f, shoe)
+
+
+# --- Sic bo (SicBoTable) --------------------------------------------------------------------------------
+
+SB_X, SB_Z0, SB_Z1 = 1.85, -1.05, 0.75
+SB_CW = 0.21
+SB_ROWS = (-0.50, -0.29, -0.08, 0.13, 0.36)
+SB_SHAKER = (0.0, -0.78)
+
+
+def sb_x(pos):
+    return (pos - 7) * SB_CW
+
+
+def sicbo_cells():
+    """(label, x, z, w, d, fill) for every cell, the same as SicBoTable."""
+    out = []
+    r1, r2, r3, r4, r5 = SB_ROWS
+    out.append(("SMALL\n4-10  1:1", sb_x(1), r1, 3 * SB_CW, SB_CW, (150, 60, 30)))
+    out.append(("ANY TRIPLE\n30:1", sb_x(7), r1, 3 * SB_CW, SB_CW, (150, 120, 30)))
+    out.append(("BIG\n11-17  1:1", sb_x(13), r1, 3 * SB_CW, SB_CW, (150, 60, 30)))
+    for i, pos in enumerate((3, 4, 5, 9, 10, 11)):
+        out.append(("D%d" % (i + 1), sb_x(pos), r1, SB_CW, SB_CW, None))
+    out.append(("ODD  1:1", sb_x(1), r2, 3 * SB_CW, SB_CW, (120, 100, 30)))
+    out.append(("EVEN  1:1", sb_x(13), r2, 3 * SB_CW, SB_CW, (120, 100, 30)))
+    for i, pos in enumerate((3, 4, 5, 9, 10, 11)):
+        out.append(("T%d" % (i + 1), sb_x(pos), r2, SB_CW, SB_CW, None))
+    for k in range(14):
+        out.append(("%d" % (k + 4), (k - 6.5) * SB_CW, r3, SB_CW, SB_CW, None))
+    k = 0
+    for a in range(1, 7):
+        for b in range(a + 1, 7):
+            out.append(("C%d%d" % (a, b), sb_x(k), r4, SB_CW, SB_CW, None))
+            k += 1
+    for n in range(1, 7):
+        out.append(("S%d" % n, (n - 3.5) * 0.525, r5, 0.525, 0.24, None))
+    return out
+
+
+TOTAL_PAYS = {4: 60, 5: 30, 6: 17, 7: 12, 8: 8, 9: 6, 10: 6, 11: 6, 12: 6, 13: 8, 14: 12, 15: 17, 16: 30, 17: 60}
+
+
+def pips(f, cx, cz, n, size, colour=(250, 250, 250), pip=(30, 30, 30)):
+    """A little die face, n pips, size blocks across."""
+    f.rect(cx, cz, size, size, outline=None, fill=colour, radius=int(size * f.k * 0.18))
+    spots = {1: [(0, 0)], 2: [(-1, -1), (1, 1)], 3: [(-1, -1), (0, 0), (1, 1)], 4: [(-1, -1), (1, -1), (-1, 1), (1, 1)],
+             5: [(-1, -1), (1, -1), (0, 0), (-1, 1), (1, 1)], 6: [(-1, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (1, 1)]}[n]
+    r = size * 0.11 * f.k
+    for dx, dz in spots:
+        x, y = f.p(cx + dx * size * 0.27, cz + dz * size * 0.27)
+        f.d.ellipse([x - r, y - r, x + r, y + r], fill=(RED if n in (1, 4) else pip) + (255,))
+
+
+def sicbo():
+    f = Felt(-SB_X + RAIL, SB_X - RAIL, SB_Z0 + RAIL, SB_Z1 - RAIL, colour=(20, 84, 64))
+    for label, x, z, w, d, fill in sicbo_cells():
+        f.rect(x, z, w, d, outline=CREAM, fill=fill, width=6)
+        if label[0] == "D" and label[1:].isdigit():
+            n = int(label[1:])
+            pips(f, x - 0.045, z - 0.02, n, 0.07)
+            pips(f, x + 0.045, z - 0.02, n, 0.07)
+            f.text(x, z + 0.07, "10:1", 0.03)
+        elif label[0] == "T" and label[1:].isdigit():
+            n = int(label[1:])
+            for j, dx in enumerate((-0.06, 0, 0.06)):
+                pips(f, x + dx, z - 0.03 + (0.03 if j == 1 else 0), n, 0.055)
+            f.text(x, z + 0.075, "180:1", 0.028)
+        elif label[0] == "C" and label[1:].isdigit():
+            pips(f, x, z - 0.05, int(label[1]), 0.065)
+            pips(f, x, z + 0.025, int(label[2]), 0.065)
+            f.text(x, z + 0.083, "5:1", 0.025)
+        elif label[0] == "S" and label[1:].isdigit():
+            pips(f, x - 0.1, z, int(label[1]), 0.12)
+            f.text(x + 0.1, z, "1:1 2:1 3:1", 0.035, max_w=0.2)
+        elif label.isdigit():
+            f.text(x, z - 0.03, label, 0.08)
+            f.text(x, z + 0.06, "%d:1" % TOTAL_PAYS[int(label)], 0.03)
+        else:
+            top, _, bottom = label.partition("\n")
+            if bottom:
+                f.text(x, z - 0.035, top, 0.06, max_w=w - 0.06)
+                f.text(x, z + 0.05, bottom, 0.035)
+            else:
+                f.text(x, z, top, 0.055, max_w=w - 0.06)
+    f.text(0, SB_ROWS[1], "SIC BO", 0.08, fill=GOLD)
+    # The shaker's place: a round brass plate.
+    x, y = f.p(*SB_SHAKER)
+    r = 0.15 * f.k
+    f.d.ellipse([x - r, y - r, x + r, y + r], outline=GOLD + (255,), width=10)
+    rect_table("sicbo_table", -SB_X, SB_X, SB_Z0, SB_Z1, f)
+
+
+# --- Big six (BigSixTable) ------------------------------------------------------------------------------
+
+B6_X, B6_Z0, B6_Z1 = 1.0, -0.5, 0.45
+B6_BET_Z, B6_BET_W, B6_BET_D = 0.05, 0.25, 0.4
+SEGMENTS = [("1", 1, (230, 200, 60)), ("2", 2, (70, 140, 220)), ("5", 5, (190, 70, 170)), ("10", 10, (60, 170, 80)),
+            ("20", 20, (230, 130, 40)), ("JOKER", 40, (200, 30, 40)), ("LOGO", 40, (235, 235, 235))]
+
+
+def b6_x(k):
+    return -0.81 + 0.27 * k
+
+
+def bigsix_table():
+    f = Felt(-B6_X + RAIL, B6_X - RAIL, B6_Z0 + RAIL, B6_Z1 - RAIL)
+    for k, (label, pays, colour) in enumerate(SEGMENTS):
+        x = b6_x(k)
+        f.rect(x, B6_BET_Z, B6_BET_W - 0.02, B6_BET_D - 0.02, outline=CREAM, fill=colour, width=8, radius=20)
+        f.text(x, B6_BET_Z - 0.07, label, 0.06 if len(label) <= 2 else 0.04, fill=(20, 20, 20) if k == 6 or k == 0 else CREAM,
+               max_w=B6_BET_W - 0.06)
+        f.text(x, B6_BET_Z + 0.09, "%d:1" % pays, 0.04, fill=(20, 20, 20) if k == 6 or k == 0 else CREAM)
+    f.text(0, -0.25, "BIG SIX", 0.07, fill=GOLD)
+    rect_table("bigsix_table", -B6_X, B6_X, B6_Z0, B6_Z1, f)
+
+
+WHEEL_ORDER_FILE = None  # the order comes from the Java side's BigSix.WHEEL; mirrored below
+
+
+def wheel_order():
+    """The same layout as BigSix.java: joker at 0, logo opposite, rarer symbols spread first."""
+    n = 54
+    out = [None] * n
+    out[0] = "JOKER"
+    out[n // 2] = "LOGO"
+    for name, count in (("20", 2), ("10", 4), ("5", 7), ("2", 15)):
+        step = n / count
+        for k in range(count):
+            want = int(java_round(step / 2 + k * step)) % n
+            for dist in range(n):
+                done = False
+                for sign in (1, -1):
+                    i = (want + sign * dist) % n
+                    if out[i] is None:
+                        out[i] = name
+                        done = True
+                        break
+                if done:
+                    break
+    return [s or "1" for s in out]
+
+
+def java_round(x):
+    return math.floor(x + 0.5)
+
+
+def bigsix_wheel():
+    """The wheel, built lying flat (the table stands it up): segments on a disc, pegs, a rim and a hub."""
+    size = 2048
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c = size / 2
+    order = wheel_order()
+    colours = {label: colour for label, _, colour in SEGMENTS}
+    r_out, r_in = c * 0.94, c * 0.42
+    step = 360 / 54
+    for i, label in enumerate(order):
+        a0, a1 = i * step - step / 2, i * step + step / 2
+        pts = []
+        for j in range(9):
+            a = math.radians(a0 + (a1 - a0) * j / 8)
+            pts.append((c + r_out * math.sin(a), c + r_out * math.cos(a)))
+        for j in range(9):
+            a = math.radians(a1 - (a1 - a0) * j / 8)
+            pts.append((c + r_in * math.sin(a), c + r_in * math.cos(a)))
+        d.polygon(pts, fill=colours[label] + (255,), outline=(40, 30, 20, 255))
+        # The label, its top pointing out from the middle.
+        text = label if len(label) <= 2 else label[0]
+        f = font(70 if len(text) == 1 else 58)
+        glyph = Image.new("RGBA", (140, 100), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(glyph)
+        tw = gd.textlength(text, font=f)
+        dark = label in ("1", "LOGO")
+        gd.text(((140 - tw) / 2, 10), text, font=f, fill=((20, 20, 20) if dark else (250, 246, 236)) + (255,))
+        glyph = glyph.rotate(i * step - 180, resample=Image.BICUBIC, expand=True)
+        rr = (r_out + r_in) / 2 + c * 0.12
+        a = math.radians(i * step)
+        x, y = c + rr * math.sin(a), c + rr * math.cos(a)
+        img.alpha_composite(glyph, (int(x - glyph.width / 2), int(y - glyph.height / 2)))
+        # Peg on each line between segments.
+        pa = math.radians(a1)
+        px, py = c + c * 0.97 * math.sin(pa), c + c * 0.97 * math.cos(pa)
+        d.ellipse([px - 12, py - 12, px + 12, py + 12], fill=GOLD + (255,))
+    d.ellipse([c - r_out, c - r_out, c + r_out, c + r_out], outline=GOLD + (255,), width=14)
+    # Hub: dark wood with a gold star.
+    d.ellipse([c - r_in, c - r_in, c + r_in, c + r_in], fill=(70, 36, 18, 255), outline=GOLD + (255,), width=12)
+    for k in range(8):
+        a = math.radians(k * 45)
+        d.line([(c, c), (c + r_in * 0.9 * math.sin(a), c + r_in * 0.9 * math.cos(a))], fill=GOLD + (255,), width=10)
+    f = font(90)
+    tw = d.textlength("BIG SIX", font=f)
+    d.rounded_rectangle([c - tw / 2 - 20, c - 60, c + tw / 2 + 20, c + 60], radius=20, fill=(30, 20, 14, 255))
+    d.text((c - tw / 2, c - 50), "BIG SIX", font=f, fill=GOLD + (255,))
+    t = {"face": tex("b6_face", img.resize((1024, 1024), Image.LANCZOS)), "gold": "luckycasino:item/rl_gold",
+         "wood": "luckycasino:item/bj_wood_dark"}
+    e = [{"from": [0, 8.6, 0], "to": [16, 8.6, 16], "faces": {"up": face("face")}},
+         {"from": [0.6, 7.6, 0.6], "to": [15.4, 8.55, 15.4], "faces": {n: face("wood") for n in ("north", "south", "east", "west", "down")}}]
+    # Hub cap.
+    e.append({"from": [7.2, 8.6, 7.2], "to": [8.8, 9.4, 8.8], "faces": {n: face("gold") for n in ("north", "south", "east", "west", "up")}})
+    write("bigsix_wheel", t, e)
+
+
+def bigsix_stand():
+    """The post and frame that hold the wheel, and the leather clapper at the top. Built full size."""
+    t = {"wood": "luckycasino:item/bj_wood_dark", "gold": "luckycasino:item/rl_gold", "rail": "luckycasino:item/bj_rail"}
+
+    def b(x0, y0, z0, x1, y1, z1, tt):
+        frm = [round(8 + 16 * x0, 3), round(16 * y0, 3), round(8 + 16 * z0, 3)]
+        to = [round(8 + 16 * x1, 3), round(16 * y1, 3), round(8 + 16 * z1, 3)]
+        for v in frm + to:
+            assert -16 <= v <= 32, (frm, to)
+        return {"from": frm, "to": to, "faces": {n: face(tt) for n in ("north", "south", "east", "west", "up", "down")}}
+
+    # Half size (shown at scale 2): the foot on y 0, the post behind the wheel up to its axle at 1.95 blocks,
+    # the clapper above the wheel's top (1.95 + 0.9), reaching out past the wheel's face (BigSixTable.WHEEL_Z), its
+    # leather tongue hanging down to the pegs.
+    e = [b(-0.16, 0, -0.14, 0.16, 0.03, 0.06, "wood"), b(-0.03, 0.03, -0.07, 0.03, 0.99, -0.04, "wood"),
+         b(-0.02, 0.955, -0.05, 0.02, 0.995, 0.03, "gold"),
+         b(-0.015, 1.42, -0.06, 0.015, 1.5, 0.11, "gold"), b(-0.008, 1.385, 0.095, 0.008, 1.44, 0.105, "rail"),
+         b(-0.015, 0.995, -0.07, 0.015, 1.5, -0.05, "wood")]
+    write("bigsix_stand", t, e)
+
+
+# --- Dice -----------------------------------------------------------------------------------------------
+
+def die_face(n):
+    s = 64
+    img = Image.new("RGBA", (s, s), (246, 244, 238, 255))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, s - 1, s - 1], outline=(200, 196, 186, 255), width=2)
+    spots = {1: [(0, 0)], 2: [(-1, -1), (1, 1)], 3: [(-1, -1), (0, 0), (1, 1)], 4: [(-1, -1), (1, -1), (-1, 1), (1, 1)],
+             5: [(-1, -1), (1, -1), (0, 0), (-1, 1), (1, 1)], 6: [(-1, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (1, 1)]}[n]
+    r = 7 if n != 1 else 10
+    for dx, dz in spots:
+        x, y = s / 2 + dx * 17, s / 2 + dz * 17
+        d.ellipse([x - r, y - r, x + r, y + r], fill=((190, 20, 30) if n in (1, 4) else (24, 24, 28)) + (255,))
+    return img
+
+
+def dice():
+    faces = {n: tex("die_face_%d" % n, die_face(n)) for n in range(1, 7)}
+    # Faces round each top, opposite sides adding to seven.
+    around = {1: (2, 3, 5, 4), 2: (1, 3, 6, 4), 3: (1, 2, 6, 5), 4: (1, 5, 6, 2), 5: (1, 4, 6, 3), 6: (2, 4, 5, 3)}
+    for n in range(1, 7):
+        north, east, south, west = around[n]
+        t = {"f%d" % k: faces[k] for k in range(1, 7)}
+        e = [{"from": [4, 4, 4], "to": [12, 12, 12], "faces": {
+            "up": face("f%d" % n), "down": face("f%d" % (7 - n)), "north": face("f%d" % north),
+            "east": face("f%d" % east), "south": face("f%d" % south), "west": face("f%d" % west)}}]
+        write("die_%d" % n, t, e)
+
+
+def shaker():
+    """Sic bo's shaker: a brass base and a clear dome over it."""
+    t = {"brass": "luckycasino:item/bj_brass", "glass": "luckycasino:item/bj_acrylic", "wood": "luckycasino:item/bj_wood_dark"}
+    e = [{"from": [3, 0, 3], "to": [13, 1.2, 13], "faces": {n: face("wood") for n in ("north", "south", "east", "west", "up", "down")}},
+         {"from": [3.5, 1.2, 3.5], "to": [12.5, 1.6, 12.5], "faces": {n: face("brass") for n in ("north", "south", "east", "west", "up")}}]
+    for i, (lo, hi, y0, y1) in enumerate(((3.6, 12.4, 1.6, 4.5), (4.4, 11.6, 4.5, 6.2), (5.6, 10.4, 6.2, 7.2))):
+        e.append({"from": [lo, y0, lo], "to": [hi, y1, hi], "faces": {n: face("glass") for n in ("north", "south", "east", "west", "up")}})
+    e.append({"from": [7.3, 7.2, 7.3], "to": [8.7, 8.2, 8.7], "faces": {n: face("brass") for n in ("north", "south", "east", "west", "up")}})
+    write("sicbo_shaker", t, e)
+
+
+def main():
+    os.makedirs(MODELS, exist_ok=True)
+    os.makedirs(TEXTURES, exist_ok=True)
+    baccarat()
+    sicbo()
+    bigsix_table()
+    bigsix_wheel()
+    bigsix_stand()
+    dice()
+    shaker()
+
+
+if __name__ == "__main__":
+    main()

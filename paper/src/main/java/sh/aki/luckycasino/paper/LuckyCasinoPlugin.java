@@ -27,6 +27,10 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     private Slots slots;
     private Blackjack blackjack;
     private Roulette roulette;
+    private BaccaratGame baccarat;
+    private SicBoGame sicbo;
+    private BigSixGame bigsix;
+    private Holdem holdem;
     private Tables tables;
     private Looks looks;
     private Pack pack;
@@ -42,6 +46,10 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         slots = new Slots(this);
         blackjack = new Blackjack(this);
         roulette = new Roulette(this);
+        baccarat = new BaccaratGame(this);
+        sicbo = new SicBoGame(this);
+        bigsix = new BigSixGame(this);
+        holdem = new Holdem(this);
         findMoney();
 
         pack = new Pack(this, getFile());
@@ -139,6 +147,22 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         return blackjack;
     }
 
+    BaccaratGame baccarat() {
+        return baccarat;
+    }
+
+    SicBoGame sicbo() {
+        return sicbo;
+    }
+
+    BigSixGame bigsix() {
+        return bigsix;
+    }
+
+    Holdem holdem() {
+        return holdem;
+    }
+
     /** An item that shows {@code model} from the pack. */
     org.bukkit.inventory.ItemStack picture(String model) {
         return Blackjack.picture(settings.blackjack().cardItem(), model, net.kyori.adventure.text.Component.text(model));
@@ -188,6 +212,21 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         new RouletteBoard(this, p, roulette.game(), null).open();
     }
 
+    /** "baccarat", "sicbo", "bigsix" or "holdem", alone in a menu. */
+    void openGame(Player p, String game) {
+        if (money == null) {
+            lang.send(p, "no-economy");
+            return;
+        }
+        switch (game) {
+            case "baccarat" -> new BaccaratBoard(this, p, baccarat.book(), null, null).open();
+            case "sicbo" -> new SicBoBoard(this, p, sicbo.book(), null, null).open();
+            case "bigsix" -> new BigSixBoard(this, p, bigsix.book(), null, null).open();
+            case "holdem" -> new HoldemMenu(this, p).open();
+            default -> throw new IllegalArgumentException(game);
+        }
+    }
+
     @EventHandler
     public void onClick(InventoryClickEvent e) {
         if (!(e.getView().getTopInventory().getHolder(false) instanceof Menu menu)) return;
@@ -212,5 +251,9 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         slots.forget(e.getPlayer());
         blackjack.forget(e.getPlayer());
         roulette.forget(e.getPlayer());
+        baccarat.forget(e.getPlayer());
+        sicbo.forget(e.getPlayer());
+        bigsix.forget(e.getPlayer());
+        holdem.forget(e.getPlayer());
     }
 }

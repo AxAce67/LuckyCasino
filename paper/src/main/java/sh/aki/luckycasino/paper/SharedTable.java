@@ -1,0 +1,384 @@
+package sh.aki.luckycasino.paper;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import sh.aki.luckycasino.core.Wager;
+
+/**
+ * A table for a game where everyone bets on one outcome (baccarat, sic bo, big six). Players put
+ * chips on the layout; the first chip starts a countdown; when it runs out, or when everyone betting
+ * has clicked the table's main part (the shoe, the shaker, the wheel), the round plays out and pays.
+ * Each game draws its own table and plays its own round.
+ */
+abstract class SharedTable<B extends Wager<O>, O> extends Table {
+    protected static final float TOP = 0.955f;
+
+    protected enum Phase { IDLE, BETTING, PLAYING, RESULT }
+
+    protected LuckyCasinoPlugin plugin;
+    protected Book<B, O> book;
+    private final Runnable onChange = this::drawChips;
+    protected Phase phase = Phase.IDLE;
+    private int countdown;
+    private BukkitTask timer;
+    private final Set<UUID> ready = new HashSet<>();
+    protected O result;
+
+    private final Map<Entity, B> cells = new HashMap<>();
+    protected Interaction main;
+    protected TextDisplay label;
+    protected Dealer dealer;
+    private final List<Entity> chips = new ArrayList<>();
+    /** Parts of the round on show (cards, dice, a marker), cleared before the next. */
+    protected final List<Entity> shown = new ArrayList<>();
+
+    SharedTable(UUID id, String world, int x, int y, int z, int facing) {
+        super(id, world, x, y, z, facing);
+    }
+
+    // --- What each game supplies ---
+
+    abstract SharedGame<B, O> service(LuckyCasinoPlugin plugin);
+
+    /** A cell on the layout: where chips go, its size, and how it looks without the pack. */
+    protected record Cell(Vector3f centre, float width, float depth, Material plain, String text) {}
+
+    protected abstract Map<B, Cell> layout();
+
+    /** The table, models and plain blocks, the main part; returns the main part's click box. */
+    protected abstract Interaction buildTable(LuckyCasinoPlugin plugin, World w, Location at);
+
+    /** Plays the round out on the table; returns ticks until it is settled. */
+    protected abstract int play(O outcome);
+
+    /** The menu for this table. */
+    protected abstract SharedBoard<B, O> board(Player p, Book<B, O> book, java.util.function.Supplier<Component> status, Runnable ready);
+
+    protected abstract Vector3f dealerFeet();
+
+    /** Where the dealer looks while the round plays. */
+    protected abstract Vector3f mainSpot();
+
+    /** The sign's place, above the table. */
+    protected abstract Vector3f labelSpot();
+
+    /** The outcome on the sign, short. */
+    protected abstract String shortResult(O outcome);
+
+    /** Square click boxes this big tile each cell. */
+    protected float clickSize() {
+        return 0.2f;
+    }
+
+    // --- Building ---
+
+    @Override
+    boolean spawned() {
+        return label != null && label.isValid();
+    }
+
+    protected Book<B, O> book(LuckyCasinoPlugin plugin) {
+        this.plugin = plugin;
+        if (book == null) {
+            book = service(plugin).book();
+            book.onBets(onChange);
+        }
+        return book;
+    }
+
+    @Override
+    protected final void build(LuckyCasinoPlugin plugin, World w, Location at) {
+        book(plugin);
+        main = buildTable(plugin, w, at);
+        for (Map.Entry<B, Cell> e : layout().entrySet()) cell(plugin, at, e.getKey(), e.getValue());
+        dealer = new Dealer(plugin, this, at, dealerFeet());
+        Vector3f l = labelSpot();
+        label = text(plugin, at(w, l.x, l.y, l.z), 0.4f);
+        drawChips();
+        labels();
+    }
+
+    private void cell(LuckyCasinoPlugin plugin, Location at, B bet, Cell c) {
+        if (c.plain() != null) {
+            plainBlock(plugin, at, c.plain(), new Vector3f(c.centre().x, TOP + 0.003f, c.centre().z),
+                    new Vector3f(c.width() - 0.012f, 0.002f, c.depth() - 0.012f));
+        }
+        if (c.text() != null && !c.text().isEmpty()) {
+            float scale = Math.min(0.35f, 1.6f * Math.min(c.width(), c.depth()));
+            if (c.text().length() > 3) scale *= 0.7f;
+            TextDisplay t = text(plugin, at, 1f);
+            t.setBillboard(Display.Billboard.FIXED);
+            t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+            t.text(MiniText.of(c.text()));
+            Vector3f pos = new Vector3f(c.centre().x, TOP + 0.006f, c.centre().z + 0.125f * scale).rotate(turn());
+            t.setTransformation(new Transformation(pos, new Quaternionf(turn()).rotateX((float) -Math.PI / 2), new Vector3f(scale), new Quaternionf()));
+            plugin.looks().plainOnly(t);
+        }
+        float size = clickSize();
+        int across = Math.max(1, Math.round(c.width() / size)), deep = Math.max(1, Math.round(c.depth() / size));
+        float sw = c.width() / across, sd = c.depth() / deep;
+        for (int i = 0; i < across; i++) {
+            for (int j = 0; j < deep; j++) {
+                float sx = c.centre().x - c.width() / 2 + sw * (i + 0.5f), sz = c.centre().z - c.depth() / 2 + sd * (j + 0.5f);
+                // Tops above the barrier under the table (y 1), so clicks reach them.
+                cells.put(clickable(plugin, at(at.getWorld(), sx, TOP - 0.02f, sz), Math.min(sw, sd) - 0.01f, 0.075f), bet);
+            }
+        }
+    }
+
+    // --- Clicks ---
+
+    @Override
+    void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
+        book(plugin);
+        if (part == main) {
+            // With a bet down: ready (the round plays once everyone betting is); otherwise, or sneaking, the board.
+            if (!p.isSneaking() && phase == Phase.BETTING && !book.of(p.getUniqueId()).isEmpty()) {
+                ready(p);
+                return;
+            }
+            board(p, book, () -> status(p), () -> ready(p)).open();
+            return;
+        }
+        B b = cells.get(part);
+        if (b == null) return;
+        if (phase == Phase.PLAYING || phase == Phase.RESULT) {
+            plugin.lang().send(p, "game.closed");
+            return;
+        }
+        book.place(p, b);
+    }
+
+    @Override
+    void hit(LuckyCasinoPlugin plugin, Player p, Entity part) {
+        book(plugin);
+        if (part == main) {
+            SharedGame<B, O> g = service(plugin);
+            g.changeChip(p, 1);
+            p.sendActionBar(plugin.lang().get(p, "roulette.chip-status", Lang.tag("bet", g.money(g.chip(p))),
+                    Lang.tag("amount", g.money(plugin.money().balance(p)))));
+            p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
+            return;
+        }
+        B b = cells.get(part);
+        if (b != null) book.remove(p, b);
+    }
+
+    void ready(Player p) {
+        if (phase != Phase.BETTING) return;
+        if (book.of(p.getUniqueId()).isEmpty()) {
+            plugin.lang().send(p, "roulette.spin-needs-bet");
+            return;
+        }
+        ready.add(p.getUniqueId());
+        p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.4f);
+        if (ready.containsAll(book.all().keySet())) playRound();
+        else {
+            plugin.lang().send(p, "game.ready");
+            labels();
+        }
+    }
+
+    private int readyCount() {
+        int n = 0;
+        for (UUID u : book.all().keySet()) if (ready.contains(u)) n++;
+        return n;
+    }
+
+    // --- Rounds ---
+
+    private void drawChips() {
+        if (book != null && phase == Phase.IDLE && !book.empty() && plugin != null) startBetting();
+        for (Entity e : chips) e.remove();
+        chips.clear();
+        parts.removeIf(e -> !e.isValid());
+        if (!spawned() || book == null) return;
+        Location at = base(label.getWorld());
+        List<Long> values = service(plugin).settings().chips();
+        Map<B, Cell> layout = layout();
+        Map<B, Integer> players = new HashMap<>();
+        for (Map.Entry<UUID, Map<B, Long>> e : book.all().entrySet()) {
+            for (Map.Entry<B, Long> b : e.getValue().entrySet()) {
+                Cell c = layout.get(b.getKey());
+                if (c == null) continue;
+                int k = players.merge(b.getKey(), 1, Integer::sum) - 1;
+                long amount = b.getValue();
+                int colour = 0;
+                for (int i = 0; i < values.size(); i++) if (values.get(i) <= amount) colour = i;
+                int height = (int) Math.min(6, Math.max(1, amount / values.get(colour)));
+                for (int h = 0; h < height; h++) {
+                    Vector3f spot = new Vector3f(c.centre().x + 0.035f * k, TOP + 0.006f + 0.008f * h, c.centre().z - 0.03f * k);
+                    chips.add(itemDisplay(plugin, at, Blackjack.picture(plugin.settings().blackjack().chipItem(), Settings.chipModel(colour),
+                            Component.text("chip")), flat(spot, Math.min(0.11f, 0.7f * Math.min(c.width(), c.depth())), h * 0.7f)));
+                }
+            }
+        }
+    }
+
+    private void startBetting() {
+        phase = Phase.BETTING;
+        countdown = service(plugin).settings().bettingSeconds();
+        cancelTimer();
+        timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (book.empty()) {
+                cancelTimer();
+                phase = Phase.IDLE;
+                labels();
+                return;
+            }
+            // Gone more than five blocks (or off line): bets back.
+            for (UUID u : List.copyOf(book.all().keySet())) {
+                Player p = Bukkit.getPlayer(u);
+                if (p == null) continue;
+                Location at = base(p.getWorld());
+                if (!p.getWorld().getName().equals(world) || p.getLocation().distanceSquared(at) > BlackjackTable.AWAY * BlackjackTable.AWAY) {
+                    book.clear(p);
+                    plugin.lang().send(p, "roulette.left");
+                }
+            }
+            if (book.empty()) return;
+            if (--countdown <= 0) playRound();
+            else {
+                labels();
+                book.touch();
+            }
+        }, 20, 20);
+        labels();
+    }
+
+    private void playRound() {
+        cancelTimer();
+        ready.clear();
+        clearShown();
+        SharedGame<B, O> g = service(plugin);
+        result = g.draw();
+        phase = Phase.PLAYING;
+        book.open(false);
+        labels();
+        if (dealer != null) {
+            Vector3f m = mainSpot();
+            dealer.look(m.x, m.z);
+        }
+        int ticks = spawned() ? play(result) : 0;
+        timer = Bukkit.getScheduler().runTaskLater(plugin, this::settle, Math.max(1, ticks));
+    }
+
+    private void settle() {
+        timer = null;
+        if (phase != Phase.PLAYING) return;
+        phase = Phase.RESULT;
+        book.settle(result);
+        labels();
+        if (dealer != null) dealer.rest();
+        if (spawned()) {
+            World w = label.getWorld();
+            w.playSound(base(w).add(0, 1, 0), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.2f);
+        }
+        timer = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            timer = null;
+            if (phase != Phase.RESULT) return;
+            phase = Phase.IDLE;
+            if (!book.empty()) startBetting();
+            labels();
+        }, 100);
+    }
+
+    /** Removes what the last round left on the table. */
+    protected void clearShown() {
+        for (Entity e : shown) e.remove();
+        shown.clear();
+        parts.removeIf(e -> !e.isValid());
+    }
+
+    @Override
+    void finish(LuckyCasinoPlugin plugin) {
+        book(plugin);
+        if (phase == Phase.PLAYING) {
+            cancelTimer();
+            settle();
+        }
+        cancelTimer();
+        if (phase == Phase.BETTING || phase == Phase.IDLE) book.refundAll();
+        phase = Phase.IDLE;
+        clearShown();
+    }
+
+    private void cancelTimer() {
+        if (timer != null) timer.cancel();
+        timer = null;
+    }
+
+    @Override
+    protected void cleared() {
+        cells.clear();
+        main = null;
+        label = null;
+        dealer = null;
+        chips.clear();
+        shown.clear();
+        clearedParts();
+    }
+
+    /** Forget the game's own entity references. */
+    protected void clearedParts() {}
+
+    // --- Signs ---
+
+    private Component status(Player p) {
+        Lang lang = plugin.lang();
+        return switch (phase) {
+            case IDLE -> lang.get(p, "roulette.status.idle");
+            case BETTING -> lang.get(p, "roulette.status.betting", Lang.tag("seconds", countdown));
+            case PLAYING -> lang.get(p, "game.status.playing");
+            case RESULT -> MiniText.of(service(plugin).describe(p, result));
+        };
+    }
+
+    protected void labels() {
+        if (!spawned()) return;
+        StringBuilder s = new StringBuilder("<gold><b>" + game().toUpperCase(java.util.Locale.ROOT).replace("SICBO", "SIC BO").replace("BIGSIX", "BIG SIX") + "</b>\n");
+        switch (phase) {
+            case IDLE -> s.append("<gray>Right-click the layout to bet");
+            case BETTING -> s.append("<yellow>Bets close in ").append(countdown)
+                    .append("\n<gray>Right-click the ").append(mainName()).append(" to start <white>").append(readyCount()).append("/").append(book.all().size());
+            case PLAYING -> s.append("<white>No more bets");
+            case RESULT -> s.append(shortResult(result));
+        }
+        if (book != null && !book.history().isEmpty()) {
+            s.append("\n<gray>");
+            int n = 0;
+            for (O o : book.history()) {
+                if (n++ >= 8) break;
+                s.append(historyMark(o)).append(' ');
+            }
+        }
+        label.text(MiniText.of(s.toString().trim()));
+    }
+
+    /** "shoe", "shaker", "wheel": the main part, for the sign. */
+    protected abstract String mainName();
+
+    /** One past outcome on the sign, very short. */
+    protected abstract String historyMark(O outcome);
+}

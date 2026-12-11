@@ -53,6 +53,15 @@ final class CasinoCommand implements TabExecutor {
                     plugin.openRoulette(p);
                 }
             }
+            case "baccarat", "bac", "sicbo", "dice", "bigsix", "wheel", "holdem", "poker" -> {
+                if (!(sender instanceof Player p)) {
+                    lang.send(sender, "players-only");
+                } else if (!p.hasPermission("luckycasino.menu") || !p.hasPermission("luckycasino.play")) {
+                    lang.send(p, "no-permission");
+                } else {
+                    plugin.openGame(p, canonical(sub));
+                }
+            }
             case "odds" -> odds(sender);
             case "place" -> {
                 if (!admin(sender)) return true;
@@ -61,8 +70,7 @@ final class CasinoCommand implements TabExecutor {
                     return true;
                 }
                 String game = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "slot";
-                if (game.equals("bj")) game = "blackjack";
-                if (game.equals("rl")) game = "roulette";
+                game = canonical(game);
                 if (!Tables.GAMES.contains(game)) {
                     lang.send(p, "usage");
                     return true;
@@ -118,6 +126,20 @@ final class CasinoCommand implements TabExecutor {
         else g.act(p, a);
     }
 
+    /** Short and other names for the games. */
+    static String canonical(String name) {
+        return switch (name) {
+            case "slots" -> "slot";
+            case "bj" -> "blackjack";
+            case "rl" -> "roulette";
+            case "bac" -> "baccarat";
+            case "dice" -> "sicbo";
+            case "wheel" -> "bigsix";
+            case "poker" -> "holdem";
+            default -> name;
+        };
+    }
+
     private boolean admin(CommandSender sender) {
         if (sender.hasPermission("luckycasino.admin")) return true;
         plugin.lang().send(sender, "no-permission");
@@ -147,6 +169,14 @@ final class CasinoCommand implements TabExecutor {
         stats(sender, "blackjack");
         lang.send(sender, "odds.roulette", Lang.tag("edge", Settings.percent(1 / 37.0)));
         stats(sender, "roulette");
+        lang.send(sender, "odds.baccarat");
+        stats(sender, "baccarat");
+        lang.send(sender, "odds.sicbo");
+        stats(sender, "sicbo");
+        lang.send(sender, "odds.bigsix");
+        stats(sender, "bigsix");
+        lang.send(sender, "odds.holdem");
+        stats(sender, "holdem");
     }
 
     private void stats(CommandSender sender, String game) {
@@ -161,7 +191,8 @@ final class CasinoCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> subs = sender.hasPermission("luckycasino.admin")
-                    ? List.of("slot", "blackjack", "roulette", "odds", "place", "remove", "reload") : List.of("slot", "blackjack", "roulette", "odds");
+                    ? List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "odds", "place", "remove", "reload")
+                    : List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "odds");
             return subs.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("place")) return Tables.GAMES;

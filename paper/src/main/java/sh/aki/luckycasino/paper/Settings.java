@@ -14,7 +14,8 @@ import sh.aki.luckycasino.core.blackjack.Card;
 import sh.aki.luckycasino.core.blackjack.Shoe;
 
 /** config.yml, checked as a whole: a bad edit is refused and the old settings stay. */
-record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjack, RouletteSettings roulette) {
+record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjack, RouletteSettings roulette,
+                TableGameSettings baccarat, TableGameSettings sicbo, TableGameSettings bigsix, HoldemSettings holdem) {
 
     record PackSettings(boolean enabled, boolean required, int port, String bind, String url) {}
 
@@ -39,6 +40,22 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
         }
     }
 
+    /**
+     * Baccarat, sic bo and big six: chip values, seconds to bet at a table, and the most one player
+     * can have on one round (0 for no limit).
+     */
+    record TableGameSettings(List<Long> chips, int bettingSeconds, long maxBet) {
+        long chip(int index) {
+            return chips.get(Math.floorMod(index, chips.size()));
+        }
+    }
+
+    record HoldemSettings(List<Long> antes, int bettingSeconds, int turnSeconds) {
+        long ante(int index) {
+            return antes.get(Math.floorMod(index, antes.size()));
+        }
+    }
+
     /** How a symbol is drawn: a plain item, and the picture from the pack laid over it. */
     record Look(Material item, String model) {}
 
@@ -53,14 +70,22 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
     static final String ROULETTE_DOLLY = "luckycasino:roulette_dolly";
     static final String ROULETTE_TABLE = "luckycasino:roulette_table", ROULETTE_FRET = "luckycasino:roulette_fret";
     static final String SLOT_BET = "luckycasino:slot_button_bet", SLOT_MAX = "luckycasino:slot_button_max", SLOT_SPIN = "luckycasino:slot_button_spin";
+    static final String BAC_TABLE = "luckycasino:bac_table", SICBO_TABLE = "luckycasino:sicbo_table", SICBO_SHAKER = "luckycasino:sicbo_shaker";
+    static final String BIGSIX_TABLE = "luckycasino:bigsix_table", BIGSIX_WHEEL = "luckycasino:bigsix_wheel", BIGSIX_STAND = "luckycasino:bigsix_stand";
+    static final String HOLDEM_TABLE = "luckycasino:holdem_table";
     /** 3D models, drawn over the card item. */
     static final List<String> MODELS = List.of(SLOT_MACHINE, BJ_TABLE, DEALER, ROULETTE_BOWL, ROULETTE_HEAD, ROULETTE_BALL,
-            ROULETTE_DOLLY, ROULETTE_TABLE, ROULETTE_FRET, SLOT_BET, SLOT_MAX, SLOT_SPIN);
+            ROULETTE_DOLLY, ROULETTE_TABLE, ROULETTE_FRET, SLOT_BET, SLOT_MAX, SLOT_SPIN,
+            BAC_TABLE, SICBO_TABLE, SICBO_SHAKER, BIGSIX_TABLE, BIGSIX_WHEEL, BIGSIX_STAND, HOLDEM_TABLE);
     /** Roulette chips, smallest value first; the chip values in the config take these colours in turn. */
     static final List<String> CHIP_COLOURS = List.of("white", "red", "green", "black", "purple");
 
     static String chipModel(int index) {
         return "luckycasino:chip_" + CHIP_COLOURS.get(Math.floorMod(index, CHIP_COLOURS.size()));
+    }
+
+    static String dieModel(int n) {
+        return "luckycasino:die_" + n;
     }
 
     static String cardModel(Card c) {
@@ -79,6 +104,7 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
         }
         cards.add(CARD_BACK);
         cards.addAll(MODELS);
+        for (int n = 1; n <= 6; n++) cards.add(dieModel(n));
         out.computeIfAbsent(blackjack.chipItem(), k -> new ArrayList<>()).add(CHIP);
         for (int i = 0; i < CHIP_COLOURS.size(); i++) out.get(blackjack.chipItem()).add(chipModel(i));
         return out;
@@ -93,7 +119,8 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
                 c.getString("pack.url", "").trim());
         if (pack.port() < 1 || pack.port() > 65535) throw new IllegalArgumentException("pack.port must be 1-65535");
         return new Settings(pack, slot(c.getConfigurationSection("slot")), blackjack(c.getConfigurationSection("blackjack")),
-                roulette(c.getConfigurationSection("roulette")));
+                roulette(c.getConfigurationSection("roulette")), tableGame(c, "baccarat", 15), tableGame(c, "sicbo", 20),
+                tableGame(c, "bigsix", 20), holdem(c.getConfigurationSection("holdem")));
     }
 
     private static SlotSettings slot(ConfigurationSection s) {
@@ -178,6 +205,28 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
         long max = s.getLong("max-bet", 0);
         if (max < 0) throw new IllegalArgumentException("roulette.max-bet cannot be negative");
         return new RouletteSettings(List.copyOf(chips), betting, max);
+    }
+
+    /** A missing section takes the defaults, so configs from older versions keep working. */
+    private static TableGameSettings tableGame(FileConfiguration c, String name, int seconds) {
+        ConfigurationSection s = c.getConfigurationSection(name);
+        if (s == null) return new TableGameSettings(List.of(10L, 50L, 100L, 500L, 1000L), seconds, 0);
+        List<Long> chips = s.getLongList("chips");
+        if (chips.isEmpty() || chips.stream().anyMatch(b -> b <= 0)) throw new IllegalArgumentException(name + ".chips needs positive amounts");
+        int betting = s.getInt("betting-seconds", seconds);
+        if (betting < 5) throw new IllegalArgumentException(name + ".betting-seconds must be 5 or more");
+        long max = s.getLong("max-bet", 0);
+        if (max < 0) throw new IllegalArgumentException(name + ".max-bet cannot be negative");
+        return new TableGameSettings(List.copyOf(chips), betting, max);
+    }
+
+    private static HoldemSettings holdem(ConfigurationSection s) {
+        if (s == null) return new HoldemSettings(List.of(10L, 50L, 100L, 500L, 1000L), 10, 20);
+        List<Long> antes = s.getLongList("antes");
+        if (antes.isEmpty() || antes.stream().anyMatch(b -> b <= 0)) throw new IllegalArgumentException("holdem.antes needs positive amounts");
+        int betting = s.getInt("betting-seconds", 10), turn = s.getInt("turn-seconds", 20);
+        if (betting < 1 || turn < 5) throw new IllegalArgumentException("holdem.betting-seconds must be 1 or more and turn-seconds 5 or more");
+        return new HoldemSettings(List.copyOf(antes), betting, turn);
     }
 
     private static Material item(ConfigurationSection s, String key, String fallback) {
