@@ -54,6 +54,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     /** Each seat's bet: a stack of chips on its circle. */
     private final List<List<ItemDisplay>> chips = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
     private TextDisplay dealerLabel;
+    private TextDisplay shoeLabel;
     private Dealer dealer;
     private final List<ItemDisplay> dealerCards = new ArrayList<>();
     private final List<List<List<ItemDisplay>>> seatCards = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
@@ -103,6 +104,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         dealer = new Dealer(plugin, this, at, new Vector3f(0, 0, -1.3f));
         plainBlock(plugin, at, Material.BLACK_CONCRETE, new Vector3f(SHOE.x, TOP + 0.065f, SHOE.z), new Vector3f(0.22f, 0.13f, 0.32f));
         shoeHit = clickable(plugin, at(w, SHOE.x, TOP - 0.02f, SHOE.z), 0.36f, 0.2f);
+        shoeLabel = text(plugin, at(w, SHOE.x, TOP + 0.3f, SHOE.z), 0.25f);
         for (int s = 0; s < 3; s++) {
             Vector3f spot = spot(s, SPOT_R);
             float a = SEAT_ANGLE[s];
@@ -127,6 +129,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
     @Override
     protected void cleared() {
         dealerLabel = null;
+        shoeLabel = null;
         dealer = null;
         dealerCards.clear();
         for (List<List<ItemDisplay>> c : seatCards) c.clear();
@@ -706,6 +709,10 @@ final class BlackjackTable extends Table implements Blackjack.Game {
             }
         }
         dealerLabel.text(MiniText.of(d.toString()));
+        // Say what the card box is for while bets are taken.
+        if (shoeLabel != null) {
+            shoeLabel.text(MiniText.of(phase == Phase.IDLE || phase == Phase.BETTING ? sign(plugin, "sign.bj.shoe") : ""));
+        }
         for (int s = 0; s < 3; s++) {
             if (seatLabel[s] == null) continue;
             OfflinePlayer p = players[s];
