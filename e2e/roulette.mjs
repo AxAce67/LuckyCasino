@@ -69,7 +69,7 @@ money = await balance(a);
 const spot = cells.filter(e => boxWidth(e) < 0.5).sort((x, y) => x.position.distanceTo(a.entity.position) - y.position.distanceTo(a.entity.position))[0];
 a.lines = [];
 a.activateEntity(spot);
-const placed = await waitLine(a, /^Bet.*On the table/, 3000);
+const placed = await waitLine(a, /^(\[bar\] )?Bet.*On the table/, 3000);
 check(!!placed, `chip placed on the table: ${placed}`);
 const bet = placed ? amount(placed.match(/¥[0-9,]+/)[0]) : 0;
 // Ready: alone at the table, right-clicking the wheel spins it at once.
