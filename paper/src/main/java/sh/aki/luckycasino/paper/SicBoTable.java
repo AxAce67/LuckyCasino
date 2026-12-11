@@ -206,6 +206,11 @@ final class SicBoTable extends SharedTable<SicBoBet, Dice> {
     }
 
     @Override
+    protected int historyCount() {
+        return 6;
+    }
+
+    @Override
     protected List<Solid> solids() {
         return List.of(new Solid(-HALF_X, Z0, HALF_X, Z1, 0, 1));
     }

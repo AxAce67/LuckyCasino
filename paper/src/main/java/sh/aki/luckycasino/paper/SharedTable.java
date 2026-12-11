@@ -530,7 +530,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             case PLAYING -> s.append(sign(plugin, "sign.no-more"));
             case RESULT -> s.append(shortResult(result));
         }
-        if (book != null && !book.history().isEmpty()) {
+        if (book != null && !book.history().isEmpty() && historyCount() > 0) {
             // The last results, newest first, the way a casino's result board shows them.
             s.append("\n").append(sign(plugin, "sign.history")).append("\n");
             int n = 0;
@@ -548,8 +548,11 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
     /** One past outcome on the sign, very short. */
     protected abstract String historyMark(O outcome);
 
-    /** How many past results the sign shows: fewer where each is a word. */
+    /**
+     * How many past results the sign shows; none unless the game has a result board in a real casino
+     * (baccarat, sic bo), so the other signs stay short.
+     */
     protected int historyCount() {
-        return 6;
+        return 0;
     }
 }
