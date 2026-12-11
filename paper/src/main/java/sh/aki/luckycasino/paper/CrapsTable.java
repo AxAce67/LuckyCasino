@@ -236,6 +236,8 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
                 shown.add(t);
             }
             w.playSound(at(w, landX[0], TOP, landZ[0]), Sound.BLOCK_WOOD_PLACE, 0.9f, 1.1f);
+            // The stickman calls the roll.
+            callout(new Vector3f((landX[0] + landX[1]) / 2, TOP + 0.5f, -0.2f), call(v[0], v[1]));
         }, 3L * steps + 3);
         return 3 * steps + 18;
     }
@@ -284,6 +286,21 @@ final class CrapsTable extends SharedTable<CrapsBet, Craps.Roll> {
     protected String historyMark(Craps.Roll r) {
         int t = r.total();
         return t == 7 ? "<red>7</red>" : (r.comeOut() && Craps.isPoint(t)) || t == r.point() ? "<yellow>" + t + "</yellow>" : "<white>" + t + "</white>";
+    }
+
+    /** How the stickman calls a roll. */
+    private static String call(int a, int b) {
+        int total = a + b;
+        String name = switch (total) {
+            case 2 -> "ACES";
+            case 3 -> "ACE-DEUCE";
+            case 7 -> "SEVEN";
+            case 11 -> "YO-LEVEN";
+            case 12 -> "BOXCARS";
+            default -> a == b ? "HARD " + total : String.valueOf(total);
+        };
+        String colour = total == 7 ? "<red>" : total == 2 || total == 3 || total == 12 ? "<gray>" : "<gold>";
+        return "<white>" + a + " " + b + "  " + colour + "<b>" + name;
     }
 
     @Override

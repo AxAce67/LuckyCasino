@@ -128,14 +128,26 @@ final class SicBoTable extends SharedTable<SicBoBet, Dice> {
                 w.playSound(at(w, SHAKER.x, TOP + 0.1f, SHAKER.z), Sound.BLOCK_BAMBOO_HIT, 0.7f, 1.4f + 0.04f * k);
             }, 2 + 3L * i);
         }
-        // Then the dice show in front of the shaker, each face up.
+        // Then the dice drop out in front of the shaker, tumbling once, and lie face up; the total is called.
         int[] v = d.values();
         Roulette.later(plugin, () -> {
             if (!spawned()) return;
             for (int i = 0; i < 3; i++) {
                 float x = SHAKER.x + (i - 1) * 0.1f, z = SHAKER.z + 0.17f + (i == 1 ? 0.03f : 0);
                 float spin = (float) (Math.PI / 2 * ((v[i] + i) % 4)) + 0.2f * (i - 1);
-                shown.add(model(plugin, at, Settings.dieModel(v[i]), new Vector3f(x, TOP - 0.25f * DIE, z), DIE, spin));
+                ItemDisplay die = model(plugin, at, Settings.dieModel(v[i]), new Vector3f(x, TOP - 0.25f * DIE, z), DIE, spin);
+                shown.add(die);
+                Transformation still = die.getTransformation();
+                die.setTransformation(new Transformation(new Vector3f(still.getTranslation()).add(0, 0.22f, 0),
+                        new Quaternionf(still.getLeftRotation()).rotateXYZ(1.3f + i, 0.8f, 0.6f * i), still.getScale(), new Quaternionf()));
+                Roulette.later(plugin, () -> glide(die, still, 4), 2 + i);
+            }
+            w.playSound(at(w, SHAKER.x, TOP + 0.1f, SHAKER.z), Sound.BLOCK_BAMBOO_HIT, 0.8f, 1.0f);
+        }, 40);
+        Roulette.later(plugin, () -> {
+            if (!spawned()) return;
+            for (int i = 0; i < 3; i++) {
+                float x = SHAKER.x + (i - 1) * 0.1f, z = SHAKER.z + 0.17f + (i == 1 ? 0.03f : 0);
                 shown.add(plainBlock(plugin, at, Material.WHITE_CONCRETE, new Vector3f(x, TOP + 0.035f, z), new Vector3f(0.07f)));
                 TextDisplay t = text(plugin, at, 1f);
                 t.setBillboard(Display.Billboard.FIXED);
@@ -146,8 +158,12 @@ final class SicBoTable extends SharedTable<SicBoBet, Dice> {
                 plugin.looks().plainOnly(t);
                 shown.add(t);
             }
+            int total = v[0] + v[1] + v[2];
+            boolean triple = v[0] == v[1] && v[1] == v[2];
+            String word = triple ? "<light_purple>TRIPLE" : total <= 10 ? "<aqua>SMALL" : "<red>BIG";
+            callout(new Vector3f(SHAKER.x, TOP + 0.5f, SHAKER.z + 0.15f), "<white>" + v[0] + " " + v[1] + " " + v[2] + "  <gold><b>" + total + "</b> " + word);
             w.playSound(at(w, SHAKER.x, TOP + 0.1f, SHAKER.z), Sound.BLOCK_WOOD_PLACE, 0.9f, 1.1f);
-        }, 44);
+        }, 47);
         return 64;
     }
 

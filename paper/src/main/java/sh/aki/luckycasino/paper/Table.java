@@ -218,6 +218,14 @@ abstract class Table {
         return new Transformation(new Vector3f(c).rotate(new Quaternionf(turn)), rot, new Vector3f(scale), new Quaternionf());
     }
 
+    /** Moves a display smoothly to {@code to} over {@code ticks} (shown by the client between the two states). */
+    protected static void glide(Display d, Transformation to, int ticks) {
+        if (d == null || !d.isValid()) return;
+        d.setInterpolationDelay(0);
+        d.setInterpolationDuration(ticks);
+        d.setTransformation(to);
+    }
+
     protected void prepare(LuckyCasinoPlugin plugin, Display d) {
         plugin.tag(d, id);
         d.setPersistent(false);

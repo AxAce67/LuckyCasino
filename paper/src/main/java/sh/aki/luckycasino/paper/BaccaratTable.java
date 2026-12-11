@@ -11,6 +11,10 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
 import org.bukkit.entity.Player;
 import org.joml.Vector3f;
 import sh.aki.luckycasino.core.baccarat.Baccarat;
@@ -70,30 +74,125 @@ final class BaccaratTable extends SharedTable<BaccaratBet, Baccarat.Coup> {
         return clickable(plugin, at(w, SHOE.x, TOP - 0.02f, SHOE.z), 0.34f, 0.2f);
     }
 
+    private record Deal(Card card, boolean player, int index) {
+        float x() {
+            return (player ? PLAYER_X : BANKER_X) + (index - 1) * CARD_STEP;
+        }
+
+        /** Third cards lie sideways, as at a real table. */
+        float spin() {
+            return index == 2 ? (float) Math.PI / 2 : 0;
+        }
+
+        Vector3f spot() {
+            return new Vector3f(x(), TOP + 0.004f + 0.002f * index, CARDS_Z);
+        }
+    }
+
     @Override
     protected int play(Baccarat.Coup c) {
         World w = label.getWorld();
         Location at = base(w);
-        // Player, banker, player, banker from the shoe, face up, then any third cards turned sideways as at a real table.
-        int[] tick = {0};
-        record Deal(Card card, boolean player, int index) {}
-        List<Deal> deals = new java.util.ArrayList<>(List.of(new Deal(c.player().get(0), true, 0), new Deal(c.banker().get(0), false, 0),
-                new Deal(c.player().get(1), true, 1), new Deal(c.banker().get(1), false, 1)));
-        if (c.player().size() > 2) deals.add(new Deal(c.player().get(2), true, 2));
-        if (c.banker().size() > 2) deals.add(new Deal(c.banker().get(2), false, 2));
-        int step = 18;
-        for (Deal d : deals) {
-            tick[0] += step;
-            Roulette.later(plugin, () -> {
-                if (!spawned() || phase != Phase.PLAYING) return;
-                float x = (d.player ? PLAYER_X : BANKER_X) + (d.index - 1) * CARD_STEP;
-                float spin = d.index == 2 ? (float) Math.PI / 2 : 0;
-                shown.add(itemDisplay(plugin, at, plugin.blackjack().card(d.card), flat(new Vector3f(x, TOP + 0.004f, CARDS_Z), CARD, spin)));
-                w.playSound(at(w, x, TOP, CARDS_Z), Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 1.2f);
-                if (dealer != null) dealer.look(x, CARDS_Z);
-            }, tick[0]);
+        // Player, banker, player, banker slide from the shoe face down; the player's pair is turned, then the
+        // banker's; any third card comes sideways and is turned; then the winning hand's total shows gold.
+        List<Deal> four = List.of(new Deal(c.player().get(0), true, 0), new Deal(c.banker().get(0), false, 0),
+                new Deal(c.player().get(1), true, 1), new Deal(c.banker().get(1), false, 1));
+        Map<Deal, ItemDisplay> cards = new java.util.HashMap<>();
+        TextDisplay[] totals = new TextDisplay[2];
+        int t = 0;
+        for (Deal d : four) {
+            t += 7;
+            Roulette.later(plugin, () -> slide(at, d, cards), t);
         }
-        return tick[0] + 20;
+        t += 14;
+        t = turnHand(at, four, true, 0, cards, totals, t);
+        t += 12;
+        t = turnHand(at, four, false, 0, cards, totals, t);
+        for (boolean player : new boolean[] {true, false}) {
+            List<Card> hand = player ? c.player() : c.banker();
+            if (hand.size() < 3) continue;
+            Deal third = new Deal(hand.get(2), player, 2);
+            t += 16;
+            Roulette.later(plugin, () -> slide(at, third, cards), t);
+            t += 12;
+            List<Deal> all = new java.util.ArrayList<>(four);
+            all.add(third);
+            t = turnHand(at, all, player, 2, cards, totals, t);
+        }
+        t += 10;
+        Roulette.later(plugin, () -> {
+            if (!spawned() || phase != Phase.PLAYING) return;
+            Baccarat.Winner win = c.winner();
+            for (int i = 0; i < 2; i++) {
+                boolean won = win == (i == 0 ? Baccarat.Winner.PLAYER : Baccarat.Winner.BANKER);
+                int points = i == 0 ? c.playerPoints() : c.bankerPoints();
+                if (totals[i] != null && totals[i].isValid()) totals[i].text(MiniText.of(totalText(i == 0, points, won, win == Baccarat.Winner.TIE)));
+            }
+            boolean natural = Baccarat.points(c.player().subList(0, 2)) >= 8 || Baccarat.points(c.banker().subList(0, 2)) >= 8;
+            w.playSound(at(w, 0, TOP, CARDS_Z), natural ? Sound.BLOCK_NOTE_BLOCK_PLING : Sound.BLOCK_NOTE_BLOCK_BELL, 0.8f, 1.4f);
+        }, t);
+        return t + 14;
+    }
+
+    /** A card leaves the shoe face down and slides to its place. */
+    private void slide(Location at, Deal d, Map<Deal, ItemDisplay> cards) {
+        if (!spawned() || phase != Phase.PLAYING) return;
+        World w = at.getWorld();
+        ItemDisplay card = itemDisplay(plugin, at, plugin.blackjack().back(), flat(new Vector3f(SHOE.x - 0.12f, TOP + 0.14f, SHOE.z + 0.05f), CARD, 0.3f));
+        shown.add(card);
+        cards.put(d, card);
+        Roulette.later(plugin, () -> glide(card, flat(d.spot(), CARD, d.spin()), 5), 2);
+        w.playSound(at(w, SHOE.x, TOP, SHOE.z), Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 1.3f);
+        if (dealer != null) dealer.look(d.x(), CARDS_Z);
+    }
+
+    /**
+     * Turns one hand's cards from the {@code from}-th on face up, one after the other, then shows the hand's total;
+     * returns the tick it is done.
+     */
+    private int turnHand(Location at, List<Deal> deals, boolean player, int from, Map<Deal, ItemDisplay> cards, TextDisplay[] totals, int t) {
+        List<Card> hand = new java.util.ArrayList<>();
+        for (Deal d : deals) {
+            if (d.player() != player) continue;
+            hand.add(d.card());
+            if (d.index() < from) continue;
+            Roulette.later(plugin, () -> turn(d, cards.get(d)), t);
+            t += 8;
+        }
+        int points = Baccarat.points(hand);
+        Roulette.later(plugin, () -> {
+            if (!spawned() || phase != Phase.PLAYING) return;
+            int i = player ? 0 : 1;
+            if (totals[i] == null || !totals[i].isValid()) {
+                totals[i] = text(plugin, at(at.getWorld(), player ? PLAYER_X : BANKER_X, TOP + 0.32f, CARDS_Z - 0.05f), 0.32f);
+                shown.add(totals[i]);
+            }
+            totals[i].text(MiniText.of(totalText(player, points, false, false)));
+            if (dealer != null) dealer.look(player ? PLAYER_X : BANKER_X, CARDS_Z);
+        }, t);
+        return t;
+    }
+
+    /** Lifts a card on its long edge and lays it back face up. */
+    private void turn(Deal d, ItemDisplay card) {
+        if (card == null || !card.isValid() || !spawned()) return;
+        Vector3f lifted = new Vector3f(d.spot()).add(0, 0.07f, 0).rotate(turn());
+        Quaternionf edge = new Quaternionf(turn()).rotateY(d.spin()).rotateX((float) -Math.PI / 2).rotateY((float) Math.PI / 2);
+        glide(card, new Transformation(lifted, edge, new Vector3f(CARD), new Quaternionf()), 3);
+        Roulette.later(plugin, () -> {
+            if (!card.isValid()) return;
+            card.setItemStack(plugin.blackjack().card(d.card()));
+            glide(card, flat(d.spot(), CARD, d.spin()), 3);
+        }, 3);
+        World w = card.getWorld();
+        w.playSound(card.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 0.9f);
+    }
+
+    private static String totalText(boolean player, int points, boolean won, boolean tie) {
+        String name = player ? "<aqua>PLAYER" : "<red>BANKER";
+        if (won) return "<gold><b>" + (player ? "PLAYER " : "BANKER ") + points + " WIN";
+        if (tie) return "<green><b>" + (player ? "PLAYER " : "BANKER ") + points;
+        return name + " <white><b>" + points;
     }
 
     @Override
