@@ -97,7 +97,7 @@ final class Lang {
         String[] lines = raw(to, key).split("\n");
         String hint = has(key + ".hint") ? raw(to, key + ".hint") : null;
         Component first = text(to, lines[0], tags);
-        // How to play: under the message the first few times, then only when the pointer rests on it.
+        // How to play: under the message the first time, after that when the pointer rests on it.
         if (hint != null) first = first.hoverEvent(HoverEvent.showText(text(to, hint.replace("\n", "<newline>"), tags)));
         to.sendMessage(Component.text().append(row(key) ? get(to, "chat.row") : prefix(to)).append(first).build());
         for (int i = 1; i < lines.length; i++) rowLine(to, lines[i], tags);
@@ -110,14 +110,16 @@ final class Lang {
         to.sendMessage(Component.text().append(get(to, "chat.row")).append(text(to, mini, tags)).build());
     }
 
-    private static final int HINT_TIMES = 3;
-    private final java.util.Map<java.util.UUID, java.util.Map<String, Integer>> hints = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final org.bukkit.NamespacedKey HINTS = new org.bukkit.NamespacedKey("luckycasino", "hints");
 
-    /** Whether to print a message's hint this time: the first few times for each player while the server runs. */
+    /** Whether to print a message's hint this time: only the first time ever for each player, kept with the player. */
     private boolean shown(Audience to, String key) {
         if (!(to instanceof Player p)) return true;
-        int n = hints.computeIfAbsent(p.getUniqueId(), u -> new java.util.concurrent.ConcurrentHashMap<>()).merge(key, 1, Integer::sum);
-        return n <= HINT_TIMES;
+        var data = p.getPersistentDataContainer();
+        String seen = data.getOrDefault(HINTS, org.bukkit.persistence.PersistentDataType.STRING, "");
+        if (java.util.Arrays.asList(seen.split(",")).contains(key)) return false;
+        data.set(HINTS, org.bukkit.persistence.PersistentDataType.STRING, seen.isEmpty() ? key : seen + "," + key);
+        return true;
     }
 
     Component prefix(Audience to) {
