@@ -272,7 +272,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         ready.clear();
         clearShown();
         SharedGame<B, O> g = service(plugin);
-        result = g.draw();
+        result = g.draw(book);
         phase = Phase.PLAYING;
         book.open(false);
         labels();

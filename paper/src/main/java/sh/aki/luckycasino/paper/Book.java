@@ -22,6 +22,8 @@ final class Book<B extends Wager<O>, O> {
     private final Map<UUID, Map<B, Long>> bets = new LinkedHashMap<>();
     private final Map<UUID, OfflinePlayer> players = new HashMap<>();
     private final Map<UUID, Map<B, Long>> last = new HashMap<>();
+    /** Bets that stayed on the layout after a roll: they can't be taken back. */
+    private final Map<UUID, java.util.Set<B>> locked = new HashMap<>();
     private final List<Runnable> watchers = new ArrayList<>();
     private final List<Runnable> listeners = new ArrayList<>();
     private final List<O> history = new ArrayList<>();
@@ -103,6 +105,11 @@ final class Book<B extends Wager<O>, O> {
             lang.send(p, "game.closed");
             return false;
         }
+        String no = game.refuse(this, bet);
+        if (no != null) {
+            lang.send(p, no);
+            return false;
+        }
         long max = game.settings().maxBet();
         if (max > 0 && total(p.getUniqueId()) + amount > max) {
             lang.send(p, "game.max", Lang.tag("amount", game.money(max)));
@@ -124,6 +131,10 @@ final class Book<B extends Wager<O>, O> {
     /** Takes the player's chips off {@code bet}, with the money back. */
     long remove(Player p, B bet) {
         if (!open) return 0;
+        if (locked(p.getUniqueId(), bet)) {
+            plugin.lang().send(p, "game.locked");
+            return 0;
+        }
         Map<B, Long> mine = bets.get(p.getUniqueId());
         Long amount = mine == null ? null : mine.remove(bet);
         if (amount == null) return 0;
@@ -135,8 +146,18 @@ final class Book<B extends Wager<O>, O> {
         return amount;
     }
 
+    /** Takes back every bet the player may (not those carried over a roll). */
     void clear(Player p) {
-        for (B b : List.copyOf(of(p.getUniqueId()).keySet())) remove(p, b);
+        for (B b : List.copyOf(of(p.getUniqueId()).keySet())) if (!locked(p.getUniqueId(), b)) remove(p, b);
+    }
+
+    boolean locked(UUID player, B bet) {
+        return locked.getOrDefault(player, java.util.Set.of()).contains(bet);
+    }
+
+    /** Rolls on until no bet is left (a menu closed with bets carried over). */
+    void playOut() {
+        for (int i = 0; i < 10_000 && !bets.isEmpty(); i++) settle(game.draw(this));
     }
 
     /** Places the same bets as on the player's last round. */
@@ -155,6 +176,7 @@ final class Book<B extends Wager<O>, O> {
             plugin.money().give(players.get(e.getKey()), sum);
         }
         bets.clear();
+        locked.clear();
         open = true;
         changed();
     }
@@ -164,12 +186,24 @@ final class Book<B extends Wager<O>, O> {
         history.addFirst(outcome);
         while (history.size() > 10) history.removeLast();
         Lang lang = plugin.lang();
+        Map<UUID, Map<B, Long>> staying = new LinkedHashMap<>();
         for (Map.Entry<UUID, Map<B, Long>> e : bets.entrySet()) {
             OfflinePlayer p = players.get(e.getKey());
             long staked = 0, paid = 0;
+            boolean resolved = false;
             for (Map.Entry<B, Long> b : e.getValue().entrySet()) {
+                if (b.getKey().stays(outcome)) {
+                    staying.computeIfAbsent(e.getKey(), k -> new LinkedHashMap<>()).put(b.getKey(), b.getValue());
+                    continue;
+                }
+                resolved = true;
                 staked += b.getValue();
                 paid += b.getKey().payout(b.getValue(), outcome);
+            }
+            if (!resolved) {
+                Player online = p.getPlayer();
+                if (online != null) lang.send(online, "game.stays", Lang.tag("result", MiniText.of(game.describe(online, outcome))));
+                continue;
             }
             plugin.stats().add(p, game.id(), staked, paid);
             if (paid > 0 && !plugin.money().give(p, paid)) {
@@ -189,7 +223,12 @@ final class Book<B extends Wager<O>, O> {
             }
         }
         bets.clear();
-        players.keySet().retainAll(last.keySet());
+        bets.putAll(staying);
+        locked.clear();
+        for (Map.Entry<UUID, Map<B, Long>> e : staying.entrySet()) locked.put(e.getKey(), new java.util.HashSet<>(e.getValue().keySet()));
+        java.util.Set<UUID> keep = new java.util.HashSet<>(last.keySet());
+        keep.addAll(staying.keySet());
+        players.keySet().retainAll(keep);
         open = true;
         changed();
     }

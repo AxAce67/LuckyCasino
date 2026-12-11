@@ -32,6 +32,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     private BaccaratGame baccarat;
     private SicBoGame sicbo;
     private BigSixGame bigsix;
+    private CrapsGame craps;
     private Holdem holdem;
     private Tables tables;
     private Looks looks;
@@ -53,6 +54,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         baccarat = new BaccaratGame(this);
         sicbo = new SicBoGame(this);
         bigsix = new BigSixGame(this);
+        craps = new CrapsGame(this);
         holdem = new Holdem(this);
         findMoney();
 
@@ -179,6 +181,10 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         return sicbo;
     }
 
+    CrapsGame craps() {
+        return craps;
+    }
+
     BigSixGame bigsix() {
         return bigsix;
     }
@@ -236,7 +242,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         new RouletteBoard(this, p, roulette.game(), null).open();
     }
 
-    /** "baccarat", "sicbo", "bigsix" or "holdem", alone in a menu. */
+    /** "baccarat", "sicbo", "bigsix", "holdem" or "craps", alone in a menu. */
     void openGame(Player p, String game) {
         if (money == null) {
             lang.send(p, "no-economy");
@@ -247,6 +253,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
             case "sicbo" -> new SicBoBoard(this, p, sicbo.book(), null, null).open();
             case "bigsix" -> new BigSixBoard(this, p, bigsix.book(), null, null).open();
             case "holdem" -> new HoldemMenu(this, p).open();
+            case "craps" -> new CrapsBoard(this, p, craps.book(), null, null).open();
             default -> throw new IllegalArgumentException(game);
         }
     }
@@ -278,6 +285,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         baccarat.forget(e.getPlayer());
         sicbo.forget(e.getPlayer());
         bigsix.forget(e.getPlayer());
+        craps.forget(e.getPlayer());
         holdem.forget(e.getPlayer());
     }
 }

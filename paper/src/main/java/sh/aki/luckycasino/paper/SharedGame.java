@@ -28,6 +28,16 @@ abstract class SharedGame<B extends Wager<O>, O> {
     /** The next outcome. */
     abstract O draw();
 
+    /** The next outcome for one table or menu; games that remember something between rounds (craps' point) use the book. */
+    O draw(Book<B, O> book) {
+        return draw();
+    }
+
+    /** Why a bet can't go down now (a language key), or null. */
+    String refuse(Book<B, O> book, B bet) {
+        return null;
+    }
+
     /** The outcome for messages, in MiniMessage. */
     abstract String describe(Player p, O outcome);
 

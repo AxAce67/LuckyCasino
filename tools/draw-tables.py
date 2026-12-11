@@ -3,7 +3,7 @@
 Run from the repository root: python3 tools/draw-tables.py
 Needs Pillow (10.1 or newer, for its built-in font).
 
-Geometry here must match the Java tables (BaccaratTable, SicBoTable, BigSixTable, HoldemTable): sizes in blocks, x to the
+Geometry here must match the Java tables (BaccaratTable, SicBoTable, BigSixTable, HoldemTable, CrapsTable): sizes in blocks, x to the
 table's right, z towards the players, the table standing on y 0 with its top at TOP. Tables are built at half size
 and shown at scale 2, so they may be up to six blocks across.
 """
@@ -413,6 +413,46 @@ def holdem_table():
     rect_table("holdem_table", -HE_X, HE_X, HE_Z0, HE_Z1, f)
 
 
+# --- Craps (CrapsTable) ---------------------------------------------------------------------------------
+
+CR_X, CR_Z0, CR_Z1 = 1.6, -1.1, 0.7
+CR_PASS_Z, CR_DONT_Z, CR_FIELD_Z, CR_PROP_Z, CR_PLACE_Z = 0.46, 0.28, 0.07, -0.2, -0.5
+CR_LINE_W, CR_LINE_D, CR_FIELD_D, CR_PROP_W, CR_PROP_D, CR_PLACE_W, CR_PLACE_D = 2.8, 0.16, 0.22, 0.27, 0.24, 0.36, 0.28
+CR_BOWL = (1.2, -0.8)
+CR_PROPS = [("HARD 4", "7:1"), ("HARD 6", "9:1"), ("HARD 8", "9:1"), ("HARD 10", "7:1"), ("ANY 7", "4:1"), ("ANY CRAPS", "7:1"),
+            ("YO 11", "15:1"), ("ACES 2", "30:1"), ("ACE-DEUCE 3", "15:1"), ("BOXCARS 12", "30:1")]
+CR_PLACE = [(4, "9:5"), (5, "7:5"), (6, "7:6"), (8, "7:6"), (9, "7:5"), (10, "9:5")]
+
+
+def craps_table():
+    f = Felt(-CR_X + RAIL, CR_X - RAIL, CR_Z0 + RAIL, CR_Z1 - RAIL)
+    f.rect(0, CR_PASS_Z, CR_LINE_W - 0.02, CR_LINE_D - 0.02, outline=CREAM, width=8, radius=20)
+    f.text(0, CR_PASS_Z, "PASS LINE", 0.08)
+    f.rect(0, CR_DONT_Z, CR_LINE_W - 0.02, CR_LINE_D - 0.02, outline=CREAM, width=8, radius=20)
+    f.text(-0.5, CR_DONT_Z, "DON'T PASS BAR", 0.07)
+    f.text(0.8, CR_DONT_Z, "12 pushes", 0.045)
+    f.rect(0, CR_FIELD_Z, CR_LINE_W - 0.02, CR_FIELD_D - 0.02, outline=CREAM, width=8, radius=20)
+    f.text(-0.9, CR_FIELD_Z, "FIELD", 0.08, fill=GOLD)
+    f.text(0.35, CR_FIELD_Z - 0.035, "2  3  4  9  10  11  12", 0.07)
+    f.text(0.35, CR_FIELD_Z + 0.06, "2 pays double   12 pays triple", 0.035)
+    for k, (label, pays) in enumerate(CR_PROPS):
+        x = -1.215 + CR_PROP_W * k
+        colour = (150, 40, 40) if label.startswith("ANY") else (110, 50, 120) if label.startswith("HARD") else (150, 90, 30)
+        f.rect(x, CR_PROP_Z, CR_PROP_W - 0.02, CR_PROP_D - 0.02, outline=CREAM, fill=colour, width=6, radius=16)
+        f.text(x, CR_PROP_Z - 0.04, label, 0.045, max_w=CR_PROP_W - 0.05)
+        f.text(x, CR_PROP_Z + 0.06, pays, 0.04)
+    for k, (n, pays) in enumerate(CR_PLACE):
+        x = -0.9 + CR_PLACE_W * k
+        f.rect(x, CR_PLACE_Z, CR_PLACE_W - 0.02, CR_PLACE_D - 0.02, outline=CREAM, width=8, radius=20)
+        f.text(x, CR_PLACE_Z - 0.02, "SIX" if n == 6 else "NINE" if n == 9 else str(n), 0.1 if n not in (6, 9) else 0.075)
+        f.text(x, CR_PLACE_Z + 0.09, pays, 0.04)
+    f.text(-0.4, -0.82, "CRAPS", 0.1, fill=GOLD)
+    x, y = f.p(*CR_BOWL)
+    r = 0.16 * f.k
+    f.d.ellipse([x - r, y - r, x + r, y + r], outline=GOLD + (255,), width=10)
+    rect_table("craps_table", -CR_X, CR_X, CR_Z0, CR_Z1, f)
+
+
 # --- Dice -----------------------------------------------------------------------------------------------
 
 def die_face(n):
@@ -462,6 +502,7 @@ def main():
     bigsix_wheel()
     bigsix_stand()
     holdem_table()
+    craps_table()
     dice()
     shaker()
 

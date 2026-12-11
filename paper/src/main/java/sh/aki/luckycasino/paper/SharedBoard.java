@@ -174,7 +174,7 @@ abstract class SharedBoard<B extends Wager<O>, O> implements Menu {
             plugin.lang().send(player, "roulette.no-bets");
             return;
         }
-        O outcome = game.draw();
+        O outcome = game.draw(book);
         book.open(false);
         playing = true;
         shown = outcome;
@@ -199,5 +199,7 @@ abstract class SharedBoard<B extends Wager<O>, O> implements Menu {
         if (status != null) return;
         seq.flush();
         if (!book.empty()) book.clear(player);
+        // Bets carried over a roll can't be taken back: they play out.
+        if (!book.empty()) book.playOut();
     }
 }
