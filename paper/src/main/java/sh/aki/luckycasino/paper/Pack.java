@@ -57,20 +57,62 @@ final class Pack implements Listener {
         return plugin.getDataFolder().toPath().resolve("pack");
     }
 
-    /** Copies the bundled pictures out once, so server owners can change them. */
+    /**
+     * Copies the bundled pictures and models out, so server owners can change them. A file already there is
+     * replaced by a newer bundled one only if it is still the one we put there: files the owner changed stay.
+     */
     void unpackDefaults() throws IOException {
+        Path record = plugin.getDataFolder().toPath().resolve("pack-defaults.properties");
+        java.util.Properties shipped = new java.util.Properties();
+        if (Files.exists(record)) {
+            try (InputStream in = Files.newInputStream(record)) {
+                shipped.load(in);
+            }
+        }
+        boolean changed = false;
         try (JarFile j = new JarFile(jar)) {
             Enumeration<JarEntry> entries = j.entries();
             while (entries.hasMoreElements()) {
                 JarEntry e = entries.nextElement();
                 if (e.isDirectory() || !e.getName().startsWith("pack/")) continue;
                 Path out = plugin.getDataFolder().toPath().resolve(e.getName()).normalize();
-                if (!out.startsWith(folder()) || Files.exists(out)) continue;
-                Files.createDirectories(out.getParent());
+                if (!out.startsWith(folder())) continue;
+                byte[] bundled;
                 try (InputStream in = j.getInputStream(e)) {
-                    Files.copy(in, out);
+                    bundled = in.readAllBytes();
                 }
+                String now = hash(bundled);
+                if (Files.exists(out)) {
+                    String was = shipped.getProperty(e.getName());
+                    String there = hash(Files.readAllBytes(out));
+                    if (there.equals(now)) {
+                        if (!now.equals(was)) {
+                            shipped.setProperty(e.getName(), now);
+                            changed = true;
+                        }
+                        continue;
+                    }
+                    // Changed by the owner (or from before this was recorded): leave it.
+                    if (was == null || !was.equals(there)) continue;
+                }
+                Files.createDirectories(out.getParent());
+                Files.write(out, bundled);
+                shipped.setProperty(e.getName(), now);
+                changed = true;
             }
+        }
+        if (changed) {
+            try (var w = Files.newBufferedWriter(record)) {
+                shipped.store(w, "What Lucky Casino last put in pack/: files still matching are updated with the plugin");
+            }
+        }
+    }
+
+    private static String hash(byte[] data) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(data));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 

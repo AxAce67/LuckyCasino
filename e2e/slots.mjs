@@ -64,11 +64,11 @@ const after = await balance(a);
 check(after === start - bets + won, `money adds up: ${start} - ${bets} + ${won} = ${after}`);
 
 // A machine in the world. First clear any left by an earlier run.
-say('tp SlotTester 0.5 -60 -8.5 180 0');
-say('tp Bystander 1.5 -60 -8.5 180 0');
+say('tp SlotTester 0.5 -60 -48.5 180 0');
+say('tp Bystander 1.5 -60 -48.5 180 0');
 await wait(1000);
 // Only this spot: other tables on the server (someone may be using them) are left alone.
-const SPOT = { x: 0.5, z: -6.5 };
+const SPOT = { x: 0.5, z: -46.5 }; // away from tables kept around z 5 for people to try
 const near = e => Math.hypot(e.position.x - SPOT.x, e.position.z - SPOT.z) < 2.2;
 for (const old of Object.values(a.entities).filter(e => e.name === 'interaction' && near(e))) {
   await a.lookAt(old.position.offset(0, 0.7, 0), true);

@@ -75,8 +75,8 @@ money = await balance(a);
 check(money === expected, `menu money adds up: expected ${expected}, have ${money}`);
 
 // --- Table ---
-say('tp CardShark 10.5 -60 4.5 180 0');
-say('tp Punter 11.5 -60 4.5 180 0');
+say('tp CardShark 10.5 -60 -35.5 180 0');
+say('tp Punter 11.5 -60 -35.5 180 0');
 await wait(1200);
 await a.look(Math.PI, -0.75, true);
 await wait(500);

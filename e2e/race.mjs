@@ -1,6 +1,6 @@
 // End-to-end check of horse racing: a bet in the menu, the race, the payout at the horse's odds; then a table in
 // the world with its bell. Same server as slots.mjs.
-import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY } from './lib.mjs';
+import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, tallest } from './lib.mjs';
 
 const give = (name, n) => say(SET_MONEY.replace('{player}', name).replace('{amount}', String(n)));
 const RESULT = /(\d) (\S+) wins (?:You get (¥[0-9,]+)|You lose (¥[0-9,]+))/;
@@ -45,7 +45,7 @@ a.chat('/casino place race');
 check(!!await waitLine(a, /Placed a horse racing table/), 'race table placed');
 await wait(1500);
 const parts = Object.values(a.entities).filter(e => e.name === 'interaction' && e.position.distanceTo(a.entity.position) < 5);
-const bell = parts.reduce((m, e) => (m && m.height >= e.height ? m : e), null);
+const bell = tallest(parts);
 const cells = parts.filter(e => e !== bell).sort((p, q) => p.position.distanceTo(a.entity.position) - q.position.distanceTo(a.entity.position));
 check(cells.length >= 5, `bet boxes (${cells.length})`);
 start = await balance(a);

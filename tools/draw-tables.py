@@ -253,13 +253,13 @@ def sicbo():
 # --- Big six (BigSixTable) ------------------------------------------------------------------------------
 
 B6_X, B6_Z0, B6_Z1 = 1.0, -0.5, 0.45
-B6_BET_Z, B6_BET_W, B6_BET_D = 0.05, 0.25, 0.4
+B6_BET_Z, B6_BET_W, B6_BET_D = 0.05, 0.22, 0.4
 SEGMENTS = [("1", 1, (230, 200, 60)), ("2", 2, (70, 140, 220)), ("5", 5, (190, 70, 170)), ("10", 10, (60, 170, 80)),
             ("20", 20, (230, 130, 40)), ("JOKER", 40, (200, 30, 40)), ("LOGO", 40, (235, 235, 235))]
 
 
 def b6_x(k):
-    return -0.81 + 0.27 * k
+    return -0.72 + 0.24 * k
 
 
 def bigsix_table():
@@ -331,7 +331,16 @@ def bigsix_wheel():
         gd = ImageDraw.Draw(glyph)
         tw = gd.textlength(text, font=f)
         dark = label in ("1", "LOGO")
-        gd.text(((140 - tw) / 2, 10), text, font=f, fill=((20, 20, 20) if dark else (250, 246, 236)) + (255,))
+        if label == "JOKER":
+            # A five-pointed star.
+            pts = [(70 + (40 if k % 2 == 0 else 17) * math.sin(math.radians(36 * k)), 52 - (40 if k % 2 == 0 else 17) * math.cos(math.radians(36 * k)))
+                   for k in range(10)]
+            gd.polygon(pts, fill=GOLD + (255,), outline=(60, 20, 10, 255))
+        elif label == "LOGO":
+            # The casino's mark: a red diamond with a gold edge.
+            gd.polygon([(70, 10), (104, 50), (70, 90), (36, 50)], fill=(190, 30, 40, 255), outline=GOLD + (255,), width=5)
+        else:
+            gd.text(((140 - tw) / 2, 10), text, font=f, fill=((20, 20, 20) if dark else (250, 246, 236)) + (255,))
         glyph = glyph.rotate(i * step - 180, resample=Image.BICUBIC, expand=True)
         rr = (r_out + r_in) / 2 + c * 0.12
         a = math.radians(i * step)
@@ -347,10 +356,19 @@ def bigsix_wheel():
     for k in range(8):
         a = math.radians(k * 45)
         d.line([(c, c), (c + r_in * 0.9 * math.sin(a), c + r_in * 0.9 * math.cos(a))], fill=GOLD + (255,), width=10)
-    f = font(90)
-    tw = d.textlength("BIG SIX", font=f)
-    d.rounded_rectangle([c - tw / 2 - 20, c - 60, c + tw / 2 + 20, c + 60], radius=20, fill=(30, 20, 14, 255))
-    d.text((c - tw / 2, c - 50), "BIG SIX", font=f, fill=GOLD + (255,))
+    # "BIG" above the axle cap and "SIX" below it. The texture's bottom is the wheel's top, so the words are
+    # drawn upside down here to read upright when the joker is at the top.
+    f = font(96)
+    for word, dy in (("BIG", 1), ("SIX", -1)):
+        tw = d.textlength(word, font=f)
+        w, h = int(tw + 50), 130
+        plate = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        pd = ImageDraw.Draw(plate)
+        pd.rounded_rectangle([0, 0, w - 1, h - 1], radius=24, fill=(30, 20, 14, 255), outline=GOLD + (255,), width=6)
+        pd.text(((w - tw) / 2, 8), word, font=f, fill=GOLD + (255,))
+        plate = plate.rotate(180)
+        cy = c + dy * r_in * 0.56
+        img.alpha_composite(plate, (int(c - w / 2), int(cy - h / 2)))
     t = {"face": tex("b6_face", img.resize((1024, 1024), Image.LANCZOS)), "gold": "luckycasino:item/rl_gold",
          "wood": "luckycasino:item/bj_wood_dark"}
     e = [{"from": [0, 8.6, 0], "to": [16, 8.6, 16], "faces": {"up": face("face")}},
@@ -578,3 +596,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # Faces in the same plane flicker; push them apart.
+    import runpy
+    runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "separate-faces.py"), run_name="__main__")

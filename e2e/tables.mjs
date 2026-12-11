@@ -1,7 +1,7 @@
 // End-to-end check of baccarat, sic bo, big six and casino hold'em: the odds, the menus, and a table of
 // each in the world (a chip on the layout, ready, the round, the payout; hold'em's call, fold and walking
 // away). Same server as slots.mjs.
-import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY } from './lib.mjs';
+import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, tallest } from './lib.mjs';
 
 const give = (name, n) => say(SET_MONEY.replace('{player}', name).replace('{amount}', String(n)));
 const near = (b, at, r = 4) => Object.values(b.entities).filter(e => e.name === 'interaction' && e.position.distanceTo(at) < r);
@@ -52,7 +52,7 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
 
 // --- One-outcome tables ---
 const RESULT = /You get (¥[0-9,]+)|You lose (¥[0-9,]+)/;
-let x = 0;
+let x = 60; // clear of tables kept around x -30..30 for people to try
 for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   x += 12;
   say(`tp Croupier ${x + 0.5} -60 3.5 180 0`);
@@ -64,7 +64,7 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   check(!!await waitLine(a, /Placed a /), `${game} placed`);
   await wait(1500);
   const parts = near(a, a.entity.position, 5);
-  const main = parts.reduce((m, e) => (m && m.height >= e.height ? m : e), null);
+  const main = tallest(parts);
   const cells = parts.filter(e => e !== main).sort((p, q) => p.position.distanceTo(a.entity.position) - q.position.distanceTo(a.entity.position));
   check(!!main && cells.length > 4, `${game}: main part and ${cells.length} cells`);
   if (!main || !cells.length) continue;

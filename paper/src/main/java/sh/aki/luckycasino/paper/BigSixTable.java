@@ -27,7 +27,7 @@ import sh.aki.luckycasino.core.bigsix.BigSix;
  */
 final class BigSixTable extends SharedTable<BigSix.Segment, BigSix.Segment> {
     private static final float HALF_X = 1.0f, Z0 = -0.5f, Z1 = 0.45f, RAIL = 0.14f;
-    private static final float BET_Z = 0.05f, BET_W = 0.25f, BET_D = 0.4f;
+    private static final float BET_Z = 0.05f, BET_W = 0.22f, BET_D = 0.4f;
     /** The stand's foot, and the wheel on its axle in front of the post. */
     private static final float STAND_Z = -0.95f, AXLE_Y = 1.95f, WHEEL_SCALE = 1.8f;
     private static final float WHEEL_Z = STAND_Z + 0.11f;
@@ -74,7 +74,7 @@ final class BigSixTable extends SharedTable<BigSix.Segment, BigSix.Segment> {
         Map<BigSix.Segment, Cell> out = new LinkedHashMap<>();
         BigSix.Segment[] all = BigSix.Segment.values();
         for (int k = 0; k < all.length; k++) {
-            out.put(all[k], new Cell(new Vector3f(-0.81f + 0.27f * k, TOP, BET_Z), BET_W, BET_D, plain(all[k]), symbol(all[k])));
+            out.put(all[k], new Cell(new Vector3f(-0.72f + 0.24f * k, TOP, BET_Z), BET_W, BET_D, plain(all[k]), symbol(all[k])));
         }
         return out;
     }

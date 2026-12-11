@@ -41,3 +41,9 @@ export const waitLine = async (b, re, ms = 5000) => {
 export const amount = s => Number(s.replace(/[^0-9]/g, ''));
 export const balance = async b => { await wait(300); b.lines = []; b.chat('/bal'); const l = await waitLine(b, /(Balance|所持金).*¥[0-9,]+/); return l ? amount(l.match(/¥[0-9,]+/)?.[0] ?? '') : NaN; };
 
+
+/** An interaction entity's click box: mineflayer leaves width and height unset, they are in metadata 8 and 9. */
+export const boxWidth = e => e.metadata?.[8] ?? 0;
+export const boxHeight = e => e.metadata?.[9] ?? 0;
+/** The tallest click box: a table's main part (wheel, shoe, bowl, bell). */
+export const tallest = parts => parts.reduce((m, e) => (m && boxHeight(m) >= boxHeight(e) ? m : e), null);
