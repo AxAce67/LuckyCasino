@@ -161,7 +161,7 @@ final class KenoMachine extends Table {
         block(plugin, at, Material.GLASS, new Vector3f(BLOWER.x, BLOWER.y + 0.06f + DOME / 2, BLOWER.z), new Vector3f(DOME, DOME, DOME));
         block(plugin, at, Material.GOLD_BLOCK, new Vector3f(BLOWER.x, BLOWER.y + 0.08f + DOME, BLOWER.z), new Vector3f(0.18f, 0.06f, 0.18f));
         for (int i = 0; i < BALLS; i++) {
-            balls.add(ball(at, restingBall(i), 1 + (i * 37) % Keno.NUMBERS, false, BALL));
+            balls.add(ball(w, restingBall(i), 1 + (i * 37) % Keno.NUMBERS, false, BALL));
         }
         drawn = plugin.keno().lastDraw();
         out = drawn == null ? 0 : drawn.length;
@@ -174,22 +174,26 @@ final class KenoMachine extends Table {
 
     /**
      * A keno ball: a numbered white (gold for a hit) ball, always facing the viewer. Text with a background is the
-     * one display that shows a number on a ball without a resource pack.
+     * one display that shows a number on a ball without a resource pack. A display that faces the viewer turns its
+     * offset with it, so a ball stands at its own place and moves by teleporting, with no offset of its own.
      */
-    private TextDisplay ball(Location at, Vector3f c, int n, boolean hit, float scale) {
-        TextDisplay d = text(plugin, at, 1f);
-        d.setBillboard(Display.Billboard.CENTER);
+    private TextDisplay ball(World w, Vector3f c, int n, boolean hit, float scale) {
+        TextDisplay d = text(plugin, ballSpot(w, c, scale), scale);
         d.setBackgroundColor(hit ? Color.fromARGB(255, 255, 200, 40) : Color.fromARGB(255, 245, 245, 240));
         d.setShadowed(false);
         d.text(MiniText.of("<black><b>" + (n < 10 ? " " + n + " " : String.valueOf(n))));
-        d.setTransformation(ballAt(c, scale));
         return d;
     }
 
-    /** Text is drawn upwards from its anchor: lower it by half its height so the ball is centred on {@code c}. */
-    private Transformation ballAt(Vector3f c, float scale) {
-        Vector3f t = new Vector3f(c).rotate(turn()).add(0, -0.14f * scale, 0);
-        return new Transformation(t, new Quaternionf(), new Vector3f(scale), new Quaternionf());
+    /** Text is drawn upwards from its place: lower it by half its height so the ball is centred on {@code c}. */
+    private Location ballSpot(World w, Vector3f c, float scale) {
+        return at(w, c.x, c.y - 0.125f * scale, c.z);
+    }
+
+    private void roll(TextDisplay ball, Vector3f c, float scale, int ticks) {
+        if (!ball.isValid()) return;
+        ball.setTeleportDuration(ticks);
+        ball.teleport(ballSpot(ball.getWorld(), c, scale));
     }
 
     /** Where ball {@code i} lies when the blower is still: a heap on the floor of the dome. */
@@ -349,14 +353,11 @@ final class KenoMachine extends Table {
                 if (!spawned()) return;
                 // A ball leaves the dome by the cap and flies to its place on the rack.
                 Vector3f from = new Vector3f(BLOWER.x, BLOWER.y + 0.12f + DOME, BLOWER.z), to = new Vector3f(rackX(k), RACK_Y, BOARD_Z + 0.08f);
-                TextDisplay ball = ball(at, from, drawn[k], drawMarks.contains(drawn[k]), BALL);
+                TextDisplay ball = ball(w, from, drawn[k], drawMarks.contains(drawn[k]), RACK_BALL);
                 drawShown.add(ball);
                 w.playSound(at(w, from.x, from.y, from.z), Sound.ENTITY_CHICKEN_EGG, 0.5f, 1.4f);
                 Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                    if (!ball.isValid()) return;
-                    ball.setInterpolationDelay(0);
-                    ball.setInterpolationDuration(STEP);
-                    ball.setTransformation(ballAt(to, RACK_BALL));
+                    roll(ball, to, RACK_BALL, STEP);
                 }, 1);
             }, LEAD + (long) STEP * i));
             steps.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -382,9 +383,7 @@ final class KenoMachine extends Table {
         for (TextDisplay ball : balls) {
             if (!ball.isValid()) continue;
             Vector3f c = new Vector3f(BLOWER.x + (r.nextFloat() * 2 - 1) * h, BLOWER.y + 0.14f + r.nextFloat() * (DOME - 0.2f), BLOWER.z + (r.nextFloat() * 2 - 1) * h);
-            ball.setInterpolationDelay(0);
-            ball.setInterpolationDuration(2);
-            ball.setTransformation(ballAt(c, BALL));
+            roll(ball, c, BALL, 2);
         }
     }
 
@@ -395,9 +394,7 @@ final class KenoMachine extends Table {
         for (int i = 0; i < balls.size(); i++) {
             TextDisplay ball = balls.get(i);
             if (!ball.isValid()) continue;
-            ball.setInterpolationDelay(0);
-            ball.setInterpolationDuration(6);
-            ball.setTransformation(ballAt(restingBall(i), BALL));
+            roll(ball, restingBall(i), BALL, 6);
         }
         KenoGame.Play play = playing;
         playing = null;
