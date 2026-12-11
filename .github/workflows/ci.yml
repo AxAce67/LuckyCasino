@@ -33,11 +33,28 @@ jobs:
           name: plugin-jar
           path: paper/build/libs/*.jar
 
+  # Ballast Economy, the economy the bots give themselves money with, built once from its public repository.
+  ballast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: AxAce67/BallastEconomy
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :paper:build -x test --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ballast-jar
+          path: paper/build/libs/BallastEconomy-Paper-*.jar
+
   # Bots play every game on a fresh server (e2e/ci.sh): Paper 1.21.8, the oldest supported, and 26.1.2, the newest the
-  # bots speak. Newer versions and Purpur are started and their logs checked, without bots. Ballast Economy, the
-  # economy the tests give money with, is built from its public repository.
+  # bots speak. Newer versions and Purpur are started and their logs checked, without bots.
   e2e:
-    needs: build
+    needs: [build, ballast]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -53,15 +70,10 @@ jobs:
     name: e2e (${{ matrix.server }}${{ matrix.tests == 'none' && ', start only' || '' }})
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: AxAce67/BallastEconomy
-          path: ballast
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 25
-      - uses: gradle/actions/setup-gradle@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -71,9 +83,10 @@ jobs:
         with:
           name: plugin-jar
           path: paper/build/libs
-      - name: Build Ballast Economy
-        working-directory: ballast
-        run: ./gradlew :paper:build -x test --console=plain
+      - uses: actions/download-artifact@v4
+        with:
+          name: ballast-jar
+          path: ballast
       - name: Install the bots
         if: matrix.tests == 'all'
         working-directory: e2e
@@ -84,7 +97,7 @@ jobs:
           BOT_VERSION: ${{ matrix.bot }}
         run: |
           if [ "${{ matrix.tests }}" = none ]; then export E2E_TESTS=; fi
-          e2e/ci.sh "$(ls ballast/paper/build/libs/BallastEconomy-Paper-*.jar | head -1)"
+          e2e/ci.sh "$(ls ballast/BallastEconomy-Paper-*.jar | head -1)"
       - name: Upload server log
         if: always()
         uses: actions/upload-artifact@v4
