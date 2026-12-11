@@ -165,8 +165,8 @@ final class HoldemTable extends Table {
 
     private void deal(Player p) {
         long a = holdem().ante(p);
-        if (!plugin.money().take(p, a)) {
-            plugin.lang().send(p, "no-money", Lang.tag("bet", holdem().money(a)));
+        if (!plugin.stake(p, a)) {
+            if (!plugin.limits().justRefused(p)) plugin.lang().send(p, "no-money", Lang.tag("bet", holdem().money(a)));
             return;
         }
         player = p;
@@ -244,8 +244,8 @@ final class HoldemTable extends Table {
 
     private void decide(Player p, boolean call) {
         if (phase != Phase.DECIDING) return;
-        if (call && !plugin.money().take(p, 2 * ante)) {
-            plugin.lang().send(p, "bj.no-money-more", Lang.tag("amount", holdem().money(2 * ante)));
+        if (call && !plugin.stake(p, 2 * ante)) {
+            if (!plugin.limits().justRefused(p)) plugin.lang().send(p, "bj.no-money-more", Lang.tag("amount", holdem().money(2 * ante)));
             return;
         }
         cancelTimer();

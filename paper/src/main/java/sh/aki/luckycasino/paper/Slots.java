@@ -137,8 +137,8 @@ final class Slots {
             return null;
         }
         long bet = bet(p);
-        if (!plugin.money().take(p, bet)) {
-            lang.send(p, "no-money", Lang.tag("bet", money(bet)));
+        if (!plugin.stake(p, bet)) {
+            if (!plugin.limits().justRefused(p)) lang.send(p, "no-money", Lang.tag("bet", money(bet)));
             p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.5f);
             return null;
         }

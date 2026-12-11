@@ -90,8 +90,8 @@ final class Blackjack {
 
     /** Takes {@code amount} for a double or split, or says why not. */
     boolean takeMore(Player p, long amount) {
-        if (plugin.money().take(p, amount)) return true;
-        plugin.lang().send(p, "bj.no-money-more", Lang.tag("amount", money(amount)));
+        if (plugin.stake(p, amount)) return true;
+        if (!plugin.limits().justRefused(p)) plugin.lang().send(p, "bj.no-money-more", Lang.tag("amount", money(amount)));
         return false;
     }
 

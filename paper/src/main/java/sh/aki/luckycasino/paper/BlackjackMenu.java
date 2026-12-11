@@ -168,9 +168,9 @@ final class BlackjackMenu implements Menu, Blackjack.Game {
     private void deal() {
         long bet = bj.bet(player);
         if (!bj.sit(player, this)) return;
-        if (!plugin.money().take(player, bet)) {
+        if (!plugin.stake(player, bet)) {
             bj.leave(player, this);
-            plugin.lang().send(player, "no-money", Lang.tag("bet", bj.money(bet)));
+            if (!plugin.limits().justRefused(player)) plugin.lang().send(player, "no-money", Lang.tag("bet", bj.money(bet)));
             return;
         }
         if (shoe.due()) shoe.shuffle();

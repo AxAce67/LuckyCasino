@@ -16,6 +16,18 @@ pack:
   # Leave empty to use the built-in server.
   url: ""
 
+# Limits on play, per player and per day (the server's date), checked before every bet against the rounds
+# settled today. 0: no limit.
+limits:
+  # Most a player may bet in a day.
+  daily-bet: 0
+  # Most a player may lose in a day (bets minus wins).
+  daily-loss: 0
+  # Let players set their own daily loss limit (/casino limit) and take a break from betting (/casino pause).
+  self: true
+  # The longest break a player can give themselves, in hours.
+  max-pause-hours: 720
+
 slot:
   # Bets players choose from, in your currency. Players start on the first one.
   bets: [10, 50, 100, 500, 1000]

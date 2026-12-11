@@ -65,6 +65,15 @@ final class CasinoCommand implements TabExecutor {
             }
             case "odds" -> odds(sender);
             case "top", "rank", "ranking" -> top(plugin, sender, args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "week");
+            case "limit", "limits" -> {
+                if (!(sender instanceof Player p)) lang.send(sender, "players-only");
+                else if (plugin.money() == null) lang.send(p, "no-economy");
+                else plugin.limits().command(p, args);
+            }
+            case "pause", "break" -> {
+                if (!(sender instanceof Player p)) lang.send(sender, "players-only");
+                else plugin.limits().pause(p, args);
+            }
             case "me", "stats" -> {
                 if (!(sender instanceof Player p)) lang.send(sender, "players-only");
                 else me(p);
@@ -234,12 +243,14 @@ final class CasinoCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> subs = sender.hasPermission("luckycasino.admin")
-                    ? List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "odds", "top", "me", "place", "remove", "reload")
-                    : List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "odds", "top", "me");
+                    ? List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "odds", "top", "me", "limit", "pause", "place", "remove", "reload")
+                    : List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "odds", "top", "me", "limit", "pause");
             return subs.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("place")) return Tables.GAMES;
         if (args.length == 2 && args[0].equalsIgnoreCase("top")) return List.of("week", "all", "best");
+        if (args.length == 2 && args[0].equalsIgnoreCase("limit")) return List.of("1000", "10000", "off");
+        if (args.length == 2 && args[0].equalsIgnoreCase("pause")) return List.of("1", "24", "168");
         return List.of();
     }
 }

@@ -121,8 +121,8 @@ final class HoldemMenu implements Menu {
 
     private void deal() {
         long a = holdem.ante(player);
-        if (!plugin.money().take(player, a)) {
-            plugin.lang().send(player, "no-money", Lang.tag("bet", holdem.money(a)));
+        if (!plugin.stake(player, a)) {
+            if (!plugin.limits().justRefused(player)) plugin.lang().send(player, "no-money", Lang.tag("bet", holdem.money(a)));
             return;
         }
         ante = a;
@@ -157,8 +157,8 @@ final class HoldemMenu implements Menu {
     }
 
     private void decide(boolean call) {
-        if (call && !plugin.money().take(player, 2 * ante)) {
-            plugin.lang().send(player, "bj.no-money-more", Lang.tag("amount", holdem.money(2 * ante)));
+        if (call && !plugin.stake(player, 2 * ante)) {
+            if (!plugin.limits().justRefused(player)) plugin.lang().send(player, "bj.no-money-more", Lang.tag("amount", holdem.money(2 * ante)));
             return;
         }
         deciding = false;

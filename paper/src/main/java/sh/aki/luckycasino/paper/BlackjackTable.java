@@ -203,9 +203,9 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         }
         if (!bj().sit(p, this)) return;
         long bet = bj().bet(p);
-        if (!plugin.money().take(p, bet)) {
+        if (!plugin.stake(p, bet)) {
             bj().leave(p, this);
-            lang.send(p, "no-money", Lang.tag("bet", bj().money(bet)));
+            if (!plugin.limits().justRefused(p)) lang.send(p, "no-money", Lang.tag("bet", bj().money(bet)));
             return;
         }
         players[s] = p;
@@ -224,10 +224,10 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         long old = bets[s];
         long next = bj().changeBet(p, 1);
         plugin.money().give(p, old);
-        if (!plugin.money().take(p, next)) {
+        if (!plugin.stake(p, next)) {
             plugin.money().take(p, old);
             bj().changeBet(p, -1);
-            plugin.lang().send(p, "no-money", Lang.tag("bet", bj().money(next)));
+            if (!plugin.limits().justRefused(p)) plugin.lang().send(p, "no-money", Lang.tag("bet", bj().money(next)));
             return;
         }
         bets[s] = next;

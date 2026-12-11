@@ -14,11 +14,14 @@ import sh.aki.luckycasino.core.blackjack.Card;
 import sh.aki.luckycasino.core.blackjack.Shoe;
 
 /** config.yml, checked as a whole: a bad edit is refused and the old settings stay. */
-record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjack, RouletteSettings roulette,
+record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, BlackjackSettings blackjack, RouletteSettings roulette,
                 TableGameSettings baccarat, TableGameSettings sicbo, TableGameSettings bigsix, HoldemSettings holdem) {
 
     /** The slots' progressive jackpot: share of each bet added to the pool, and where the pool starts. */
     record Progressive(boolean enabled, double rate, long seed) {}
+
+    /** Daily caps for everyone (0: none), and whether players may set their own and take breaks. */
+    record LimitSettings(long dailyBet, long dailyLoss, boolean self, int maxPauseHours) {}
 
     record PackSettings(boolean enabled, boolean required, int port, String bind, String url) {}
 
@@ -121,9 +124,18 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
                 c.getString("pack.bind", "0.0.0.0"),
                 c.getString("pack.url", "").trim());
         if (pack.port() < 1 || pack.port() > 65535) throw new IllegalArgumentException("pack.port must be 1-65535");
-        return new Settings(pack, slot(c.getConfigurationSection("slot")), blackjack(c.getConfigurationSection("blackjack")),
+        return new Settings(pack, limits(c.getConfigurationSection("limits")), slot(c.getConfigurationSection("slot")), blackjack(c.getConfigurationSection("blackjack")),
                 roulette(c.getConfigurationSection("roulette")), tableGame(c, "baccarat", 15), tableGame(c, "sicbo", 20),
                 tableGame(c, "bigsix", 20), holdem(c.getConfigurationSection("holdem")));
+    }
+
+    private static LimitSettings limits(ConfigurationSection s) {
+        if (s == null) return new LimitSettings(0, 0, true, 720);
+        long bet = s.getLong("daily-bet", 0), loss = s.getLong("daily-loss", 0);
+        int pause = s.getInt("max-pause-hours", 720);
+        if (bet < 0 || loss < 0) throw new IllegalArgumentException("limits.daily-bet and limits.daily-loss cannot be negative");
+        if (pause < 1) throw new IllegalArgumentException("limits.max-pause-hours must be 1 or more");
+        return new LimitSettings(bet, loss, s.getBoolean("self", true), pause);
     }
 
     private static SlotSettings slot(ConfigurationSection s) {

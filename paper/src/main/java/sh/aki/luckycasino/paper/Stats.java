@@ -39,6 +39,13 @@ final class Stats {
                 data.set(key + ".week", null);
                 data.set(key + ".week.id", week);
             }
+            String day = LocalDate.now().toString();
+            if (!day.equals(data.getString(key + ".day.id"))) {
+                data.set(key + ".day", null);
+                data.set(key + ".day.id", day);
+            }
+            data.set(key + ".day.bet", data.getLong(key + ".day.bet") + bet);
+            data.set(key + ".day.paid", data.getLong(key + ".day.paid") + paid);
             for (String period : new String[] {"all", "week"}) {
                 Ranking.Entry e = entry(p.getUniqueId(), key + "." + period).plus(bet, paid);
                 data.set(key + "." + period + ".bet", e.bet());
@@ -73,6 +80,23 @@ final class Stats {
             out.add(entry(id, "players." + k + (week ? ".week" : ".all")));
         }
         return out;
+    }
+
+    /** What a player bet and got back today, in settled rounds: {bet, paid}. */
+    synchronized long[] today(UUID id) {
+        String key = "players." + id + ".day";
+        if (!LocalDate.now().toString().equals(data.getString(key + ".id"))) return new long[] {0, 0};
+        return new long[] {data.getLong(key + ".bet"), data.getLong(key + ".paid")};
+    }
+
+    /** A value kept for a player (their own limit, a break), or {@code fallback}. */
+    synchronized long playerValue(UUID id, String name, long fallback) {
+        return data.getLong("players." + id + "." + name, fallback);
+    }
+
+    synchronized void setPlayerValue(UUID id, String name, Long value) {
+        data.set("players." + id + "." + name, value);
+        dirty = true;
     }
 
     /** One player's totals. */

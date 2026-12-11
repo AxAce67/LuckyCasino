@@ -108,8 +108,8 @@ final class Book<B extends Wager<O>, O> {
             lang.send(p, "game.max", Lang.tag("amount", game.money(max)));
             return false;
         }
-        if (!plugin.money().take(p, amount)) {
-            lang.send(p, "no-money", Lang.tag("bet", game.money(amount)));
+        if (!plugin.stake(p, amount)) {
+            if (!plugin.limits().justRefused(p)) lang.send(p, "no-money", Lang.tag("bet", game.money(amount)));
             return false;
         }
         bets.computeIfAbsent(p.getUniqueId(), k -> new LinkedHashMap<>()).merge(bet, amount, Long::sum);

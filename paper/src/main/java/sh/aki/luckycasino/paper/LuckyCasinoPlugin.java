@@ -25,6 +25,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     private Money money;
     private Stats stats;
     private Jackpot jackpot;
+    private Limits limits;
     private Slots slots;
     private Blackjack blackjack;
     private Roulette roulette;
@@ -45,6 +46,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         tableKey = new NamespacedKey(this, "table");
         stats = new Stats(new File(getDataFolder(), "stats.yml"), getLogger());
         jackpot = new Jackpot(this);
+        limits = new Limits(this);
         slots = new Slots(this);
         blackjack = new Blackjack(this);
         roulette = new Roulette(this);
@@ -136,6 +138,16 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
 
     Money money() {
         return money;
+    }
+
+    Limits limits() {
+        return limits;
+    }
+
+    /** Takes a bet: within the player's limits, and if they have the money. A refused limit has told them why. */
+    boolean stake(org.bukkit.entity.Player p, long amount) {
+        if (limits.refuse(p, amount)) return false;
+        return money.take(p, amount);
     }
 
     Jackpot jackpot() {
