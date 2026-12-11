@@ -80,7 +80,7 @@ final class KenoGame {
             settled = true;
             int hits = hits();
             long paid = Keno.payout(bet, marks.size(), hits);
-            plugin.stats().add(player, "keno", bet, paid);
+            plugin.settled(player, "keno", bet, paid);
             if (paid > 0 && !plugin.money().give(player, paid)) {
                 plugin.getLogger().severe("Could not pay " + player.getName() + " " + paid + " for keno");
             }

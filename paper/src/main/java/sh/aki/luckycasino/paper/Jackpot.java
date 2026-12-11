@@ -102,5 +102,6 @@ final class Jackpot {
         for (Player p : Bukkit.getOnlinePlayers()) {
             plugin.lang().send(p, "jackpot.announce", Lang.tag("player", winner.getName()), Lang.tag("amount", plugin.money().format(amount)));
         }
+        plugin.announcer().discord("discord.jackpot", winner.getName(), Lang.tag("amount", plugin.money().format(amount)));
     }
 }

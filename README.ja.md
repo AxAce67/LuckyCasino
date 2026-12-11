@@ -26,7 +26,11 @@ Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブ�
 - **競馬**: 配当 2、3、4、5、7 倍の 5 頭が卓の上のコースを走ります
 - **キノ**: 80 個の数字から 1 から 10 個を選び、20 個が抽選されます。80 個の数字が並ぶ大きなボード、デスク、抽選機のあるキノラウンジで遊べます
 - **プログレッシブジャックポット**: スロットの賭け金の 1% が共通のプールに積み立てられ、7 が 3 つ揃うと当たります。額は台の上に表示されます
-- **ランキング**: 今週勝った人と最大の勝ちを、ワールドに置いたボードと `/casino top` で見られます
+- **ランキング**: 今週勝った人と最大の勝ちを、電飾付きのボード（上位 3 人は頭も表示）と `/casino top` で見られます
+- **戦績**: `/casino stats` で今週、全期間、ゲームごとの回数、勝率、収支、最高の勝ちを見られます
+- **VIP ランク**: 賭けた合計でランクが上がり、負けた額の一部が還元として積み立てられます。`/casino vip` で受け取れます
+- **大勝ちのお知らせ**: 大きな勝ちをサーバー全体に伝えます。Webhook を設定すれば、ジャックポットや VIP ランクアップと一緒に Discord にも流せます
+- **プレイの記録**: すべての勝負を日ごとの CSV ファイルに残します。管理者は `/casino log <プレイヤー>` で調べられます
 - **上限**: サーバー全体で 1 日の賭け金と負けの上限を決められます。プレイヤーは自分で負けの上限を決めたり、しばらく賭けを止めたりできます
 - **PlaceholderAPI**: ジャックポット、プレイヤーの成績、ランキングをスコアボードやホログラムに出せます
 - **メニュー**: `/casino <ゲーム>` で、どのゲームもチェストのメニューで開けます
@@ -61,11 +65,13 @@ Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブ�
 | `/casino baccarat`、`sicbo`、`bigsix`、`holdem`、`craps`、`race`、`keno` | ほかのゲームをメニューで開く | `luckycasino.menu` |
 | `/casino odds` | 還元率、配当ごとの確率、これまでの合計 | `luckycasino.play` |
 | `/casino top [week\|all\|best]` | ランキング | `luckycasino.play` |
-| `/casino me` | 自分の成績、今日の賭け金、上限 | `luckycasino.play` |
+| `/casino stats [プレイヤー]` | 自分の戦績（今週、全期間、VIP ランク、ゲーム別）。`me` でも同じです。ほかの人を見るには `luckycasino.stats.others` が必要です | `luckycasino.play` |
+| `/casino vip [claim]` | VIP ランク、次のランクまでの額、受け取れる還元。`claim` で受け取ります | `luckycasino.play` |
 | `/casino limit <額\|off>` | 自分の 1 日の負けの上限。下げるとすぐに、上げると翌日から効きます | `luckycasino.play` |
 | `/casino pause <時間>` | しばらく賭けられなくする。取り消せません | `luckycasino.play` |
 | `/casino place <ゲーム>` | 見ているブロックの上に台か卓を置く | `luckycasino.admin` |
 | `/casino remove` | 見ている台か卓を取り除く | `luckycasino.admin` |
+| `/casino log <プレイヤー> [件数]` | プレイの記録から、その人の最近の勝負を出します（直近 14 日） | `luckycasino.admin` |
 | `/casino reload` | config.yml を読み込み直す | `luckycasino.admin` |
 
 `luckycasino.play`（初期設定: 全員）があると台や卓で遊べます。
@@ -93,10 +99,13 @@ Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブ�
 
 プログレッシブジャックポットの分はスロットの還元率に上乗せされます。プールに入ったお金は、当てた人にすべて戻ります。
 
-## ジャックポット、ランキング、上限
+## ジャックポット、ランキング、VIP、上限
 
 - `slot.progressive` で、賭け金のうちプールに入る割合と、プールの最初の額を決めます。最大の賭け金で当てるとプール全部、それより少ない賭け金なら賭け金に応じた分を受け取ります。
-- `/casino place top` でランキングのボードを置きます。右クリックで今週のランキング、左クリックで最大の勝ちをチャットに出します。
+- `/casino place top` でランキングのボード（横 4 ブロック）を置きます。右クリックで今週のランキング、左クリックで最大の勝ちをチャットに出します。
+- `vip.ranks` には、賭けた合計の少ない順にランクを並べます。`rebate` は、負けた回の負け額のうち積み立てる割合です。一度上がったランクは下がりません。
+- `announce.min-win` と `announce.multiplier` で、全員に知らせる勝ちの大きさを決めます。`announce.discord-webhook` に Discord の Webhook の URL を入れると、大勝ち、ジャックポット、VIP ランクアップをチャンネルに流します。
+- `log` は、すべての勝負、還元の受け取り、卓の設置と撤去を `plugins/LuckyCasino/logs/<日付>.csv` に書き、`keep-days` 日分を残します。
 - `limits.daily-bet` と `limits.daily-loss` で全員の上限を決めます（0 で上限なし）。数えるのは精算した勝負だけで、返金は含みません。`limits.self: false` にすると `/casino limit` と `/casino pause` が使えなくなります。
 
 ## PlaceholderAPI
@@ -111,6 +120,8 @@ PlaceholderAPI を入れると、次のプレースホルダーが使えます�
 | `%luckycasino_plays%`、`%luckycasino_week_plays%` | 遊んだ回数 |
 | `%luckycasino_today_bet%`、`%luckycasino_today_lost%`、`%luckycasino_limit%` | 今日の賭け金と負け、自分の上限 |
 | `%luckycasino_top_<week\|all\|best>_<1-10>_<name\|amount>%` | ランキング |
+| `%luckycasino_vip%`、`%luckycasino_vip_plain%`、`%luckycasino_vip_id%` | VIP ランク（色付き、色なし、ID） |
+| `%luckycasino_vip_next%`、`%luckycasino_rebate%` | 次のランクまでに賭ける額、受け取れる還元 |
 
 ## リソースパック
 

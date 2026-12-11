@@ -77,6 +77,23 @@ final class Placeholders extends PlaceholderExpansion {
                 long own = plugin.limits().own(p.getUniqueId());
                 yield own > 0 ? money(own, raw) : raw ? "0" : "-";
             }
+            case "vip" -> {
+                Settings.VipRank r = plugin.vip().rank(p.getUniqueId());
+                yield r == null ? "" : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(MiniText.of(r.name()));
+            }
+            case "vip_plain" -> {
+                Settings.VipRank r = plugin.vip().rank(p.getUniqueId());
+                yield r == null ? "" : net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(MiniText.of(r.name()));
+            }
+            case "vip_id" -> {
+                Settings.VipRank r = plugin.vip().rank(p.getUniqueId());
+                yield r == null ? "" : r.id();
+            }
+            case "vip_next" -> {
+                Settings.VipRank r = plugin.vip().next(p.getUniqueId());
+                yield r == null ? "" : money(Math.max(0, r.bet() - plugin.vip().totalBet(p.getUniqueId())), raw);
+            }
+            case "rebate" -> money(plugin.vip().rebate(p.getUniqueId()), raw);
             default -> null;
         };
     }

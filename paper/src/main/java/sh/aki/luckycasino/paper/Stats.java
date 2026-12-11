@@ -46,6 +46,12 @@ final class Stats {
             }
             data.set(key + ".day.bet", data.getLong(key + ".day.bet") + bet);
             data.set(key + ".day.paid", data.getLong(key + ".day.paid") + paid);
+            String g = key + ".games." + game;
+            data.set(g + ".bet", data.getLong(g + ".bet") + bet);
+            data.set(g + ".paid", data.getLong(g + ".paid") + paid);
+            data.set(g + ".plays", data.getLong(g + ".plays") + 1);
+            if (paid > bet) data.set(g + ".wins", data.getLong(g + ".wins") + 1);
+            data.set(g + ".best", Math.max(data.getLong(g + ".best"), paid - bet));
             for (String period : new String[] {"all", "week"}) {
                 Ranking.Entry e = entry(p.getUniqueId(), key + "." + period).plus(bet, paid);
                 data.set(key + "." + period + ".bet", e.bet());
@@ -106,6 +112,54 @@ final class Stats {
             return new Ranking.Entry(id, data.getString(key + ".name", "?"), 0, 0, 0, 0);
         }
         return entry(id, key + (week ? ".week" : ".all"));
+    }
+
+    /** One player's totals in one game, kept since this version. {@code wins}: rounds that paid more than the bet. */
+    record Game(String id, long bet, long paid, long plays, long wins, long best) {
+        long net() {
+            return paid - bet;
+        }
+    }
+
+    /** A player's totals per game, most played first. */
+    synchronized List<Game> games(UUID id) {
+        ConfigurationSection s = data.getConfigurationSection("players." + id + ".games");
+        if (s == null) return List.of();
+        List<Game> out = new ArrayList<>();
+        for (String g : s.getKeys(false)) {
+            out.add(new Game(g, s.getLong(g + ".bet"), s.getLong(g + ".paid"), s.getLong(g + ".plays"), s.getLong(g + ".wins"), s.getLong(g + ".best")));
+        }
+        out.sort((a, b) -> Long.compare(b.plays(), a.plays()));
+        return out;
+    }
+
+    /** A player who has played, by name (any case), or null. */
+    synchronized UUID find(String name) {
+        ConfigurationSection s = data.getConfigurationSection("players");
+        if (s == null) return null;
+        for (String k : s.getKeys(false)) {
+            if (name.equalsIgnoreCase(s.getString(k + ".name"))) {
+                try {
+                    return UUID.fromString(k);
+                } catch (IllegalArgumentException e) {
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
+    synchronized boolean known(UUID id) {
+        return data.contains("players." + id);
+    }
+
+    synchronized double playerDouble(UUID id, String name) {
+        return data.getDouble("players." + id + "." + name, 0);
+    }
+
+    synchronized void setPlayerDouble(UUID id, String name, double value) {
+        data.set("players." + id + "." + name, value);
+        dirty = true;
     }
 
     synchronized long bet(String game) {

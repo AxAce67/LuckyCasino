@@ -85,7 +85,7 @@ final class Slots {
             long paid = spin.won() ? payout() : 0;
             long pool = spin.pay() != null && spin.pay().jackpot() ? plugin.jackpot().win(bet) : 0;
             paid = Math.addExact(paid, pool);
-            plugin.stats().add(player, "slot", bet, paid);
+            plugin.settled(player, "slot", bet, paid, pool > 0);
             if (paid > 0 && !plugin.money().give(player, paid)) {
                 plugin.getLogger().severe("Could not pay " + player.getName() + " " + paid + " for a slot win");
             }
@@ -107,7 +107,7 @@ final class Slots {
                             lang.get(player, "table.win", Lang.tag("amount", money(paid)))));
                 }
                 long announce = settings().announceMultiplier();
-                if (announce > 0 && spin.multiplier() >= announce) {
+                if (announce > 0 && spin.multiplier() >= announce && !plugin.announcer().big(bet, paid) && pool == 0) {
                     for (Player other : player.getWorld().getPlayers()) {
                         if (other != player && other.getLocation().distanceSquared(player.getLocation()) < 48 * 48) {
                             lang.send(other, "announce", Lang.tag("player", player.getName()),

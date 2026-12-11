@@ -10,6 +10,11 @@ final class MiniText {
         return MiniMessage.miniMessage().deserialize(mini);
     }
 
+    /** The text a player reads, without the tags. */
+    static String plain(String mini) {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(of(mini));
+    }
+
     static String escape(String text) {
         return MiniMessage.miniMessage().escapeTags(text);
     }

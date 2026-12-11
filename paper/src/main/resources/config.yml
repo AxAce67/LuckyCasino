@@ -28,6 +28,36 @@ limits:
   # The longest break a player can give themselves, in hours.
   max-pause-hours: 720
 
+# Big wins told to everyone on the server, with a sound.
+announce:
+  # A round won by at least this much (what it paid minus what was bet). 0: never.
+  min-win: 10000
+  # Or a round that paid at least this many times its bet. 0: never.
+  multiplier: 50
+  # A Discord webhook for big wins, jackpots and new VIP ranks (channel settings > Integrations > Webhooks,
+  # starting https://discord.com/api/webhooks/). Empty: Discord is not told.
+  discord-webhook: ""
+
+# Every settled round, rebate and table placed or removed, in plugins/LuckyCasino/logs/<date>.csv
+# (time, player, uuid, event, game, bet, paid, net, world, x, y, z). Admins can read a player's latest with /casino log <player>.
+log:
+  enabled: true
+  # Days of files to keep. 0: keep them all.
+  keep-days: 90
+
+# VIP ranks, earned by how much a player has bet in all (every game). Ranks are never lost.
+# rebate: share of each losing round's loss put aside for the player, taken with /casino vip claim.
+# name is shown in chat and on titles (MiniMessage colours allowed). List them from the smallest bet up.
+vip:
+  enabled: true
+  # Tell everyone when a player reaches a new rank.
+  announce: true
+  ranks:
+    - { id: bronze,  name: "<#d08a4a>Bronze",  bet: 10000,    rebate: 0.005 }
+    - { id: silver,  name: "<#d0d6dc>Silver",  bet: 100000,   rebate: 0.01 }
+    - { id: gold,    name: "<#ffc83a>Gold",    bet: 1000000,  rebate: 0.02 }
+    - { id: diamond, name: "<#5ce1e6>Diamond", bet: 10000000, rebate: 0.03 }
+
 slot:
   # Bets players choose from, in your currency. Players start on the first one.
   bets: [10, 50, 100, 500, 1000]

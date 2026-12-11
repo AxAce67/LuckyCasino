@@ -11,7 +11,7 @@ softdepend: [Vault, VaultUnlocked, BallastEconomy, PlaceholderAPI]
 commands:
   casino:
     description: Casino games.
-    usage: /casino [game|odds|top|me|limit|pause|place|remove|reload]
+    usage: /casino [game|odds|top|stats|vip|limit|pause|log|place|remove|reload]
 
 permissions:
   luckycasino.play:
@@ -20,6 +20,9 @@ permissions:
   luckycasino.menu:
     description: Open the games as menus with /casino.
     default: true
+  luckycasino.stats.others:
+    description: See other players' records with /casino stats <player>.
+    default: op
   luckycasino.admin:
-    description: Place and remove tables, and reload the settings.
+    description: Place and remove tables, read the play log, and reload the settings.
     default: op

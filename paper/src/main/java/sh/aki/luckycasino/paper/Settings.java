@@ -15,7 +15,18 @@ import sh.aki.luckycasino.core.blackjack.Shoe;
 
 /** config.yml, checked as a whole: a bad edit is refused and the old settings stay. */
 record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, BlackjackSettings blackjack, RouletteSettings roulette,
-                TableGameSettings baccarat, TableGameSettings sicbo, TableGameSettings bigsix, TableGameSettings craps, TableGameSettings race, HoldemSettings holdem, KenoSettings keno) {
+                TableGameSettings baccarat, TableGameSettings sicbo, TableGameSettings bigsix, TableGameSettings craps, TableGameSettings race, HoldemSettings holdem, KenoSettings keno,
+                AnnounceSettings announce, LogSettings log, VipSettings vip) {
+
+    /** Big wins told to everyone: won at least {@code minWin}, or paid {@code multiplier} times the bet (0: never). */
+    record AnnounceSettings(long minWin, long multiplier, String webhook) {}
+
+    record LogSettings(boolean enabled, int keepDays) {}
+
+    record VipRank(String id, String name, long bet, double rebate) {}
+
+    /** Ranks lowest first. */
+    record VipSettings(boolean enabled, boolean announce, List<VipRank> ranks) {}
 
     /** The slots' progressive jackpot: share of each bet added to the pool, and where the pool starts. */
     record Progressive(boolean enabled, double rate, long seed) {}
@@ -133,7 +144,48 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
         if (pack.port() < 1 || pack.port() > 65535) throw new IllegalArgumentException("pack.port must be 1-65535");
         return new Settings(pack, limits(c.getConfigurationSection("limits")), slot(c.getConfigurationSection("slot")), blackjack(c.getConfigurationSection("blackjack")),
                 roulette(c.getConfigurationSection("roulette")), tableGame(c, "baccarat", 15), tableGame(c, "sicbo", 20),
-                tableGame(c, "bigsix", 20), tableGame(c, "craps", 20), tableGame(c, "race", 20), holdem(c.getConfigurationSection("holdem")), keno(c.getConfigurationSection("keno")));
+                tableGame(c, "bigsix", 20), tableGame(c, "craps", 20), tableGame(c, "race", 20), holdem(c.getConfigurationSection("holdem")), keno(c.getConfigurationSection("keno")),
+                announce(c.getConfigurationSection("announce")), log(c.getConfigurationSection("log")), vip(c.getConfigurationSection("vip")));
+    }
+
+    private static AnnounceSettings announce(ConfigurationSection s) {
+        if (s == null) return new AnnounceSettings(10_000, 50, "");
+        long min = s.getLong("min-win", 10_000), times = s.getLong("multiplier", 50);
+        if (min < 0 || times < 0) throw new IllegalArgumentException("announce.min-win and announce.multiplier cannot be negative");
+        String hook = s.getString("discord-webhook", "").trim();
+        if (!hook.isEmpty() && !hook.startsWith("https://")) throw new IllegalArgumentException("announce.discord-webhook must start with https://");
+        return new AnnounceSettings(min, times, hook);
+    }
+
+    private static LogSettings log(ConfigurationSection s) {
+        if (s == null) return new LogSettings(true, 90);
+        int keep = s.getInt("keep-days", 90);
+        if (keep < 0) throw new IllegalArgumentException("log.keep-days cannot be negative");
+        return new LogSettings(s.getBoolean("enabled", true), keep);
+    }
+
+    static final List<VipRank> DEFAULT_RANKS = List.of(
+            new VipRank("bronze", "<#d08a4a>Bronze", 10_000, 0.005),
+            new VipRank("silver", "<#d0d6dc>Silver", 100_000, 0.01),
+            new VipRank("gold", "<#ffc83a>Gold", 1_000_000, 0.02),
+            new VipRank("diamond", "<#5ce1e6>Diamond", 10_000_000, 0.03));
+
+    private static VipSettings vip(ConfigurationSection s) {
+        if (s == null) return new VipSettings(true, true, DEFAULT_RANKS);
+        List<VipRank> ranks = new ArrayList<>();
+        long last = 0;
+        for (Map<?, ?> m : s.getMapList("ranks")) {
+            String id = String.valueOf(m.get("id"));
+            if (!(m.get("bet") instanceof Number bet) || bet.longValue() <= 0) throw new IllegalArgumentException("vip.ranks." + id + " needs bet: <positive amount>");
+            double rebate = m.get("rebate") instanceof Number r ? r.doubleValue() : 0;
+            if (rebate < 0 || rebate > 0.5) throw new IllegalArgumentException("vip.ranks." + id + ": rebate must be between 0 and 0.5");
+            if (bet.longValue() <= last) throw new IllegalArgumentException("vip.ranks must go from the smallest bet to the biggest");
+            last = bet.longValue();
+            Object name = m.get("name");
+            ranks.add(new VipRank(id, name == null ? id : String.valueOf(name), bet.longValue(), rebate));
+        }
+        if (!s.contains("ranks")) ranks.addAll(DEFAULT_RANKS);
+        return new VipSettings(s.getBoolean("enabled", true), s.getBoolean("announce", true), List.copyOf(ranks));
     }
 
     private static LimitSettings limits(ConfigurationSection s) {

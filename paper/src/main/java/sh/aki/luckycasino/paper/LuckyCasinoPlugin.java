@@ -26,6 +26,9 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     private Stats stats;
     private Jackpot jackpot;
     private Limits limits;
+    private Announcer announcer;
+    private AuditLog audit;
+    private Vip vip;
     private Slots slots;
     private Blackjack blackjack;
     private Roulette roulette;
@@ -50,6 +53,10 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         stats = new Stats(new File(getDataFolder(), "stats.yml"), getLogger());
         jackpot = new Jackpot(this);
         limits = new Limits(this);
+        announcer = new Announcer(this);
+        audit = new AuditLog(this, new File(getDataFolder(), "logs"));
+        audit.prune();
+        vip = new Vip(this);
         slots = new Slots(this);
         blackjack = new Blackjack(this);
         roulette = new Roulette(this);
@@ -108,6 +115,8 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         if (pack != null) pack.stopServer();
         if (stats != null) stats.save();
         if (jackpot != null) jackpot.save();
+        if (audit != null) audit.close();
+        if (announcer != null) announcer.close();
     }
 
     private void findMoney() {
@@ -148,6 +157,35 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
 
     Money money() {
         return money;
+    }
+
+    Announcer announcer() {
+        return announcer;
+    }
+
+    AuditLog audit() {
+        return audit;
+    }
+
+    Vip vip() {
+        return vip;
+    }
+
+    /** A round is over and paid: counted, logged, put towards VIP, and told to everyone if it was big. */
+    void settled(org.bukkit.OfflinePlayer p, String game, long bet, long paid) {
+        settled(p, game, bet, paid, false);
+    }
+
+    /** {@code jackpot}: the slots' jackpot was won, which has its own announcement. */
+    void settled(org.bukkit.OfflinePlayer p, String game, long bet, long paid, boolean jackpot) {
+        stats.add(p, game, bet, paid);
+        try {
+            audit.round(p, game, bet, paid);
+            vip.round(p, bet, paid);
+            if (!jackpot) announcer.round(p, game, bet, paid);
+        } catch (RuntimeException e) {
+            getLogger().log(Level.WARNING, "After a round of " + game, e);
+        }
     }
 
     Limits limits() {
