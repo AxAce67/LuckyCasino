@@ -99,11 +99,12 @@ def dealer_model():
         part([4, 0, 6], [8, 12, 10], LEG, LEG, LEG, SUIT, SUIT),
         part([8, 0, 6], [12, 12, 10], LEG, LEG, LEG, SUIT, SUIT),
         part([4, 12, 6], [12, 24, 10], TORSO_FRONT, TORSO_SIDE, TORSO_BACK, SUIT, SUIT),
-        part([0, 12, 6], [4, 24, 10], ARM, ARM, ARM, (40, 16, 47, 17), SKIN),
-        part([12, 12, 6], [16, 24, 10], ARM, ARM, ARM, (40, 16, 47, 17), SKIN),
         part([4, 24, 4], [12, 32, 12], FACE, HEAD_SIDE, HEAD_BACK, HEAD_TOP, SKIN),
     ]
     save_model("dealer", "dealer", e)
+    # An arm on its own, so the dealer can reach over the table: the shoulder is at the model's centre (8, 8, 8),
+    # which is where an item display turns it about, and the arm hangs down from there.
+    save_model("dealer_arm", "dealer", [part([6, -4, 6], [10, 8, 10], ARM, ARM, ARM, (40, 16, 47, 17), SKIN)])
     dealer_texture().save(os.path.join(TEXTURES, "dealer.png"))
 
 

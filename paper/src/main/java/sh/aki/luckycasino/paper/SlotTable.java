@@ -196,6 +196,15 @@ final class SlotTable extends Table {
         return List.of(new Solid(-0.45f, -0.35f, 0.45f, 0.35f, 1, 2));
     }
 
+    @Override
+    void ambient(LuckyCasinoPlugin plugin, int beat) {
+        if (!spawned() || play != null || label == null || !effects.isEmpty()) return;
+        // Free: the sign glows in turn, calling players over.
+        String title = beat % 2 == 0 ? "<gold><b>SLOTS</b>" : "<yellow><b>SLOTS</b>";
+        label.text(Component.text().append(MiniText.of(title)).appendNewline()
+                .append(MiniText.of("<gray>Right-click: spin  Left-click: bet")).build());
+    }
+
     /** Takes down the last win: the words go and the symbols stop glowing. */
     private void clearWin() {
         for (Entity e : effects) e.remove();

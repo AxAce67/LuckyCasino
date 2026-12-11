@@ -411,16 +411,8 @@ final class RouletteTable extends Table {
         for (Map.Entry<UUID, Map<Bet, Long>> e : game.all().entrySet()) {
             for (Map.Entry<Bet, Long> b : e.getValue().entrySet()) {
                 int k = players.merge(b.getKey(), 1, Integer::sum) - 1;
-                long amount = b.getValue();
-                int colour = 0;
-                for (int i = 0; i < values.size(); i++) if (values.get(i) <= amount) colour = i;
-                int height = (int) Math.min(6, Math.max(1, amount / values.get(colour)));
                 Vector3f c = betSpot(b.getKey());
-                for (int h = 0; h < height; h++) {
-                    Vector3f spot = new Vector3f(c.x + 0.035f * k, TOP + 0.006f + 0.008f * h, c.z - 0.03f * k);
-                    chips.add(itemDisplay(plugin, at, Blackjack.picture(plugin.settings().blackjack().chipItem(), Settings.chipModel(colour),
-                            Component.text("chip")), flat(spot, 0.11f, h * 0.7f)));
-                }
+                chips.addAll(chipPile(plugin, at, values, new Vector3f(c.x + 0.035f * k, TOP + 0.006f, c.z - 0.03f * k), b.getValue(), 0.11f));
             }
         }
     }
@@ -473,6 +465,7 @@ final class RouletteTable extends Table {
             if (game.empty()) return;
             if (--countdown <= 0) {
                 if (spawned()) closeBell(label.getWorld());
+                if (dealer != null) dealer.wave();
                 spin();
             } else {
                 if (spawned()) tickAloud(label.getWorld(), countdown);
@@ -567,6 +560,7 @@ final class RouletteTable extends Table {
         List<String> winners = new ArrayList<>();
         boolean big = false, swept = false, pays = false;
         int order = 0;
+        Vector3f lost = null, won = null;
         for (Map.Entry<UUID, Map<Bet, Long>> e : before.entrySet()) {
             long staked = 0, paid = 0;
             for (Map.Entry<Bet, Long> b : e.getValue().entrySet()) {
@@ -579,6 +573,8 @@ final class RouletteTable extends Table {
                 dolly.addAll(settleStake(plugin, at, values, spot, 0.11f, amount, back, tray, order++));
                 if (back > 0) lit.add(b.getKey());
                 else swept = true;
+                if (back <= 0 && lost == null) lost = spot;
+                if (back > amount && won == null) won = spot;
                 if (back > amount) pays = true;
             }
             if (paid > 0) {
@@ -588,13 +584,26 @@ final class RouletteTable extends Table {
             }
         }
         chipSounds(plugin, w, swept, pays);
+        // The dolly goes on the number first, then the chips are taken in and paid.
+        Vector3f n0 = numberSpot(n);
+        if (dealer != null) dealer.reach(n0.x, n0.z);
+        Vector3f l0 = lost, w0 = won;
+        later(plugin, () -> dealerSettles(plugin, dealer, l0, w0), 8);
         for (Bet b : lit) {
             Vector3f c = betSpot(b);
             float[] size = cellSize(b);
             dolly.add(winPlate(plugin, at, c.x, TOP, c.z, size[0] - 0.012f, size[1] - 0.012f));
         }
+        lamp(plugin, winners.isEmpty() ? Lamp.IDLE : Lamp.WIN);
         if (!winners.isEmpty()) dolly.add(winText(plugin, at(w, 0.8f, TOP + 0.55f, -0.2f), winners, 0.45f));
         if (big) bigWin(at(w, 0.8f, TOP + 0.45f, 0));
+    }
+
+    @Override
+    void ambient(LuckyCasinoPlugin plugin, int beat) {
+        if (!spawned()) return;
+        if (phase == Phase.IDLE && dealer != null && beat % 2 == 0) dealer.glance();
+        else if (phase == Phase.BETTING) clatter(label.getWorld());
     }
 
     /** Width and depth of a place on the layout. */
@@ -678,6 +687,12 @@ final class RouletteTable extends Table {
 
     private void labels() {
         if (!spawned()) return;
+        lamp(plugin, switch (phase) {
+            case IDLE -> Lamp.IDLE;
+            case BETTING -> Lamp.BETTING;
+            case SPINNING -> Lamp.PLAYING;
+            case RESULT -> null;
+        });
         StringBuilder s = new StringBuilder("<gold><b>ROULETTE</b>\n");
         switch (phase) {
             case IDLE -> s.append("<gray>Right-click the layout to bet\nRight-click the wheel for the board");

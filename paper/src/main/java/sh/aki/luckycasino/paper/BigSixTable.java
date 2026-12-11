@@ -135,38 +135,46 @@ final class BigSixTable extends SharedTable<BigSix.Segment, BigSix.Segment> {
         int target = plugin.bigsix().lastIndex;
         float from = wheelAngle % 360;
         float to = 180 + target * STEP;
-        // Two or three turns, then on to the segment; slowing all the way.
-        float distance = 720 + Math.floorMod(Math.round(to - from), 360) + (float) java.util.concurrent.ThreadLocalRandom.current().nextDouble(-0.3, 0.3) * STEP;
-        int ticks = 120;
+        // Two or three turns, slowing all the way, to just short of the peg before the segment; then it creeps
+        // over the peg (will it make it?), rocks a little past and settles back.
+        float end = to + (float) java.util.concurrent.ThreadLocalRandom.current().nextDouble(-0.25, 0.25) * STEP;
+        float total = 720 + Math.floorMod(Math.round(to - from), 360) + (end - to);
+        float shy = total - (end - (to - 0.5f * STEP)) - 0.12f * STEP;
+        int spin = 112, creep = 30, rock = 8, ticks = spin + creep + rock;
         int[] lastPeg = {(int) Math.floor(from / STEP)};
         for (int t = 2; t <= ticks; t += 2) {
-            float f = (float) t / ticks;
-            float angle = from + distance * (1 - (1 - f) * (1 - f) * (1 - f));
+            float angle;
+            if (t <= spin) {
+                float f = (float) t / spin;
+                angle = from + shy * (1 - (float) Math.pow(1 - f, 4));
+            } else if (t <= spin + creep) {
+                float f = (float) (t - spin) / creep;
+                angle = from + shy + (total + 0.1f * STEP - shy) * (f * f * (3 - 2 * f));
+            } else {
+                float f = (float) (t - spin - creep) / rock;
+                angle = from + total + 0.1f * STEP * (1 - f);
+            }
+            float a2 = angle;
+            boolean last = t == ticks;
             Roulette.later(plugin, () -> {
                 if (!spawned()) return;
-                wheelAngle = angle;
+                wheelAngle = a2;
                 if (wheel != null && wheel.isValid()) {
                     wheel.setInterpolationDelay(0);
                     wheel.setInterpolationDuration(2);
-                    wheel.setTransformation(wheelTransform(angle));
+                    wheel.setTransformation(wheelTransform(a2));
                 }
-                showPointer(BigSix.WHEEL.get(indexAt(angle)));
-                int peg = (int) Math.floor(angle / STEP);
+                showPointer(last ? s : BigSix.WHEEL.get(indexAt(a2)));
+                int peg = (int) Math.floor(a2 / STEP);
                 if (peg != lastPeg[0]) {
                     lastPeg[0] = peg;
                     w.playSound(at(w, 0, AXLE_Y + 0.85f, WHEEL_Z), Sound.BLOCK_WOODEN_BUTTON_CLICK_ON, 0.6f, 1.6f);
                 }
             }, t);
         }
-        Roulette.later(plugin, () -> {
-            wheelAngle = to;
-            if (wheel != null && wheel.isValid()) {
-                wheel.setInterpolationDelay(0);
-                wheel.setInterpolationDuration(4);
-                wheel.setTransformation(wheelTransform(to));
-            }
-            showPointer(s);
-        }, ticks + 2);
+        if (dealer != null) Roulette.later(plugin, () -> {
+            if (spawned() && dealer != null) dealer.look(0, WHEEL_Z);
+        }, 2);
         return ticks + 10;
     }
 

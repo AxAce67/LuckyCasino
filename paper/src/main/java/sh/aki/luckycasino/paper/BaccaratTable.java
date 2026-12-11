@@ -145,7 +145,7 @@ final class BaccaratTable extends SharedTable<BaccaratBet, Baccarat.Coup> {
         cards.put(d, card);
         Roulette.later(plugin, () -> glide(card, flat(d.spot(), CARD, d.spin()), 5), 2);
         w.playSound(at(w, SHOE.x, TOP, SHOE.z), Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 1.3f);
-        if (dealer != null) dealer.look(d.x(), CARDS_Z);
+        if (dealer != null) dealer.reach(d.x(), CARDS_Z);
     }
 
     /**
@@ -177,17 +177,8 @@ final class BaccaratTable extends SharedTable<BaccaratBet, Baccarat.Coup> {
 
     /** Lifts a card on its long edge and lays it back face up. */
     private void turn(Deal d, ItemDisplay card) {
-        if (card == null || !card.isValid() || !spawned()) return;
-        Vector3f lifted = new Vector3f(d.spot()).add(0, 0.07f, 0).rotate(turn());
-        Quaternionf edge = new Quaternionf(turn()).rotateY(d.spin()).rotateX((float) -Math.PI / 2).rotateY((float) Math.PI / 2);
-        glide(card, new Transformation(lifted, edge, new Vector3f(CARD), new Quaternionf()), 3);
-        Roulette.later(plugin, () -> {
-            if (!card.isValid()) return;
-            card.setItemStack(plugin.blackjack().card(d.card()));
-            glide(card, flat(d.spot(), CARD, d.spin()), 3);
-        }, 3);
-        World w = card.getWorld();
-        w.playSound(card.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 0.9f);
+        flipCard(plugin, card, d.spot(), CARD, d.spin(), plugin.blackjack().card(d.card()));
+        if (dealer != null) dealer.reach(d.x(), CARDS_Z);
     }
 
     private static String totalText(boolean player, int points, boolean won, boolean tie) {
@@ -200,6 +191,11 @@ final class BaccaratTable extends SharedTable<BaccaratBet, Baccarat.Coup> {
     @Override
     protected SharedBoard<BaccaratBet, Baccarat.Coup> board(Player p, Book<BaccaratBet, Baccarat.Coup> book, Supplier<Component> status, Runnable ready) {
         return new BaccaratBoard(plugin, p, book, status, ready);
+    }
+
+    @Override
+    protected boolean shuffles() {
+        return true;
     }
 
     @Override

@@ -318,18 +318,31 @@ abstract class Table {
 
     // --- Paying out on the table, shared by every game ---
 
-    /** A short stack of chips at {@code spot}, in the colour of the biggest chip {@code amount} can be paid in. */
+    /**
+     * A stack of chips at {@code spot} making up {@code amount} as a cashier would: the biggest chips at the bottom,
+     * then smaller ones, at most {@link #PILE} high (a big amount shows its biggest chips only).
+     */
     protected List<ItemDisplay> chipPile(LuckyCasinoPlugin plugin, Location at, List<Long> values, Vector3f spot, long amount, float size) {
-        int colour = 0;
-        for (int i = 0; i < values.size(); i++) if (values.get(i) <= amount) colour = i;
-        int height = (int) Math.min(6, Math.max(1, amount / values.get(colour)));
+        List<Integer> colours = new ArrayList<>();
+        long left = amount;
+        for (int i = values.size() - 1; i >= 0 && colours.size() < PILE; i--) {
+            long v = values.get(i);
+            while (left >= v && colours.size() < PILE) {
+                colours.add(i);
+                left -= v;
+            }
+        }
+        if (colours.isEmpty()) colours.add(0);
         List<ItemDisplay> out = new ArrayList<>();
-        for (int h = 0; h < height; h++) {
-            out.add(itemDisplay(plugin, at, Blackjack.picture(plugin.settings().blackjack().chipItem(), Settings.chipModel(colour),
+        for (int h = 0; h < colours.size(); h++) {
+            out.add(itemDisplay(plugin, at, Blackjack.picture(plugin.settings().blackjack().chipItem(), Settings.chipModel(colours.get(h)),
                     Component.text("chip")), flat(new Vector3f(spot).add(0, 0.008f * h, 0), size, h * 0.7f)));
         }
         return out;
     }
+
+    /** The most chips in one stack on the felt. */
+    protected static final int PILE = 8;
 
     /** Moves a stack of chips to {@code spot}, keeping its height, over {@code ticks}. */
     protected void slidePile(List<ItemDisplay> pile, Vector3f spot, float size, int ticks) {
@@ -366,6 +379,17 @@ abstract class Table {
         if (paid) later(plugin, () -> {
             if (spawned()) w.playSound(base(w).add(0, 1, 0), Sound.BLOCK_CHAIN_PLACE, 0.8f, 1.5f);
         }, 16);
+    }
+
+    /** The dealer's hands at the settling: sweeping the losing chips in, then pushing the winnings out. */
+    protected void dealerSettles(LuckyCasinoPlugin plugin, Dealer dealer, Vector3f lost, Vector3f won) {
+        if (dealer == null) return;
+        if (lost != null) later(plugin, () -> {
+            if (spawned()) dealer.sweep(lost.x, lost.z);
+        }, 4);
+        if (won != null) later(plugin, () -> {
+            if (spawned()) dealer.reach(won.x, won.z);
+        }, lost != null ? 16 : 12);
     }
 
     /** A glowing gold plate over a winning place on the felt, with a little sparkle. */
@@ -405,6 +429,89 @@ abstract class Table {
         w.spawnParticle(Particle.FIREWORK, over, 40, 0.6, 0.3, 0.6, 0.08);
         w.playSound(over, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1f);
         w.playSound(over, Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.5f, 1.4f);
+    }
+
+    /**
+     * Turns a card lying at {@code spot} over: it lifts onto its long edge, shows {@code face}, and lies flat again.
+     */
+    protected void flipCard(LuckyCasinoPlugin plugin, ItemDisplay card, Vector3f spot, float scale, float spin, ItemStack face) {
+        if (card == null || !card.isValid() || !spawned()) return;
+        Vector3f lifted = new Vector3f(spot).add(0, 0.07f, 0).rotate(turn());
+        Quaternionf edge = new Quaternionf(turn()).rotateY(spin).rotateX((float) -Math.PI / 2).rotateY((float) Math.PI / 2);
+        glide(card, new Transformation(lifted, edge, new Vector3f(scale), new Quaternionf()), 3);
+        later(plugin, () -> {
+            if (!card.isValid()) return;
+            card.setItemStack(face);
+            glide(card, flat(spot, scale, spin), 3);
+        }, 3);
+        card.getWorld().playSound(card.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 0.9f);
+    }
+
+    // --- The table lamp: a small light on a post at the back corner, showing how the table stands ---
+
+    protected enum Lamp { IDLE, BETTING, PLAYING, WIN }
+
+    private BlockDisplay lampHead;
+    private Lamp lampState;
+    private org.bukkit.scheduler.BukkitTask lampFlash;
+
+    /** Where the lamp's post stands, in the table's frame; null for none. By default the back left corner. */
+    protected Vector3f lampSpot() {
+        List<Solid> s = solids();
+        if (s.isEmpty()) return null;
+        Solid b = s.get(0);
+        return new Vector3f(b.x0() + 0.07f, b.to() - 0.04f, b.z0() + 0.07f);
+    }
+
+    /** Sets the lamp: grey when the table is free, green while bets are open, amber in play, flashing gold on a win. */
+    protected void lamp(LuckyCasinoPlugin plugin, Lamp state) {
+        if (!spawned() || plugin == null) return;
+        Vector3f spot = lampSpot();
+        if (spot == null) return;
+        if (lampHead == null || !lampHead.isValid()) {
+            World w = Bukkit.getWorld(world);
+            if (w == null) return;
+            Location at = base(w);
+            block(plugin, at, Material.BLACK_CONCRETE, new Vector3f(spot.x, spot.y + 0.17f, spot.z), new Vector3f(0.025f, 0.34f, 0.025f));
+            block(plugin, at, Material.POLISHED_BLACKSTONE, new Vector3f(spot.x, spot.y + 0.01f, spot.z), new Vector3f(0.08f, 0.02f, 0.08f));
+            lampState = null;
+            lampHead = block(plugin, at, Material.LIGHT_GRAY_CONCRETE, new Vector3f(spot.x, spot.y + 0.39f, spot.z), new Vector3f(0.09f, 0.1f, 0.09f));
+        }
+        if (state == null || state == lampState && state != Lamp.WIN) return;
+        lampState = state;
+        if (lampFlash != null) lampFlash.cancel();
+        lampFlash = null;
+        switch (state) {
+            case IDLE -> lampHead.setBlock(Material.LIGHT_GRAY_CONCRETE.createBlockData());
+            case BETTING -> lampHead.setBlock(Material.LIME_CONCRETE.createBlockData());
+            case PLAYING -> lampHead.setBlock(Material.ORANGE_CONCRETE.createBlockData());
+            case WIN -> {
+                BlockDisplay head = lampHead;
+                int[] n = {0};
+                lampFlash = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+                    if (!head.isValid() || n[0] >= 12) {
+                        if (lampFlash != null) lampFlash.cancel();
+                        lampFlash = null;
+                        return;
+                    }
+                    head.setBlock((n[0]++ % 2 == 0 ? Material.GOLD_BLOCK : Material.YELLOW_CONCRETE).createBlockData());
+                }, 0, 4);
+            }
+        }
+    }
+
+    /**
+     * Every two seconds while a player is near: what the table does on its own (a dealer shuffling or looking
+     * round, chips clicking while bets are down). {@code beat} counts up.
+     */
+    void ambient(LuckyCasinoPlugin plugin, int beat) {}
+
+    /** Chips clicking somewhere on the table, now and then. */
+    protected void clatter(World w) {
+        java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+        if (r.nextInt(3) == 0) return;
+        w.playSound(base(w).add(r.nextDouble(-0.8, 0.8), 1, r.nextDouble(-0.4, 0.4)), Sound.BLOCK_STONE_BUTTON_CLICK_ON,
+                0.12f, 1.7f + 0.3f * r.nextFloat());
     }
 
     /** The last seconds of betting tick away aloud. */

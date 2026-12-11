@@ -340,7 +340,7 @@ final class HoldemTable extends Table {
         ItemDisplay d = itemDisplay(plugin, at, up ? plugin.blackjack().card(c) : plugin.blackjack().back(), flat(spot, CARD, 0));
         shown.add(d);
         sound(Sound.ITEM_BOOK_PAGE_TURN, 1.2f);
-        if (dealer != null) dealer.look(spot.x, spot.z);
+        if (dealer != null) dealer.reach(spot.x, spot.z);
         return d;
     }
 
@@ -372,6 +372,7 @@ final class HoldemTable extends Table {
         }
         boolean swept = false, pays = false;
         int order = 0;
+        Vector3f lost = null, won = null;
         for (int i = 0; i < 2; i++) {
             long amount = i == 0 ? ante : call, back = i == 0 ? anteBack : callBack;
             if (amount <= 0) continue;
@@ -382,21 +383,32 @@ final class HoldemTable extends Table {
             shown.addAll(settleStake(plugin, at, values, new Vector3f(box.x, TOP + 0.006f, box.z), 0.12f, amount, back, tray, order++));
             swept |= back <= 0;
             pays |= back > amount;
+            if (back <= 0 && lost == null) lost = box;
+            if (back > amount && won == null) won = box;
             if (back > amount) shown.add(winPlate(plugin, at, box.x, TOP, box.z, BOX - 0.02f, BOX - 0.02f));
         }
         chipSounds(plugin, w, swept, pays);
+        dealerSettles(plugin, dealer, lost, won);
         if (r.outcome() != CasinoHoldem.Outcome.FOLD) {
             shown.add(popText(plugin, at(w, 0, TOP + 0.22f, HOLE_Z + 0.05f), "<aqua><b>" + handWords(r.player()), 0.3f));
             shown.add(popText(plugin, at(w, 0, TOP + 0.22f, DEALER_Z - 0.05f),
                     (CasinoHoldem.qualifies(r.dealer()) ? "<red><b>" : "<gray>") + handWords(r.dealer()), 0.3f));
         }
         long staked = ante + call, back = anteBack + callBack;
+        lamp(plugin, back > staked ? Lamp.WIN : Lamp.IDLE);
         if (back > staked && player != null) {
             String name = player.getName();
             shown.add(winText(plugin, at(w, 0, TOP + 0.75f, -0.3f),
                     List.of("<white>" + MiniText.escape(name == null ? "?" : name) + " <gold><b>+" + holdem().money(back)), 0.45f));
             if (back >= 10 * staked) bigWin(base(w).add(0, 1.4, 0));
         }
+    }
+
+    @Override
+    void ambient(LuckyCasinoPlugin plugin, int beat) {
+        if (!spawned() || phase != Phase.IDLE || dealer == null) return;
+        if (beat % 3 == 0) dealer.shuffle();
+        else if (beat % 2 == 0) dealer.glance();
     }
 
     private static String handWords(PokerHand.Value v) {
@@ -427,6 +439,11 @@ final class HoldemTable extends Table {
 
     private void labels() {
         if (!spawned()) return;
+        lamp(plugin, switch (phase) {
+            case IDLE -> Lamp.IDLE;
+            case DEALING, DECIDING, SHOWDOWN -> Lamp.PLAYING;
+            case RESULT -> null;
+        });
         StringBuilder s = new StringBuilder("<gold><b>CASINO HOLD'EM</b>\n");
         String name = player == null ? "" : player.getName();
         switch (phase) {

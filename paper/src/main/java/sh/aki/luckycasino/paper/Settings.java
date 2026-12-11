@@ -71,7 +71,7 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
     static final String CHIP = "luckycasino:chip";
     static final String SLOT_MACHINE = "luckycasino:slot_machine";
     static final String BJ_TABLE = "luckycasino:bj_table";
-    static final String DEALER = "luckycasino:dealer";
+    static final String DEALER = "luckycasino:dealer", DEALER_ARM = "luckycasino:dealer_arm";
     static final String ROULETTE_BOWL = "luckycasino:roulette_bowl";
     static final String ROULETTE_HEAD = "luckycasino:roulette_head";
     static final String ROULETTE_BALL = "luckycasino:roulette_ball";
@@ -82,7 +82,7 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
     static final String BIGSIX_TABLE = "luckycasino:bigsix_table", BIGSIX_WHEEL = "luckycasino:bigsix_wheel", BIGSIX_STAND = "luckycasino:bigsix_stand";
     static final String HOLDEM_TABLE = "luckycasino:holdem_table", CRAPS_TABLE = "luckycasino:craps_table", RACE_TABLE = "luckycasino:race_table";
     /** 3D models, drawn over the card item. */
-    static final List<String> MODELS = List.of(SLOT_MACHINE, BJ_TABLE, DEALER, ROULETTE_BOWL, ROULETTE_HEAD, ROULETTE_BALL,
+    static final List<String> MODELS = List.of(SLOT_MACHINE, BJ_TABLE, DEALER, DEALER_ARM, ROULETTE_BOWL, ROULETTE_HEAD, ROULETTE_BALL,
             ROULETTE_DOLLY, ROULETTE_TABLE, ROULETTE_FRET, SLOT_BET, SLOT_MAX, SLOT_SPIN,
             BAC_TABLE, SICBO_TABLE, SICBO_SHAKER, BIGSIX_TABLE, BIGSIX_WHEEL, BIGSIX_STAND, HOLDEM_TABLE, CRAPS_TABLE, RACE_TABLE,
             horseModel(1), horseModel(2), horseModel(3), horseModel(4), horseModel(5));

@@ -320,8 +320,11 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             w.playSound(base(w).add(0, 1, 0), Sound.BLOCK_NOTE_BLOCK_BELL, 0.7f, 1.0f);
         }
         if (dealer != null) {
+            dealer.wave();
             Vector3f m = mainSpot();
-            dealer.look(m.x, m.z);
+            Roulette.later(plugin, () -> {
+                if (dealer != null && phase == Phase.PLAYING) dealer.look(m.x, m.z);
+            }, 12);
         }
         int ticks = spawned() ? play(result) : 0;
         timer = Bukkit.getScheduler().runTaskLater(plugin, this::settle, Math.max(1, ticks));
@@ -361,6 +364,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         List<String> winners = new ArrayList<>();
         boolean big = false, swept = false, pays = false;
         int order = 0;
+        Vector3f lost = null, won = null;
         for (Map.Entry<UUID, Map<B, Long>> e : before.entrySet()) {
             long staked = 0, paid = 0;
             for (Map.Entry<B, Long> b : e.getValue().entrySet()) {
@@ -374,6 +378,8 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
                 Vector3f spot = chipSpot(c, seen.merge(c, 1, Integer::sum) - 1);
                 shown.addAll(settleStake(plugin, at, values, spot, chipSize(c), amount, back, tray, order++));
                 if (back > 0) lit.add(c);
+                if (back <= 0 && lost == null) lost = spot;
+                if (back > amount && won == null) won = spot;
                 if (back <= 0) swept = true;
                 if (back > amount) pays = true;
             }
@@ -384,7 +390,9 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             }
         }
         chipSounds(plugin, w, swept, pays);
+        dealerSettles(plugin, dealer, lost, won);
         for (Cell c : lit) shown.add(winPlate(plugin, at, c.centre().x, TOP, c.centre().z, c.width() - 0.01f, c.depth() - 0.01f));
+        lamp(plugin, winners.isEmpty() ? Lamp.IDLE : Lamp.WIN);
         if (!winners.isEmpty()) {
             Vector3f l = labelSpot();
             shown.add(winText(plugin, at(w, 0, l.y - 0.45f, l.z), winners, 0.45f));
@@ -398,6 +406,25 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         shown.add(t);
         return t;
     }
+    @Override
+    void ambient(LuckyCasinoPlugin plugin, int beat) {
+        if (!spawned()) return;
+        switch (phase) {
+            case IDLE -> {
+                if (dealer == null) return;
+                if (shuffles() && beat % 3 == 0) dealer.shuffle();
+                else if (beat % 2 == 0) dealer.glance();
+            }
+            case BETTING -> clatter(label.getWorld());
+            default -> {}
+        }
+    }
+
+    /** Card games shuffle while they wait; dice and wheels do not. */
+    protected boolean shuffles() {
+        return false;
+    }
+
     /** The result has been shown: the cards or dice go and the table is ready for the next round. */
     private void endResult() {
         if (phase != Phase.RESULT) return;
@@ -462,6 +489,12 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
 
     protected void labels() {
         if (!spawned()) return;
+        lamp(plugin, switch (phase) {
+            case IDLE -> Lamp.IDLE;
+            case BETTING -> Lamp.BETTING;
+            case PLAYING -> Lamp.PLAYING;
+            case RESULT -> null;
+        });
         StringBuilder s = new StringBuilder("<gold><b>" + game().toUpperCase(java.util.Locale.ROOT).replace("SICBO", "SIC BO").replace("BIGSIX", "BIG SIX") + "</b>\n");
         switch (phase) {
             case IDLE -> s.append("<gray>Right-click the layout to bet");

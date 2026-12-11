@@ -69,7 +69,19 @@ final class RaceGame extends SharedGame<HorseRace.Bet, HorseRace.Result> {
         // make a horse go back.
         double start = u - 0.08 * Math.sin(Math.PI * u);
         double surge = 0.045 * Math.sin(2 * Math.PI * u + phase) * Math.sin(Math.PI * u);
-        return (float) Math.max(0, Math.min(1, start + surge));
+        // How each runs its race: the winner comes from behind, one of the beaten horses goes out in front and
+        // fades, so the lead changes in the straight. u(1-u)^2 is zero at both ends, so the order on the line holds.
+        double shape = u * (1 - u) * (1 - u);
+        return (float) Math.max(0, Math.min(1, start + surge + style(r, horse, seed) * shape));
+    }
+
+    /** Below zero comes from behind, above zero leads early. */
+    static double style(HorseRace.Result r, int horse, long seed) {
+        int place = r.place(horse);
+        if (place == 0) return -0.5;
+        int leader = 1 + (int) Math.floorMod(seed >>> 52, (long) (HorseRace.HORSES - 1));
+        if (place == leader) return 0.6;
+        return (((seed >>> (horse * 8 + 4)) & 0xff) / 255.0 - 0.5) * 0.5;
     }
 
     /** How far past the line the horses pull up, as a share of the track. */

@@ -58,6 +58,21 @@ final class Tables implements Listener {
             for (Entity e : w.getEntities()) if (Table.isPart(plugin, e)) e.remove();
         }
         spawnLoaded();
+        // What the tables do by themselves, only where someone is near enough to see it.
+        int[] beat = {0};
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            beat[0]++;
+            for (Table t : tables.values()) {
+                if (!t.spawned()) continue;
+                World w = Bukkit.getWorld(t.world);
+                if (w == null || w.getNearbyPlayers(t.base(w), 12).isEmpty()) continue;
+                try {
+                    t.ambient(plugin, beat[0]);
+                } catch (RuntimeException e) {
+                    plugin.getLogger().warning("Table " + t.id + " ambient: " + e);
+                }
+            }
+        }, 40, 40);
     }
 
     static final java.util.List<String> GAMES = java.util.List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "craps", "race", "keno", "top");
