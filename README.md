@@ -178,17 +178,20 @@ One player at a time plays against the dealer.
 
 ## A whole casino
 
-`/casino build` puts up a casino hall 113 by 92 blocks in front of you, in the direction you face, and fills it
-with about 200 tables and slot machines: a red carpet and a canopy at the door, a marble lobby with a fountain,
-the cashier's cage, a bar and the leaderboards; two table-game pits under chandeliers (blackjack, roulette,
-baccarat, craps, sic bo, big six, hold'em); 96 slot machines in banks; keno lounges and a race book; a glass-walled
-high-limit room; lounges at the back. It asks first; type `/casino build confirm` within a minute.
+`/casino build` puts up a casino in front of you, in the direction you face (89 by 84 blocks with its plaza),
+and fills it with about 90 tables and slot machines. Outside: a stepped art deco tower over the door with the
+name on it, a lit canopy over the red carpet, a plaza with two fountains, quartz walls with pilasters and tall
+windows, corner pavilions and a raised glass roof. Inside: a marble lobby under the tower with the cashier's cage,
+a bar and the leaderboards; a vaulted promenade between two table-game pits under gold-rimmed ceilings and
+chandeliers (blackjack, hold'em, roulette, baccarat, craps, sic bo, big six); 40 slot machines in banks; keno
+lounges and a race book; a glass-walled high-limit room. It asks first; type `/casino build confirm` within a
+minute.
 
 Whatever was in the area is saved before building (in `plugins/LuckyCasino/builds/`). Standing inside the hall,
 `/casino build undo` takes the hall and its tables away and puts the area back as it was.
 
-The hall has a lot of display entities (about 8,000). On weaker machines, players may see lower frame rates
-inside it.
+The design is in `HallPlan.java`. `java -cp paper/build/classes/java/main tools/DumpHall.java hall.json` and
+`python3 tools/render-hall.py hall.json out` draw it from outside, inside and above without a server.
 
 ## Building
 
