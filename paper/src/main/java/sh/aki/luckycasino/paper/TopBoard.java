@@ -35,8 +35,11 @@ import sh.aki.luckycasino.core.Ranking;
  */
 final class TopBoard extends Table {
     private static final int SHOWN = 10;
-    /** The board: half its width, its bottom and top above the ground, and where its face is. */
-    private static final float HALF = 2.0f, BOTTOM = 0.85f, TOP = 2.95f, FACE = 0.052f;
+    /**
+     * The board: half its width, its bottom and top above the ground, and where text goes: in front of the red band and
+     * gold rules (whose faces stand to 0.056), or they hide it.
+     */
+    private static final float HALF = 2.0f, BOTTOM = 0.85f, TOP = 2.95f, FACE = 0.066f;
     /** Rows of names: text scale, height of a line (10 pixels of 1/40 block), and the top of the first. */
     private static final float ROW_SCALE = 0.42f, ROW = 0.25f * ROW_SCALE, ROWS_TOP = TOP - 0.84f;
     private static final float BULB_STEP = 0.25f;
@@ -268,7 +271,7 @@ final class TopBoard extends Table {
         if (e == null) return;
         float y = ROWS_TOP - (i + 0.5f) * ROW;
         ItemDisplay d = itemDisplay(plugin, base(title.getWorld()), new ItemStack(Material.PLAYER_HEAD),
-                item(new Vector3f(x0(c) + 0.29f, y, FACE + 0.05f), 0.19f));
+                item(new Vector3f(x0(c) + 0.3f, y, FACE + 0.035f), 0.16f));
         heads[c][i] = d;
         skin(d, e);
     }
