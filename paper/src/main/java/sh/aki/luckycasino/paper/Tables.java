@@ -86,7 +86,23 @@ final class Tables implements Listener {
         }
     }
 
+    private boolean saveQueued;
+
+    /** Saves at the end of the tick: building a hall puts down hundreds of tables at once. */
     void save() {
+        if (saveQueued) return;
+        saveQueued = true;
+        Bukkit.getScheduler().runTask(plugin, this::flush);
+    }
+
+    /** Saves now if a save is waiting. */
+    void flush() {
+        if (!saveQueued) return;
+        saveQueued = false;
+        saveNow();
+    }
+
+    private void saveNow() {
         YamlConfiguration yaml = new YamlConfiguration();
         List<Map<String, Object>> list = new ArrayList<>();
         for (Table t : tables.values()) {
@@ -134,6 +150,10 @@ final class Tables implements Listener {
             for (org.bukkit.block.Block b : o.footprint(w)) if (t.covers(b)) return true;
         }
         return false;
+    }
+
+    java.util.Collection<Table> all() {
+        return java.util.Collections.unmodifiableCollection(tables.values());
     }
 
     boolean remove(Table t) {

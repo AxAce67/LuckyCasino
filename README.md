@@ -67,6 +67,7 @@ In-game money only. Selling chips or spins for real money breaks the Minecraft E
 | `/casino pause <hours>` | No betting for a while; can't be undone | `luckycasino.play` |
 | `/casino place <game>` | Put a machine or table on the block you look at | `luckycasino.admin` |
 | `/casino remove` | Remove the machine or table you look at | `luckycasino.admin` |
+| `/casino build` | Build a whole casino hall in front of you (`confirm` to go ahead, `undo` to take it down) | `luckycasino.admin` |
 | `/casino reload` | Read config.yml again | `luckycasino.admin` |
 
 `luckycasino.play` (default: everyone) lets players use the machines and tables.
@@ -174,6 +175,20 @@ One player at a time plays against the dealer.
 1. Left-click ANTE to change the ante, right-click it to put the ante down and deal.
 2. After the flop, right-click CALL to bet twice the ante and see the turn and river, or right-click ANTE to fold.
 3. Waiting too long or walking away folds. If the server stops the hand, the ante comes back.
+
+## A whole casino
+
+`/casino build` puts up a casino hall 113 by 92 blocks in front of you, in the direction you face, and fills it
+with about 200 tables and slot machines: a red carpet and a canopy at the door, a marble lobby with a fountain,
+the cashier's cage, a bar and the leaderboards; two table-game pits under chandeliers (blackjack, roulette,
+baccarat, craps, sic bo, big six, hold'em); 96 slot machines in banks; keno lounges and a race book; a glass-walled
+high-limit room; lounges at the back. It asks first; type `/casino build confirm` within a minute.
+
+Whatever was in the area is saved before building (in `plugins/LuckyCasino/builds/`). Standing inside the hall,
+`/casino build undo` takes the hall and its tables away and puts the area back as it was.
+
+The hall has a lot of display entities (about 8,000). On weaker machines, players may see lower frame rates
+inside it.
 
 ## Building
 

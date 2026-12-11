@@ -39,7 +39,8 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     private Tables tables;
     private Looks looks;
     private Pack pack;
-    private NamespacedKey tableKey;
+    private NamespacedKey tableKey, buildKey;
+    private CasinoBuilder builder;
 
     @Override
     public void onEnable() {
@@ -47,6 +48,8 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         settings = Settings.read(getConfig());
         lang = new Lang();
         tableKey = new NamespacedKey(this, "table");
+        buildKey = new NamespacedKey(this, "build");
+        builder = new CasinoBuilder(this);
         stats = new Stats(new File(getDataFolder(), "stats.yml"), getLogger());
         jackpot = new Jackpot(this);
         limits = new Limits(this);
@@ -101,7 +104,10 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
                 p.closeInventory();
             }
         }
-        if (tables != null) tables.shutdown();
+        if (tables != null) {
+            tables.shutdown();
+            tables.flush();
+        }
         if (pack != null) pack.stopServer();
         if (stats != null) stats.save();
         if (jackpot != null) jackpot.save();
@@ -220,6 +226,14 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
 
     NamespacedKey tableKey() {
         return tableKey;
+    }
+
+    NamespacedKey buildKey() {
+        return buildKey;
+    }
+
+    CasinoBuilder builder() {
+        return builder;
     }
 
     void tag(Entity e, UUID table) {
