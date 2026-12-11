@@ -265,8 +265,8 @@ final class TopBoard extends Table {
     private void head(int c, int i, Ranking.Entry e) {
         UUID who = e == null ? null : e.id();
         if (heads[c][i] != null && heads[c][i].isValid() && Objects.equals(headOf[c][i], who)) {
-            // Try the skin again if it could not be fetched before.
-            if (e != null && !PROFILES.containsKey(e.id())) skin(heads[c][i], e);
+            // The skin may have come in since (fetched for another head), or may be worth asking for again.
+            if (e != null) skin(heads[c][i], e);
             return;
         }
         if (heads[c][i] != null) {
@@ -309,15 +309,22 @@ final class TopBoard extends Table {
             } catch (RuntimeException ignored) {
                 done = false;
             }
-            // A lookup that failed (offline servers, Mojang busy) keeps the plain head and is tried again next redraw.
+            // A lookup that failed (offline servers, Mojang busy) keeps the plain head; it is asked again after the wait.
             if (!done) return;
             PROFILES.put(e.id(), profile);
-            if (plugin.isEnabled()) Bukkit.getScheduler().runTask(plugin, () -> wear(d, profile));
+            // Every head of this player on the board, not just the one that asked.
+            if (plugin.isEnabled()) Bukkit.getScheduler().runTask(plugin, () -> {
+                for (int c = 0; c < 2; c++) {
+                    for (int i = 0; i < 3; i++) if (heads[c][i] != null && e.id().equals(headOf[c][i])) wear(heads[c][i], profile);
+                }
+            });
         });
     }
 
     private static void wear(ItemDisplay d, PlayerProfile profile) {
         if (!d.isValid()) return;
+        if (d.getItemStack().getItemMeta() instanceof SkullMeta worn && worn.getPlayerProfile() != null
+                && Objects.equals(worn.getPlayerProfile().getId(), profile.getId()) && worn.getPlayerProfile().hasTextures()) return;
         ItemStack stack = new ItemStack(Material.PLAYER_HEAD);
         if (stack.getItemMeta() instanceof SkullMeta meta) {
             meta.setPlayerProfile(profile);

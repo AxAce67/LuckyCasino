@@ -46,6 +46,8 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
     private int countdown;
     private BukkitTask timer;
     private final Set<UUID> ready = new HashSet<>();
+    /** Being closed for good: no new round may start while what is left is settled. */
+    private boolean closing;
     protected O result;
 
     private final Map<Entity, B> cells = new HashMap<>();
@@ -137,10 +139,8 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         dealer = new Dealer(plugin, this, at, dealerFeet());
         Vector3f l = labelSpot();
         label = text(plugin, at(w, l.x, l.y, l.z), 0.4f);
-        drawChips();
+        drawChips(); // with bets carried over a roll still on the book, this starts the next round's betting
         labels();
-        // Craps bets carried over a roll stayed on the book while the table was away: the game goes on.
-        if (!book.empty() && phase == Phase.IDLE) startBetting();
     }
 
     private void cell(LuckyCasinoPlugin plugin, Location at, B bet, Cell c, int end) {
@@ -239,7 +239,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
     // --- Rounds ---
 
     private void drawChips() {
-        if (book != null && phase == Phase.IDLE && !book.empty() && plugin != null) startBetting();
+        if (book != null && phase == Phase.IDLE && !book.empty() && plugin != null && !closing && plugin.isEnabled()) startBetting();
         for (Entity e : chips) e.remove();
         chips.clear();
         parts.removeIf(e -> !e.isValid());
@@ -455,15 +455,23 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         // Bets left after the round (put down while the result showed) go back; craps bets carried over a roll
         // stay on the book, which outlives the entities, until the table is back.
         book.refundOpen();
+        // Who was ready is forgotten: after a reload they confirm again.
+        ready.clear();
         phase = Phase.IDLE;
         clearShown();
     }
 
     @Override
     void close(LuckyCasinoPlugin plugin) {
-        finish(plugin);
-        // For good: what could not be taken back is rolled out now.
-        book.close();
+        closing = true;
+        try {
+            finish(plugin);
+            // For good: what could not be taken back is rolled out now.
+            book.close();
+        } finally {
+            cancelTimer();
+            closing = false;
+        }
     }
 
     private void cancelTimer() {

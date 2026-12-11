@@ -203,11 +203,11 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         if (p != null) limits.released(p.getUniqueId(), bet);
         boolean ok = paid <= 0 || money.give(p, paid);
         if (!ok) getLogger().severe("Could not pay " + p.getName() + " " + paid + " for " + game);
-        // Unpaid, the round counts as paying nothing until it is made good by hand (the "unpaid" line has the amount).
-        long counted = ok ? paid : 0;
-        stats.add(p, game, bet, counted);
+        // Counted as paid even when the economy refused it: it is owed, and the "unpaid" line says so for an admin
+        // to make good. Counting it as lost would give the player a rebate and a loss they never had.
+        stats.add(p, game, bet, paid);
         try {
-            audit.round(p, game, bet, counted);
+            audit.round(p, game, bet, paid);
             if (!ok) {
                 audit.write(p, "unpaid", game, 0, paid);
                 org.bukkit.entity.Player online = p.getPlayer();

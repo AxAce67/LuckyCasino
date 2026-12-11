@@ -204,8 +204,10 @@ final class Book<B extends Wager<O>, O> {
             for (Map.Entry<B, Long> b : e.getValue().entrySet()) if (!locked(e.getKey(), b.getKey())) sum += b.getValue();
             if (sum == 0) continue;
             OfflinePlayer who = players.get(e.getKey());
-            boolean ok = plugin.refund(who, game.id(), sum);
+            // Kept on a failed refund: then the bet is still live, so limits keep counting it (only refund() releases).
+            boolean ok = drop ? plugin.refund(who, game.id(), sum) : who != null && plugin.money().give(who, sum);
             if (!ok && !drop) continue;
+            if (ok && !drop) plugin.limits().released(who.getUniqueId(), sum);
             if (ok && who != null && who.getPlayer() != null) {
                 plugin.lang().send(who.getPlayer(), "game.refunded", Lang.tag("amount", game.money(sum)));
             }

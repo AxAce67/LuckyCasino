@@ -174,12 +174,6 @@ final class Stats {
         dirty = true;
     }
 
-    /** The names under a player's section {@code path}. */
-    synchronized java.util.Set<String> playerKeys(UUID id, String path) {
-        ConfigurationSection s = data.getConfigurationSection("players." + id + "." + path);
-        return s == null ? java.util.Set.of() : java.util.Set.copyOf(s.getKeys(false));
-    }
-
     /** What a player bet and got back last week (Monday to Sunday), {bet, paid}; zeros if they did not play then. */
     synchronized long[] lastWeek(UUID id) {
         String key = "players." + id;
