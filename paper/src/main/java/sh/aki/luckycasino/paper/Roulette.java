@@ -50,6 +50,11 @@ final class Roulette {
         return n == 0 ? "green" : Wheel.red(n) ? "red" : "black";
     }
 
+    /** {@code <colour>}: red, black or green, in the player's words. */
+    private net.kyori.adventure.text.minimessage.tag.resolver.TagResolver colour(Player p, int n) {
+        return Lang.tag("colour", plugin.lang().raw(p, n == 0 ? "roulette.colour.green" : Wheel.red(n) ? "roulette.bet.red" : "roulette.bet.black"));
+    }
+
     /** "<red>17</red>" and the like, for MiniMessage. */
     static String mini(int n) {
         return "<" + (n == 0 ? "green" : Wheel.red(n) ? "red" : "dark_gray") + "><b>" + n + "</b></" + (n == 0 ? "green" : Wheel.red(n) ? "red" : "dark_gray") + ">";
@@ -213,12 +218,12 @@ final class Roulette {
                 Player online = p.getPlayer();
                 if (online == null) continue;
                 if (paid > 0) {
-                    lang.send(online, "roulette.win", Lang.tag("number", MiniText.of(mini(n))),
+                    lang.send(online, "roulette.win", Lang.tag("number", MiniText.of(mini(n))), colour(online, n),
                             Lang.tag("amount", money(paid)), Lang.tag("net", money(Math.abs(paid - staked))),
                             Lang.tag("sign", paid >= staked ? "+" : "-"), lang.money(online, staked, paid, v -> money(v)));
                     online.playSound(online, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.3f);
                 } else {
-                    lang.send(online, "roulette.lose", Lang.tag("number", MiniText.of(mini(n))), Lang.tag("bet", money(staked)),
+                    lang.send(online, "roulette.lose", Lang.tag("number", MiniText.of(mini(n))), colour(online, n), Lang.tag("bet", money(staked)),
                             lang.money(online, staked, 0, v -> money(v)));
                     online.playSound(online, Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.8f);
                 }

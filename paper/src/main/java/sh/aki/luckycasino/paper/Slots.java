@@ -108,7 +108,7 @@ final class Slots {
                     }
                 }
             } else {
-                lang.send(player, "lose");
+                lang.send(player, "lose", Lang.tag("bet", money(bet)));
                 player.playSound(player, Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.7f);
             }
         }
@@ -143,7 +143,7 @@ final class Slots {
 
     /** Money and bet in the action bar, for players at a machine. */
     void showStatus(Player p) {
-        if (!p.isOnline()) return;
+        if (!p.isOnline() || plugin.showingResult(p)) return;
         p.sendActionBar(plugin.lang().get(p, "status",
                 Lang.tag("amount", money(plugin.money().balance(p))), Lang.tag("bet", money(bet(p)))));
     }

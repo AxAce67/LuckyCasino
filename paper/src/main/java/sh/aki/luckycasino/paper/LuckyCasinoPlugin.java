@@ -27,6 +27,8 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     private Jackpot jackpot;
     private Chips chips;
     private Limits limits;
+    /** Until when (ms) each player's action bar shows their last result, which status updates then leave alone. */
+    private final java.util.Map<UUID, Long> resultShown = new java.util.concurrent.ConcurrentHashMap<>();
     private Announcer announcer;
     private AuditLog audit;
     private Vip vip;
@@ -202,6 +204,21 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         return false;
     }
 
+    /** The round's win or loss and the money now, in the action bar, for a few seconds. */
+    private void showResult(org.bukkit.OfflinePlayer p, long bet, long paid) {
+        Player online = p.getPlayer();
+        if (online == null) return;
+        online.sendActionBar(lang.get(online, "result.bar", lang.money(online, bet, paid, money::format),
+                Lang.tag("balance", money.format(money.balance(online)))));
+        resultShown.put(online.getUniqueId(), System.currentTimeMillis() + 3000);
+    }
+
+    /** Whether the player's action bar is showing a result just now: a status update should wait. */
+    boolean showingResult(Player p) {
+        Long until = resultShown.get(p.getUniqueId());
+        return until != null && until > System.currentTimeMillis();
+    }
+
     /** {@code jackpot}: the slots' jackpot was won, which has its own announcement. */
     boolean payout(org.bukkit.OfflinePlayer p, String game, long bet, long paid, boolean jackpot) {
         if (p != null) limits.released(p.getUniqueId(), bet);
@@ -219,6 +236,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
             }
             vip.round(p, bet);
             if (ok && !jackpot) announcer.round(p, game, bet, paid);
+            if (ok) showResult(p, bet, paid);
         } catch (RuntimeException e) {
             getLogger().log(Level.WARNING, "After a round of " + game, e);
         }
