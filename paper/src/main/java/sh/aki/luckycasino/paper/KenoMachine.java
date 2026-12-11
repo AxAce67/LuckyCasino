@@ -35,10 +35,10 @@ import sh.aki.luckycasino.core.keno.Keno;
  */
 final class KenoMachine extends Table {
     // The board: 10 columns by 8 rows on its front face, players on +z.
-    private static final float BOARD_Z = -0.6f, PITCH = 0.3f, CELL = 0.27f, TOP_ROW_Y = 3.45f, NUMBER_SCALE = 0.62f;
+    private static final float BOARD_Z = -0.6f, PITCH = 0.3f, CELL = 0.27f, TOP_ROW_Y = 3.75f, NUMBER_SCALE = 0.62f;
     private static final int COLUMNS = 10, ROWS = Keno.NUMBERS / COLUMNS;
     // The rack under the board, the desk and its buttons, the blower.
-    private static final float RACK_Y = 0.93f, RACK_STEP = 0.14f;
+    private static final float RACK_Y = 1.25f, RACK_STEP = 0.14f;
     private static final float DESK_TOP = 1.0f, DESK_Z = 0.22f;
     private static final Vector3f BLOWER = new Vector3f(1.15f, 1.0f, 0.15f);
     private static final float DOME = 0.62f;
@@ -59,6 +59,10 @@ final class KenoMachine extends Table {
     private final List<Entity> drawShown = new ArrayList<>();
     private TextDisplay caption;
     private BukkitTask shaking;
+    /** Blanks the board a while after a draw. */
+    private BukkitTask blanking;
+    /** How long a draw's result stays on the board. */
+    private static final long SHOW_RESULT = 15 * 20;
     private final List<BukkitTask> steps = new ArrayList<>();
     /** The draw on show, the marks of whoever drew, how much of it is out. */
     private int[] drawn;
@@ -163,9 +167,22 @@ final class KenoMachine extends Table {
         for (int i = 0; i < BALLS; i++) {
             balls.add(ball(w, restingBall(i), 1 + (i * 37) % Keno.NUMBERS, false, BALL));
         }
-        drawn = plugin.keno().lastDraw();
-        out = drawn == null ? 0 : drawn.length;
-        who = plugin.keno().lastPlayer();
+        drawn = null;
+        render();
+    }
+
+    /** The board goes back to blank: the result has been on show long enough, or a player cleared their card. */
+    private void blank() {
+        if (blanking != null) blanking.cancel();
+        blanking = null;
+        if (playing != null || !spawned()) return;
+        drawn = null;
+        out = 0;
+        drawMarks = Set.of();
+        drawer = null;
+        who = null;
+        for (Entity e : drawShown) e.remove();
+        drawShown.clear();
         render();
     }
 
@@ -304,6 +321,7 @@ final class KenoMachine extends Table {
             }
             case CLEAR -> {
                 keno.picks(p).clear();
+                blank();
                 drawMarks(p);
             }
             case DRAW -> {
@@ -400,10 +418,13 @@ final class KenoMachine extends Table {
         playing = null;
         out = drawn.length;
         render();
+        blanking = Bukkit.getScheduler().runTaskLater(plugin, this::blank, SHOW_RESULT);
         if (settle && play != null) play.settle();
     }
 
     private void stop() {
+        if (blanking != null) blanking.cancel();
+        blanking = null;
         if (shaking != null) shaking.cancel();
         shaking = null;
         for (BukkitTask t : steps) t.cancel();
