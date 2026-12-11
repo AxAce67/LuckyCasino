@@ -51,7 +51,7 @@ jobs:
           name: ballast-jar
           path: paper/build/libs/BallastEconomy-Paper-*.jar
 
-  # Bots play every game on a fresh server (e2e/ci.sh): Paper 1.21.8, the oldest supported, and 26.1.2, the newest the
+  # Bots play every game on fresh servers (e2e/ci.sh), in four groups at once: Paper 1.21.8, the oldest supported, and 26.1.2, the newest the
   # bots speak. Newer versions and Purpur are started and their logs checked, without bots.
   e2e:
     needs: [build, ballast]
@@ -61,13 +61,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { server: "1.21.8", bot: "1.21.8", tests: all }
-          - { server: "26.1.2", bot: "26.1", tests: all }
+          - { server: "1.21.8", bot: "1.21.8", tests: "chips ranking records placeholders" }
+          - { server: "1.21.8", bot: "1.21.8", tests: "tables jackpot limits" }
+          - { server: "1.21.8", bot: "1.21.8", tests: "blackjack roulette slots" }
+          - { server: "1.21.8", bot: "1.21.8", tests: "keno craps race" }
+          - { server: "26.1.2", bot: "26.1", tests: "chips ranking records placeholders" }
+          - { server: "26.1.2", bot: "26.1", tests: "tables jackpot limits" }
+          - { server: "26.1.2", bot: "26.1", tests: "blackjack roulette slots" }
+          - { server: "26.1.2", bot: "26.1", tests: "keno craps race" }
           - { server: "26.3", tests: none }
           - { server: "26.4", tests: none }
           - { server: "purpur-1.21.8", tests: none }
           - { server: "purpur-26.3", tests: none }
-    name: e2e (${{ matrix.server }}${{ matrix.tests == 'none' && ', start only' || '' }})
+    name: e2e (${{ matrix.server }}, ${{ matrix.tests == 'none' && 'start only' || matrix.tests }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -88,7 +94,7 @@ jobs:
           name: ballast-jar
           path: ballast
       - name: Install the bots
-        if: matrix.tests == 'all'
+        if: matrix.tests != 'none'
         working-directory: e2e
         run: npm ci
       - name: Bot tests on ${{ matrix.server }}
@@ -96,11 +102,12 @@ jobs:
           SERVER_VERSION: ${{ matrix.server }}
           BOT_VERSION: ${{ matrix.bot }}
         run: |
-          if [ "${{ matrix.tests }}" = none ]; then export E2E_TESTS=; fi
+          # Four groups of tests run side by side, each on its own server.
+          if [ "${{ matrix.tests }}" = none ]; then export E2E_TESTS=; else export E2E_TESTS="${{ matrix.tests }}"; fi
           e2e/ci.sh "$(ls ballast/BallastEconomy-Paper-*.jar | head -1)"
       - name: Upload server log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: server-log-${{ matrix.server }}
+          name: server-log-${{ matrix.server }}-${{ strategy.job-index }}
           path: run/e2e/${{ matrix.server }}/console.log
