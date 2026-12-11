@@ -51,8 +51,10 @@ final class BaccaratTable extends SharedTable<BaccaratBet, Baccarat.Coup> {
         Map<BaccaratBet, Cell> out = new LinkedHashMap<>();
         String[] text = {"P PAIR", "PLAYER", "TIE", "BANKER", "B PAIR"};
         Material[] plain = {Material.LIGHT_BLUE_CONCRETE, Material.BLUE_CONCRETE, Material.LIME_CONCRETE, Material.RED_CONCRETE, Material.PINK_CONCRETE};
+        // Left to right as printed on the felt, which is not the order the bets are declared in.
+        BaccaratBet[] bets = {BaccaratBet.PLAYER_PAIR, BaccaratBet.PLAYER, BaccaratBet.TIE, BaccaratBet.BANKER, BaccaratBet.BANKER_PAIR};
         for (int i = 0; i < 5; i++) {
-            out.put(BaccaratBet.values()[i], new Cell(new Vector3f(BET_X[i], TOP, BET_Z), BET_W, BET_D, plain[i], text[i]));
+            out.put(bets[i], new Cell(new Vector3f(BET_X[i], TOP, BET_Z), BET_W, BET_D, plain[i], text[i]));
         }
         return out;
     }
