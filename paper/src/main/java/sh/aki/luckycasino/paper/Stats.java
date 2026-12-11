@@ -2,9 +2,16 @@ package sh.aki.luckycasino.paper;
 
 import java.io.File;
 import java.io.IOException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import sh.aki.luckycasino.core.Ranking;
 
 /** Bets and pays so far, per game: the return players actually got. */
 final class Stats {
@@ -19,11 +26,62 @@ final class Stats {
         this.data = YamlConfiguration.loadConfiguration(file);
     }
 
-    synchronized void add(String game, long bet, long paid) {
+    /** One round settled: the game's totals, and the player's for all time and this week. */
+    synchronized void add(OfflinePlayer p, String game, long bet, long paid) {
         data.set(game + ".bet", data.getLong(game + ".bet") + bet);
         data.set(game + ".paid", data.getLong(game + ".paid") + paid);
         data.set(game + ".plays", data.getLong(game + ".plays") + 1);
+        if (p != null) {
+            String key = "players." + p.getUniqueId();
+            if (p.getName() != null) data.set(key + ".name", p.getName());
+            String week = Ranking.week(LocalDate.now());
+            if (!week.equals(data.getString(key + ".week.id"))) {
+                data.set(key + ".week", null);
+                data.set(key + ".week.id", week);
+            }
+            for (String period : new String[] {"all", "week"}) {
+                Ranking.Entry e = entry(p.getUniqueId(), key + "." + period).plus(bet, paid);
+                data.set(key + "." + period + ".bet", e.bet());
+                data.set(key + "." + period + ".paid", e.paid());
+                data.set(key + "." + period + ".plays", e.plays());
+                data.set(key + "." + period + ".best", e.best());
+            }
+        }
         dirty = true;
+    }
+
+    private Ranking.Entry entry(UUID id, String path) {
+        String name = data.getString("players." + id + ".name", id.toString().substring(0, 8));
+        return new Ranking.Entry(id, name, data.getLong(path + ".bet"), data.getLong(path + ".paid"),
+                data.getLong(path + ".plays"), data.getLong(path + ".best"));
+    }
+
+    /** Every player's totals for all time, or this week ({@code week} true; last week's count as nothing). */
+    synchronized List<Ranking.Entry> players(boolean week) {
+        ConfigurationSection s = data.getConfigurationSection("players");
+        if (s == null) return List.of();
+        String now = Ranking.week(LocalDate.now());
+        List<Ranking.Entry> out = new ArrayList<>();
+        for (String k : s.getKeys(false)) {
+            UUID id;
+            try {
+                id = UUID.fromString(k);
+            } catch (IllegalArgumentException e) {
+                continue;
+            }
+            if (week && !now.equals(s.getString(k + ".week.id"))) continue;
+            out.add(entry(id, "players." + k + (week ? ".week" : ".all")));
+        }
+        return out;
+    }
+
+    /** One player's totals. */
+    synchronized Ranking.Entry player(UUID id, boolean week) {
+        String key = "players." + id;
+        if (week && !Ranking.week(LocalDate.now()).equals(data.getString(key + ".week.id"))) {
+            return new Ranking.Entry(id, data.getString(key + ".name", "?"), 0, 0, 0, 0);
+        }
+        return entry(id, key + (week ? ".week" : ".all"));
     }
 
     synchronized long bet(String game) {

@@ -207,7 +207,7 @@ final class Roulette {
                     staked += b.getValue();
                     paid += b.getKey().payout(b.getValue(), n);
                 }
-                plugin.stats().add("roulette", staked, paid);
+                plugin.stats().add(p, "roulette", staked, paid);
                 if (paid > 0 && !plugin.money().give(p, paid)) {
                     plugin.getLogger().severe("Could not pay " + p.getName() + " " + paid + " for roulette");
                 }

@@ -171,7 +171,7 @@ final class Book<B extends Wager<O>, O> {
                 staked += b.getValue();
                 paid += b.getKey().payout(b.getValue(), outcome);
             }
-            plugin.stats().add(game.id(), staked, paid);
+            plugin.stats().add(p, game.id(), staked, paid);
             if (paid > 0 && !plugin.money().give(p, paid)) {
                 plugin.getLogger().severe("Could not pay " + p.getName() + " " + paid + " for " + game.id());
             }

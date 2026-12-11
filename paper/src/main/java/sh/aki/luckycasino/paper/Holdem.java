@@ -62,7 +62,7 @@ final class Holdem {
     CasinoHoldem.Result settle(OfflinePlayer p, List<Card> hole, List<Card> dealer, List<Card> board, long ante, boolean called) {
         CasinoHoldem.Result r = CasinoHoldem.settle(hole, dealer, board, ante, called);
         long staked = called ? 3 * ante : ante;
-        plugin.stats().add("holdem", staked, r.back());
+        plugin.stats().add(p, "holdem", staked, r.back());
         if (r.back() > 0 && !plugin.money().give(p, r.back())) {
             plugin.getLogger().severe("Could not pay " + p.getName() + " " + r.back() + " for hold'em");
         }

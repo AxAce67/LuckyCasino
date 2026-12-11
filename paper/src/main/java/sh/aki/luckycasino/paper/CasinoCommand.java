@@ -1,5 +1,6 @@
 package sh.aki.luckycasino.paper;
 
+import sh.aki.luckycasino.core.Ranking;
 import java.util.List;
 import java.util.Locale;
 import org.bukkit.block.Block;
@@ -63,6 +64,11 @@ final class CasinoCommand implements TabExecutor {
                 }
             }
             case "odds" -> odds(sender);
+            case "top", "rank", "ranking" -> top(plugin, sender, args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "week");
+            case "me", "stats" -> {
+                if (!(sender instanceof Player p)) lang.send(sender, "players-only");
+                else me(p);
+            }
             case "place" -> {
                 if (!admin(sender)) return true;
                 if (!(sender instanceof Player p)) {
@@ -184,6 +190,38 @@ final class CasinoCommand implements TabExecutor {
         stats(sender, "holdem");
     }
 
+    /** The leaderboard in chat: "week" (this week's net winners), "all" (all time) or "best" (biggest single wins). */
+    static void top(LuckyCasinoPlugin plugin, CommandSender sender, String which) {
+        Lang lang = plugin.lang();
+        boolean best = which.equals("best");
+        boolean week = which.equals("week");
+        if (!best && !week && !which.equals("all")) {
+            lang.send(sender, "top.usage");
+            return;
+        }
+        List<Ranking.Entry> top = Ranking.top(plugin.stats().players(week), best ? Ranking.By.BEST : Ranking.By.NET, 10);
+        lang.send(sender, "top.header." + which);
+        if (top.isEmpty()) lang.send(sender, "top.empty");
+        int i = 1;
+        for (Ranking.Entry e : top) {
+            long v = best ? e.best() : e.net();
+            lang.send(sender, "top.line", Lang.tag("rank", i++), Lang.tag("player", e.name()),
+                    Lang.tag("sign", v >= 0 ? "+" : "-"), Lang.tag("amount", plugin.money().format(Math.abs(v))),
+                    Lang.tag("plays", e.plays()));
+        }
+    }
+
+    private void me(Player p) {
+        Lang lang = plugin.lang();
+        for (boolean week : new boolean[] {true, false}) {
+            Ranking.Entry e = plugin.stats().player(p.getUniqueId(), week);
+            long net = e.net();
+            lang.send(p, week ? "me.week" : "me.all", Lang.tag("plays", e.plays()), Lang.tag("bet", plugin.money().format(e.bet())),
+                    Lang.tag("sign", net >= 0 ? "+" : "-"), Lang.tag("amount", plugin.money().format(Math.abs(net))),
+                    Lang.tag("best", plugin.money().format(Math.max(0, e.best()))));
+        }
+    }
+
     private void stats(CommandSender sender, String game) {
         long bet = plugin.stats().bet(game), paid = plugin.stats().paid(game);
         if (bet > 0 && plugin.money() != null) {
@@ -196,11 +234,12 @@ final class CasinoCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> subs = sender.hasPermission("luckycasino.admin")
-                    ? List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "odds", "place", "remove", "reload")
-                    : List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "odds");
+                    ? List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "odds", "top", "me", "place", "remove", "reload")
+                    : List.of("slot", "blackjack", "roulette", "baccarat", "sicbo", "bigsix", "holdem", "odds", "top", "me");
             return subs.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("place")) return Tables.GAMES;
+        if (args.length == 2 && args[0].equalsIgnoreCase("top")) return List.of("week", "all", "best");
         return List.of();
     }
 }

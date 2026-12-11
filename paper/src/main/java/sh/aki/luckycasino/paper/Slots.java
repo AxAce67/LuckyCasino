@@ -85,7 +85,7 @@ final class Slots {
             long paid = spin.won() ? payout() : 0;
             long pool = spin.pay() != null && spin.pay().jackpot() ? plugin.jackpot().win(bet) : 0;
             paid = Math.addExact(paid, pool);
-            plugin.stats().add("slot", bet, paid);
+            plugin.stats().add(player, "slot", bet, paid);
             if (paid > 0 && !plugin.money().give(player, paid)) {
                 plugin.getLogger().severe("Could not pay " + player.getName() + " " + paid + " for a slot win");
             }
