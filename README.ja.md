@@ -47,7 +47,7 @@ Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブ�
 
 ## 必要なもの
 
-- Paper 1.21.8 以上、または Purpur などのフォーク。CI で、Paper 1.21.8 の上でボットが全ゲームを遊んで確かめています。Spigot と Folia には対応していません。
+- Paper 1.21.8 以上、または Purpur などのフォーク。CI で、Paper 1.21.8 と 26.1.2 ではボットが全ゲームを遊び、Paper 26.3・26.4 と Purpur 1.21.8・26.3 では起動してエラーがないことを確かめています。Spigot と Folia には対応していません。
 - Java 21 以上
 - Vault か VaultUnlocked と、経済プラグイン
 

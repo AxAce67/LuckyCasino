@@ -33,12 +33,24 @@ jobs:
           name: plugin-jar
           path: paper/build/libs/*.jar
 
-  # Bots play every game on a fresh Paper 1.21.8 server (e2e/ci.sh). Ballast Economy, the economy the tests
-  # give money with, is built from its public repository.
+  # Bots play every game on a fresh server (e2e/ci.sh): Paper 1.21.8, the oldest supported, and 26.1.2, the newest the
+  # bots speak. Newer versions and Purpur are started and their logs checked, without bots. Ballast Economy, the
+  # economy the tests give money with, is built from its public repository.
   e2e:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { server: "1.21.8", bot: "1.21.8", tests: all }
+          - { server: "26.1.2", bot: "26.1", tests: all }
+          - { server: "26.3", tests: none }
+          - { server: "26.4", tests: none }
+          - { server: "purpur-1.21.8", tests: none }
+          - { server: "purpur-26.3", tests: none }
+    name: e2e (${{ matrix.server }}${{ matrix.tests == 'none' && ', start only' || '' }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -63,13 +75,19 @@ jobs:
         working-directory: ballast
         run: ./gradlew :paper:build -x test --console=plain
       - name: Install the bots
+        if: matrix.tests == 'all'
         working-directory: e2e
         run: npm ci
-      - name: Bot tests
-        run: e2e/ci.sh "$(ls ballast/paper/build/libs/BallastEconomy-Paper-*.jar | head -1)"
+      - name: Bot tests on ${{ matrix.server }}
+        env:
+          SERVER_VERSION: ${{ matrix.server }}
+          BOT_VERSION: ${{ matrix.bot }}
+        run: |
+          if [ "${{ matrix.tests }}" = none ]; then export E2E_TESTS=; fi
+          e2e/ci.sh "$(ls ballast/paper/build/libs/BallastEconomy-Paper-*.jar | head -1)"
       - name: Upload server log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-server-log
-          path: run/e2e/console.log
+          name: server-log-${{ matrix.server }}
+          path: run/e2e/${{ matrix.server }}/console.log

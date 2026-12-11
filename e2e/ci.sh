@@ -2,8 +2,10 @@
 # Runs every bot test on a fresh Paper server, as CI does:
 #
 #   ./gradlew build && e2e/ci.sh /path/to/BallastEconomy-Paper.jar
+#   SERVER_VERSION=26.1.2 BOT_VERSION=26.1 e2e/ci.sh ...      another Paper; "purpur-26.3" for Purpur
+#   SERVER_VERSION=26.4 E2E_TESTS= e2e/ci.sh ...               no bots: start, check the log, stop
 #
-# Downloads Paper 1.21.8, Vault and PlaceholderAPI (checksums verified) into run/e2e/, starts the server with Lucky
+# Downloads the server, Vault and PlaceholderAPI (checksums verified) into run/e2e/<version>/, starts it with Lucky
 # Casino, Ballast Economy (the bots give themselves money with `ballast set`) and the test settings (small chips,
 # English), runs each test, and fails if one does or if the server log shows an error.
 # Requires: java 21+, node 20+, curl, python3.
@@ -13,11 +15,12 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ECONOMY_JAR="${1:?usage: e2e/ci.sh /path/to/BallastEconomy-Paper.jar}"
 PLUGIN_JAR="$(ls "$ROOT"/paper/build/libs/LuckyCasino-*.jar 2>/dev/null | head -1)"
 [ -n "$PLUGIN_JAR" ] || { echo "Build first: ./gradlew build"; exit 2; }
-DIR="$ROOT/run/e2e"
+SERVER_VERSION="${SERVER_VERSION:-1.21.8}"
+DIR="$ROOT/run/e2e/$SERVER_VERSION"
 UA="LuckyCasino-e2e"
 JAVA="${JAVA:-java}"
-# E2E_TESTS="chips slots" runs only those.
-read -ra TESTS <<<"${E2E_TESTS:-chips ranking records tables blackjack roulette slots keno craps race jackpot limits placeholders}"
+# E2E_TESTS="chips slots" runs only those; E2E_TESTS= (empty) none.
+read -ra TESTS <<<"${E2E_TESTS-chips ranking records tables blackjack roulette slots keno craps race jackpot limits placeholders}"
 
 sha() { # sha <bits> <file>
   if command -v "sha${1}sum" >/dev/null; then "sha${1}sum" "$2" | cut -d' ' -f1; else shasum -a "$1" "$2" | cut -d' ' -f1; fi
@@ -40,9 +43,23 @@ wait_for() { # wait_for <pattern> <seconds>
 mkdir -p "$DIR/plugins"
 cd "$DIR" || exit 1
 
-meta="$(curl -fsSL -A "$UA" "https://fill.papermc.io/v3/projects/paper/versions/1.21.8/builds/latest")" || exit 1
-fetch "$(python3 -c 'import json,sys;print(json.load(sys.stdin)["downloads"]["server:default"]["url"])' <<<"$meta")" paper.jar 256 \
-  "$(python3 -c 'import json,sys;print(json.load(sys.stdin)["downloads"]["server:default"]["checksums"]["sha256"])' <<<"$meta")"
+if [[ "$SERVER_VERSION" == purpur-* ]]; then
+  v="${SERVER_VERSION#purpur-}"
+  meta="$(curl -fsSL -A "$UA" "https://api.purpurmc.org/v2/purpur/$v/latest")" || { echo "unknown Purpur $v"; exit 1; }
+  build="$(python3 -c 'import json,sys;print(json.load(sys.stdin)["build"])' <<<"$meta")"
+  sum="$(python3 -c 'import json,sys;print(json.load(sys.stdin)["md5"])' <<<"$meta")"
+  if [ ! -f paper.jar ]; then
+    curl -fsSL -A "$UA" -o paper.jar.part "https://api.purpurmc.org/v2/purpur/$v/$build/download" || exit 1
+    actual="$(if command -v md5sum >/dev/null; then md5sum paper.jar.part | cut -d' ' -f1; else md5 -q paper.jar.part; fi)"
+    [ "$actual" = "$sum" ] || { echo "checksum mismatch: Purpur $v"; exit 1; }
+    mv paper.jar.part paper.jar
+  fi
+else
+  meta="$(curl -fsSL -A "$UA" "https://fill.papermc.io/v3/projects/paper/versions/$SERVER_VERSION/builds/latest")" || {
+    echo "unknown Paper $SERVER_VERSION"; exit 1; }
+  fetch "$(python3 -c 'import json,sys;print(json.load(sys.stdin)["downloads"]["server:default"]["url"])' <<<"$meta")" paper.jar 256 \
+    "$(python3 -c 'import json,sys;print(json.load(sys.stdin)["downloads"]["server:default"]["checksums"]["sha256"])' <<<"$meta")"
+fi
 fetch https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar plugins/Vault.jar 256 \
   a6b5ed97f43a5cf5bbaf00a7c8cd23c5afc9bd003f849875af8b36e6cf77d01d
 fetch https://cdn.modrinth.com/data/lKEzGugV/versions/pIvQcXW8/PlaceholderAPI-2.12.3.jar plugins/PlaceholderAPI.jar 512 \
@@ -92,12 +109,12 @@ for key, line in want.items():
 open(p, "w", encoding="utf-8").write("\n".join(lines))
 PY
 echo "casino reload" >>cmds
-sleep 3
+wait_for 'Reloaded' 30 || { echo "/casino reload did not answer"; tail -50 console.log; exit 1; }
 
 cd "$ROOT/e2e" || exit 1
 failed=()
 LIMIT="$(command -v timeout >/dev/null && echo "timeout 600")"
-for t in "${TESTS[@]}"; do
+for t in ${TESTS[@]+"${TESTS[@]}"}; do
   echo "::group::$t"
   if CMDS="$DIR/cmds" SERVER="$DIR" $LIMIT node "$t.mjs"; then
     echo "::endgroup::"

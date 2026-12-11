@@ -48,7 +48,7 @@ In-game money only. Selling chips or spins for real money breaks the Minecraft E
 
 ## Requirements
 
-- Paper 1.21.8 or newer, or a fork such as Purpur. Every game is played by bots on Paper 1.21.8 in CI. Spigot and Folia are not supported.
+- Paper 1.21.8 or newer, or a fork such as Purpur. In CI, bots play every game on Paper 1.21.8 and 26.1.2, and the plugin is started on Paper 26.3 and 26.4 and Purpur 1.21.8 and 26.3. Spigot and Folia are not supported.
 - Java 21 or newer
 - Vault or VaultUnlocked, and an economy plugin
 
