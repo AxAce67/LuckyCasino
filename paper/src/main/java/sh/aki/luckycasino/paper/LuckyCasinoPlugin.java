@@ -49,6 +49,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         saveDefaultConfig();
         settings = Settings.read(getConfig());
         lang = new Lang();
+        lang.server(settings.language());
         tableKey = new NamespacedKey(this, "table");
         stats = new Stats(new File(getDataFolder(), "stats.yml"), getLogger());
         jackpot = new Jackpot(this);
@@ -140,6 +141,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         reloadConfig();
         Settings next = Settings.read(getConfig());
         settings = next;
+        lang.server(next.language());
         jackpot.reload();
         audit.prune();
         if (pack.build(next)) pack.sendAll();

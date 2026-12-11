@@ -681,12 +681,12 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         });
         StringBuilder d = new StringBuilder("<gold><b>BLACKJACK</b>");
         switch (phase) {
-            case IDLE -> d.append("\n<gray>Right-click a circle to bet");
-            case BETTING -> d.append("\n<yellow>Bets close in ").append(countdown);
+            case IDLE -> d.append("\n").append(sign(plugin, "sign.bj.idle"));
+            case BETTING -> d.append("\n").append(sign(plugin, "sign.closing", "seconds", countdown));
             case PLAYING, RESULTS -> {
                 if (!dealerShown.isEmpty()) {
                     String total = holeHidden ? Hand.total(List.of(dealerShown.getFirst())) + " + ?" : Integer.toString(Hand.total(dealerShown));
-                    d.append("\n<white>Dealer: ").append(total);
+                    d.append("\n").append(sign(plugin, "sign.bj.dealer", "total", total));
                 }
             }
         }
@@ -696,7 +696,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
             OfflinePlayer p = players[s];
             StringBuilder t = new StringBuilder();
             if (p == null) {
-                t.append(phase == Phase.IDLE || phase == Phase.BETTING ? "<gray>Open seat" : "");
+                t.append(phase == Phase.IDLE || phase == Phase.BETTING ? sign(plugin, "sign.bj.open") : "");
             } else {
                 t.append("<white>").append(MiniText.escape(String.valueOf(p.getName())))
                         .append(" <yellow>").append(MiniText.escape(bj().money(bets[s])));

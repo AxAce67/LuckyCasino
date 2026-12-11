@@ -105,6 +105,8 @@ The progressive jackpot adds to the slots' return: what goes into the pool comes
 
 - `slot.progressive` sets the share of each bet that goes into the pool and the amount it starts from. A max bet wins the whole pool; smaller bets win their share of it.
 - `/casino place top` puts up a leaderboard, four blocks wide. Right-click it for this week in chat, left-click for the biggest wins.
+- `/casino place vip` puts up a VIP board of the same size: the biggest bettors in their rank's colour, and each rank with what it takes, what it gives back and how many hold it.
+- `language` sets the language of what everyone sees at once (signs at the tables, the boards, Discord): `auto` (the server's), `en` or `ja`.
 - `vip.ranks` lists the ranks from the smallest total bet up, each with its `rebate`: the share of a week's net loss (wins taken off) given back the week after. Ranks are never lost.
 - `announce.min-win` and `announce.multiplier` decide which wins everyone hears about. Put a Discord webhook URL in `announce.discord-webhook` to post them, jackpots and new VIP ranks to a channel.
 - `log` writes every round, rebate and table change to `plugins/LuckyCasino/logs/<date>.csv` and keeps `keep-days` of them.

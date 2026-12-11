@@ -87,6 +87,29 @@ if (box) {
   check(!!await waitLine(a, /Removed/), 'leaderboard removed');
 }
 
+// The VIP board in the same place: right-click shows your VIP rank, left-click the all-time winners.
+await a.look(Math.PI, -0.75, true);
+await wait(500);
+a.lines = [];
+a.chat('/casino place vip');
+check(!!await waitLine(a, /Placed a VIP board/), 'VIP board placed');
+await wait(1500);
+const vbox = Object.values(a.entities).find(e => e.name === 'interaction' && e.position.distanceTo(a.entity.position) < 5);
+const texts = Object.values(a.entities).filter(e => e.name === 'text_display' && e.position.distanceTo(a.entity.position) < 6);
+check(!!vbox && texts.length >= 8, `VIP board has click boxes and text (${texts.length})`);
+if (vbox) {
+  a.lines = [];
+  a.activateEntity(vbox);
+  check(!!await waitLine(a, /Lucky Casino VIP/, 3000), 'right-click shows the VIP rank');
+  a.attack(vbox);
+  check(!!await waitLine(a, /Biggest winners of all time/, 3000), 'left-click shows the all-time winners');
+  await a.lookAt(vbox.position.offset(0, 1, 0), true);
+  await wait(300);
+  a.lines = [];
+  a.chat('/casino remove');
+  check(!!await waitLine(a, /Removed/), 'VIP board removed');
+}
+
 console.log(failures() ? `${failures()} FAILED` : 'all passed');
 a.quit();
 b.quit();

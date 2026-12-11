@@ -29,7 +29,8 @@ import org.joml.Vector3f;
 import sh.aki.luckycasino.core.Ranking;
 
 /**
- * A leaderboard standing in the world: a black board in a gold frame on two posts, ringed with chasing bulbs.
+ * A leaderboard standing in the world (or, {@code vip}, the VIP board: the biggest bettors with their ranks, and
+ * the ranks with what they take and give back, in violet and ice blue): a black board in a gold frame on two posts, ringed with chasing bulbs.
  * Two columns, this week's biggest winners and the biggest single wins, ten each, the top three with their
  * heads; refreshed every half minute. Right-click it for this week in chat, left-click for the biggest wins.
  */
@@ -43,7 +44,10 @@ final class TopBoard extends Table {
     /** Rows of names: text scale, height of a line (10 pixels of 1/40 block), and the top of the first. */
     private static final float ROW_SCALE = 0.42f, ROW = 0.25f * ROW_SCALE, ROWS_TOP = TOP - 0.84f;
     private static final float BULB_STEP = 0.25f;
-    private static final Material LIT = Material.YELLOW_CONCRETE, DIM = Material.BROWN_CONCRETE;
+    private final Material lit_, dim, band;
+    private final String key;
+    /** The VIP board instead of the leaderboard. */
+    final boolean vip;
     private static final String[] MEDAL = {"<#ffc83a>", "<#d0d6dc>", "<#d08a4a>"};
     /** Heads with their skins, fetched once a server run. */
     private static final Map<UUID, PlayerProfile> PROFILES = new ConcurrentHashMap<>();
@@ -64,12 +68,21 @@ final class TopBoard extends Table {
     private int phase;
 
     TopBoard(UUID id, String world, int x, int y, int z, int facing) {
+        this(id, world, x, y, z, facing, false);
+    }
+
+    TopBoard(UUID id, String world, int x, int y, int z, int facing, boolean vip) {
         super(id, world, x, y, z, facing);
+        this.vip = vip;
+        lit_ = vip ? Material.LIGHT_BLUE_CONCRETE : Material.YELLOW_CONCRETE;
+        dim = vip ? Material.PURPLE_CONCRETE : Material.BROWN_CONCRETE;
+        band = vip ? Material.PURPLE_CONCRETE : Material.RED_CONCRETE;
+        key = vip ? "board.vip." : "board.";
     }
 
     @Override
     String game() {
-        return "top";
+        return vip ? "vip" : "top";
     }
 
     @Override
@@ -107,8 +120,8 @@ final class TopBoard extends Table {
         block(plugin, at, Material.GOLD_BLOCK, new Vector3f(0, BOTTOM + t / 2, 0), new Vector3f(2 * HALF + 0.02f, t, 0.13f));
         block(plugin, at, Material.GOLD_BLOCK, new Vector3f(-HALF + t / 2, mid, 0), new Vector3f(t, h, 0.13f));
         block(plugin, at, Material.GOLD_BLOCK, new Vector3f(HALF - t / 2, mid, 0), new Vector3f(t, h, 0.13f));
-        BlockDisplay band = block(plugin, at, Material.RED_CONCRETE, new Vector3f(0, TOP - 0.29f, 0.004f), new Vector3f(2 * HALF - 2 * t, 0.5f, 0.1f));
-        band.setBrightness(new Display.Brightness(9, 9));
+        BlockDisplay bandBlock = block(plugin, at, band, new Vector3f(0, TOP - 0.29f, 0.004f), new Vector3f(2 * HALF - 2 * t, 0.5f, 0.1f));
+        bandBlock.setBrightness(new Display.Brightness(9, 9));
         block(plugin, at, Material.GOLD_BLOCK, new Vector3f(0, TOP - 0.555f, 0.006f), new Vector3f(2 * HALF - 2 * t, 0.018f, 0.1f));
         float ruleTop = ROWS_TOP + 0.2f, ruleBottom = BOTTOM + 0.14f;
         block(plugin, at, Material.GOLD_BLOCK, new Vector3f(0, (ruleTop + ruleBottom) / 2, 0.006f), new Vector3f(0.012f, ruleTop - ruleBottom, 0.1f));
@@ -117,17 +130,17 @@ final class TopBoard extends Table {
         Lang lang = plugin.lang();
         var server = Bukkit.getConsoleSender();
         title = face(plugin, at, 0, TOP - 0.3f, 0.9f);
-        title.text(lang.get(server, "board.title"));
-        face(plugin, at, 0, TOP - 0.5f, 0.4f).text(lang.get(server, "board.subtitle"));
+        title.text(lang.get(server, key + "title"));
+        face(plugin, at, 0, TOP - 0.5f, 0.4f).text(lang.get(server, key + "subtitle"));
         for (int c = 0; c < 2; c++) {
-            face(plugin, at, (x0(c) + x1(c)) / 2, ROWS_TOP + 0.06f, 0.45f).text(lang.get(server, c == 0 ? "board.week" : "board.best"));
+            face(plugin, at, (x0(c) + x1(c)) / 2, ROWS_TOP + 0.06f, 0.45f).text(lang.get(server, key + (c == 0 ? "left" : "right")));
             cols[c][0] = face(plugin, at, x0(c) + 0.12f, ROWS_TOP, ROW_SCALE);
             cols[c][1] = face(plugin, at, x0(c) + 0.42f, ROWS_TOP, ROW_SCALE);
             cols[c][1].setAlignment(TextDisplay.TextAlignment.LEFT);
             cols[c][2] = face(plugin, at, x1(c) - 0.04f, ROWS_TOP, ROW_SCALE);
             cols[c][2].setAlignment(TextDisplay.TextAlignment.RIGHT);
         }
-        face(plugin, at, 0, BOTTOM + 0.065f, 0.3f).text(lang.get(server, "board.footer"));
+        face(plugin, at, 0, BOTTOM + 0.065f, 0.3f).text(lang.get(server, key + "footer"));
         for (float cx : new float[] {-1.3f, 0, 1.3f}) hits.add(clickable(plugin, at(w, cx, BOTTOM, 0), 1.3f, h));
         draw();
         if (timer != null) timer.cancel();
@@ -145,7 +158,7 @@ final class TopBoard extends Table {
         for (float x = HALF - 0.1f; x >= -HALF + 0.1f - 1e-3f; x -= BULB_STEP) spots.add(new Vector3f(x, BOTTOM + inset, z));
         for (float y = BOTTOM + 0.15f; y <= TOP - 0.15f + 1e-3f; y += BULB_STEP) spots.add(new Vector3f(-HALF + inset, y, z));
         for (Vector3f s : spots) {
-            bulbs.add(block(plugin, at, DIM, s, new Vector3f(0.055f)));
+            bulbs.add(block(plugin, at, dim, s, new Vector3f(0.055f)));
             lit.add(false);
         }
     }
@@ -167,7 +180,7 @@ final class TopBoard extends Table {
         }
         if (!seen) return;
         phase++;
-        BlockData on = LIT.createBlockData(), off = DIM.createBlockData();
+        BlockData on = lit_.createBlockData(), off = dim.createBlockData();
         for (int i = 0; i < bulbs.size(); i++) {
             boolean now = Math.floorMod(i - phase, 3) == 0;
             if (now == lit.get(i)) continue;
@@ -233,8 +246,58 @@ final class TopBoard extends Table {
             return;
         }
         Stats stats = plugin.stats();
+        if (vip) {
+            drawVip(stats);
+            return;
+        }
         column(0, Ranking.top(stats.players(true), Ranking.By.NET, SHOWN), true);
         column(1, Ranking.top(stats.players(false), Ranking.By.BEST, SHOWN), false);
+    }
+
+    /** Left, the biggest bettors of all time in their rank's colour; right, the ranks and how many hold each. */
+    private void drawVip(Stats stats) {
+        Vip v = plugin.vip();
+        List<Settings.VipRank> all = plugin.settings().vip().ranks();
+        List<Ranking.Entry> players = new ArrayList<>(stats.players(false));
+        players.removeIf(e -> e.bet() <= 0);
+        players.sort((a, b) -> Long.compare(b.bet(), a.bet()));
+        int[] members = new int[all.size()];
+        for (Ranking.Entry e : players) {
+            int i = v.index(e.bet());
+            if (i >= 0) members[i]++;
+        }
+        List<Ranking.Entry> top = players.subList(0, Math.min(SHOWN, players.size()));
+        List<String> ranks = new ArrayList<>(), names = new ArrayList<>(), amounts = new ArrayList<>();
+        for (int i = 0; i < top.size(); i++) {
+            Ranking.Entry e = top.get(i);
+            int r = v.index(e.bet());
+            ranks.add((i < 3 ? MEDAL[i] : "<gray>") + (i + 1));
+            String name = e.name().length() > 13 ? e.name().substring(0, 12) + "…" : e.name();
+            names.add((r < 0 ? "<gray>" : colour(all.get(r).name())) + MiniText.escape(name));
+            amounts.add("<white>" + MiniText.escape(money(e.bet())));
+        }
+        fill(0, ranks, names, amounts, top);
+        ranks = new ArrayList<>();
+        names = new ArrayList<>();
+        amounts = new ArrayList<>();
+        // Top rank first.
+        for (int i = all.size() - 1; i >= 0 && names.size() < SHOWN; i--) {
+            Settings.VipRank r = all.get(i);
+            ranks.add(colour(r.name()) + "◆");
+            names.add(r.name());
+            amounts.add(sign(plugin, "board.vip.rank", "amount", MiniText.escape(money(r.bet())), "rebate", Settings.percent(r.rebate()), "count", members[i]));
+        }
+        fill(1, ranks, names, amounts, List.of());
+    }
+
+    /** The colour tag a rank's name starts with ("<#ffc83a>"), or white. */
+    private static String colour(String rankName) {
+        var m = java.util.regex.Pattern.compile("^(<[^/][^>]*>)").matcher(rankName);
+        return m.find() ? m.group(1) : "<white>";
+    }
+
+    private String money(long amount) {
+        return plugin.money() == null ? String.format(java.util.Locale.ROOT, "%,d", amount) : plugin.money().format(amount);
     }
 
     private void column(int c, List<Ranking.Entry> top, boolean net) {
@@ -250,7 +313,12 @@ final class TopBoard extends Table {
             String amount = money == null ? Long.toString(Math.abs(v)) : money.format(Math.abs(v));
             amounts.add((v >= 0 ? "<green>+" : "<red>-") + MiniText.escape(amount));
         }
-        if (top.isEmpty()) {
+        fill(c, ranks, names, amounts, top);
+    }
+
+    /** Puts rows in column {@code c}, with heads for the first three of {@code withHeads}. */
+    private void fill(int c, List<String> ranks, List<String> names, List<String> amounts, List<Ranking.Entry> withHeads) {
+        if (names.isEmpty()) {
             ranks.add(" ");
             names.add(plugin.lang().raw(Bukkit.getConsoleSender(), "board.empty"));
             amounts.add(" ");
@@ -258,7 +326,7 @@ final class TopBoard extends Table {
         rows(cols[c][0], ranks, x0(c) + 0.12f, 0);
         rows(cols[c][1], names, x0(c) + 0.42f, -1);
         rows(cols[c][2], amounts, x1(c) - 0.04f, 1);
-        for (int i = 0; i < 3; i++) head(c, i, i < top.size() ? top.get(i) : null);
+        for (int i = 0; i < 3; i++) head(c, i, i < withHeads.size() ? withHeads.get(i) : null);
     }
 
     /** The head of the player in place {@code i} of column {@code c}, between the rank and the name. */
@@ -343,12 +411,19 @@ final class TopBoard extends Table {
 
     @Override
     void use(LuckyCasinoPlugin plugin, Player p, Entity part) {
-        if (hits.contains(part)) CasinoCommand.top(plugin, p, "week");
+        if (!hits.contains(part)) return;
+        if (vip) {
+            if (plugin.money() != null) plugin.vip().show(p);
+        } else {
+            CasinoCommand.top(plugin, p, "week");
+        }
     }
 
     @Override
     void hit(LuckyCasinoPlugin plugin, Player p, Entity part) {
-        if (hits.contains(part)) CasinoCommand.top(plugin, p, "best");
+        if (!hits.contains(part)) return;
+        if (vip) CasinoCommand.top(plugin, p, "all");
+        else CasinoCommand.top(plugin, p, "best");
     }
 
     @Override

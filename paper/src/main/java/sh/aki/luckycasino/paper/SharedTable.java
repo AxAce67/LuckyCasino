@@ -516,10 +516,10 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         });
         StringBuilder s = new StringBuilder("<gold><b>" + game().toUpperCase(java.util.Locale.ROOT).replace("SICBO", "SIC BO").replace("BIGSIX", "BIG SIX") + "</b>\n");
         switch (phase) {
-            case IDLE -> s.append("<gray>Right-click the layout to bet");
-            case BETTING -> s.append("<yellow>Bets close in ").append(countdown)
-                    .append("\n<gray>Right-click the ").append(mainName()).append(" to start <white>").append(readyCount()).append("/").append(book.all().size());
-            case PLAYING -> s.append("<white>No more bets");
+            case IDLE -> s.append(sign(plugin, "sign.idle"));
+            case BETTING -> s.append(sign(plugin, "sign.closing", "seconds", countdown)).append("\n")
+                    .append(sign(plugin, "sign.start", "part", sign(plugin, "sign.part." + mainName()), "ready", readyCount(), "all", book.all().size()));
+            case PLAYING -> s.append(sign(plugin, "sign.no-more"));
             case RESULT -> s.append(shortResult(result));
         }
         if (book != null && !book.history().isEmpty()) {

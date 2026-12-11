@@ -16,7 +16,7 @@ import sh.aki.luckycasino.core.blackjack.Shoe;
 /** config.yml, checked as a whole: a bad edit is refused and the old settings stay. */
 record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, BlackjackSettings blackjack, RouletteSettings roulette,
                 TableGameSettings baccarat, TableGameSettings sicbo, TableGameSettings bigsix, TableGameSettings craps, TableGameSettings race, HoldemSettings holdem, KenoSettings keno,
-                AnnounceSettings announce, LogSettings log, VipSettings vip) {
+                AnnounceSettings announce, LogSettings log, VipSettings vip, String language) {
 
     /** Big wins told to everyone: won at least {@code minWin}, or paid {@code multiplier} times the bet (0: never). */
     record AnnounceSettings(long minWin, long multiplier, String webhook) {}
@@ -145,7 +145,14 @@ record Settings(PackSettings pack, LimitSettings limits, SlotSettings slot, Blac
         return new Settings(pack, limits(c.getConfigurationSection("limits")), slot(c.getConfigurationSection("slot")), blackjack(c.getConfigurationSection("blackjack")),
                 roulette(c.getConfigurationSection("roulette")), tableGame(c, "baccarat", 15), tableGame(c, "sicbo", 20),
                 tableGame(c, "bigsix", 20), tableGame(c, "craps", 20), tableGame(c, "race", 20), holdem(c.getConfigurationSection("holdem")), keno(c.getConfigurationSection("keno")),
-                announce(c.getConfigurationSection("announce")), log(c.getConfigurationSection("log")), vip(c.getConfigurationSection("vip")));
+                announce(c.getConfigurationSection("announce")), log(c.getConfigurationSection("log")), vip(c.getConfigurationSection("vip")),
+                language(c.getString("language", "auto")));
+    }
+
+    private static String language(String s) {
+        String l = s.trim().toLowerCase(Locale.ROOT);
+        if (!l.equals("auto") && !l.equals("en") && !l.equals("ja")) throw new IllegalArgumentException("language must be auto, en or ja");
+        return l;
     }
 
     private static AnnounceSettings announce(ConfigurationSection s) {

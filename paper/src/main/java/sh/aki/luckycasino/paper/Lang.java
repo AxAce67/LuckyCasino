@@ -31,7 +31,15 @@ final class Lang {
         return p;
     }
 
+    /** The language for what everyone sees at once (signs, the leaderboard, Discord): "en", "ja", or null for the server's. */
+    private volatile String server;
+
+    void server(String language) {
+        server = language == null || language.equals("auto") ? null : language;
+    }
+
     private Properties table(Audience to) {
+        if (!(to instanceof Player) && server != null) return server.equals("ja") ? ja : en;
         Locale locale = to instanceof Player p ? p.locale() : Locale.getDefault();
         return locale.getLanguage().equals("ja") ? ja : en;
     }

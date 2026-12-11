@@ -185,9 +185,9 @@ final class SlotTable extends Table {
 
     private void idleLabel(LuckyCasinoPlugin plugin) {
         if (label == null) return;
-        // Text displays are seen by everyone, so the hint is in English; players get their own language in chat.
+        // Text displays are seen by everyone, so the hint is in the server's language; players get their own in chat.
         label.text(Component.text().append(MiniText.of("<gold><b>SLOTS</b>")).appendNewline()
-                .append(MiniText.of("<gray>Right-click: spin  Left-click: bet")).build());
+                .append(MiniText.of(sign(plugin, "sign.slot"))).build());
     }
 
     /** Only the upper block: the lower one keeps the button deck clickable. A player can't fit under it anyway. */
@@ -202,7 +202,7 @@ final class SlotTable extends Table {
         // Free: the sign glows in turn, calling players over.
         String title = beat % 2 == 0 ? "<gold><b>SLOTS</b>" : "<yellow><b>SLOTS</b>";
         label.text(Component.text().append(MiniText.of(title)).appendNewline()
-                .append(MiniText.of("<gray>Right-click: spin  Left-click: bet")).build());
+                .append(MiniText.of(sign(plugin, "sign.slot"))).build());
     }
 
     /** Takes down the last win: the words go and the symbols stop glowing. */

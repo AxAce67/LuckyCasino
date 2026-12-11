@@ -51,7 +51,7 @@ final class Holdem {
         return new Shoe(1, 0.5, random);
     }
 
-    String handName(Player p, PokerHand.Value v) {
+    String handName(net.kyori.adventure.audience.Audience p, PokerHand.Value v) {
         return plugin.lang().raw(p, "holdem.hand." + v.category().name().toLowerCase(Locale.ROOT).replace('_', '-'));
     }
 

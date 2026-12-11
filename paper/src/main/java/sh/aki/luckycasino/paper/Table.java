@@ -332,6 +332,19 @@ abstract class Table {
         return i;
     }
 
+    /**
+     * Words on a sign at the table, in the server's language (everyone around sees the same sign): the message
+     * {@code key} with each {@code <name>} in {@code namesAndValues} put in. Casino terms printed on the felt (PLAYER,
+     * PASS LINE, JOKER) stay as they are, as at a casino.
+     */
+    static String sign(LuckyCasinoPlugin plugin, String key, Object... namesAndValues) {
+        String s = plugin.lang().raw(Bukkit.getConsoleSender(), key);
+        for (int i = 0; i + 1 < namesAndValues.length; i += 2) {
+            s = s.replace("<" + namesAndValues[i] + ">", String.valueOf(namesAndValues[i + 1]));
+        }
+        return s;
+    }
+
     // --- Paying out on the table, shared by every game ---
 
     /**

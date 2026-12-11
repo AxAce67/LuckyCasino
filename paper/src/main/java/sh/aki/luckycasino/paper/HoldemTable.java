@@ -409,8 +409,9 @@ final class HoldemTable extends Table {
         else if (beat % 2 == 0) dealer.glance();
     }
 
-    private static String handWords(PokerHand.Value v) {
-        return v.category().name().replace('_', ' ');
+    /** The hand's name in the server's language, for words over the table. */
+    private String handWords(PokerHand.Value v) {
+        return holdem().handName(Bukkit.getConsoleSender(), v);
     }
 
     private void sound(Sound s, float pitch) {
@@ -445,27 +446,26 @@ final class HoldemTable extends Table {
         StringBuilder s = new StringBuilder("<gold><b>CASINO HOLD'EM</b>\n");
         String name = player == null ? "" : player.getName();
         switch (phase) {
-            case IDLE -> s.append("<gray>Right-click ANTE to deal\n<gray>Left-click it to change the ante");
-            case DEALING -> s.append("<white>").append(name).append(" <gray>- ante <white>").append(holdem().money(ante));
-            case DECIDING -> s.append("<white>").append(name).append(" <gray>- <green>CALL</green> or fold (ANTE) <yellow>").append(countdown);
-            case SHOWDOWN -> s.append("<white>").append(called ? "Called" : "Folded");
+            case IDLE -> s.append(sign(plugin, "sign.holdem.idle"));
+            case DEALING -> s.append("<white>").append(name).append(" <gray>- ").append(sign(plugin, "sign.holdem.ante", "amount", MiniText.escape(holdem().money(ante))));
+            case DECIDING -> s.append("<white>").append(name).append(" <gray>- ").append(sign(plugin, "sign.holdem.decide", "seconds", countdown));
+            case SHOWDOWN -> s.append(sign(plugin, called ? "sign.holdem.called" : "sign.holdem.folded"));
             case RESULT -> {
                 PokerHand.Value p = best(hole, 5), d = best(dealerHole, 5);
-                s.append("<white>").append(name).append(": ").append(english(p)).append(" <gray>vs dealer <white>").append(english(d)).append('\n')
+                s.append("<white>").append(name).append(": ").append(english(p)).append(" ").append(sign(plugin, "sign.holdem.vs", "hand", english(d))).append('\n')
                         .append(switch (result) {
                             case "win" -> "<green><b>WIN";
                             case "push" -> "<yellow><b>PUSH";
-                            case "not-qualified" -> "<green><b>DEALER DOES NOT QUALIFY";
+                            case "not-qualified" -> sign(plugin, "sign.holdem.not-qualified");
                             case "fold" -> "<gray><b>FOLD";
-                            default -> "<red><b>DEALER WINS";
+                            default -> sign(plugin, "sign.holdem.dealer-wins");
                         });
             }
         }
         label.text(MiniText.of(s.toString()));
     }
 
-    private static String english(PokerHand.Value v) {
-        String n = v.category().name().toLowerCase(Locale.ROOT).replace('_', ' ');
-        return Character.toUpperCase(n.charAt(0)) + n.substring(1);
+    private String english(PokerHand.Value v) {
+        return handWords(v);
     }
 }

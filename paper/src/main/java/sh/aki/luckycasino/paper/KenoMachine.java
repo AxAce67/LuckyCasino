@@ -135,8 +135,8 @@ final class KenoMachine extends Table {
         }
         block(plugin, at, Material.RED_CONCRETE, new Vector3f(0, TOP_ROW_Y + PITCH / 2 + 0.3f, BOARD_Z - 0.02f), new Vector3f(boardW - 0.1f, 0.42f, 0.02f));
         header = label(at, face(new Vector3f(0, TOP_ROW_Y + PITCH / 2 + 0.16f, BOARD_Z + 0.005f), 1.6f), "<gold><b>KENO");
-        label(at, face(new Vector3f(boardW / 2 - 0.55f, TOP_ROW_Y + PITCH / 2 + 0.2f, BOARD_Z + 0.005f), 0.42f), "<white>20 of 80 drawn");
-        label(at, face(new Vector3f(-boardW / 2 + 0.55f, TOP_ROW_Y + PITCH / 2 + 0.2f, BOARD_Z + 0.005f), 0.42f), "<white>Mark 1 to 10");
+        label(at, face(new Vector3f(boardW / 2 - 0.55f, TOP_ROW_Y + PITCH / 2 + 0.2f, BOARD_Z + 0.005f), 0.42f), sign(plugin, "sign.keno.drawn"));
+        label(at, face(new Vector3f(-boardW / 2 + 0.55f, TOP_ROW_Y + PITCH / 2 + 0.2f, BOARD_Z + 0.005f), 0.42f), sign(plugin, "sign.keno.mark"));
         block(plugin, at, Material.POLISHED_BLACKSTONE, new Vector3f(0, RACK_Y, BOARD_Z + 0.03f), new Vector3f(Keno.DRAWN * RACK_STEP + 0.1f, 0.16f, 0.04f));
         for (int n = 1; n <= Keno.NUMBERS; n++) {
             Vector3f c = new Vector3f(cellX(n), cellY(n), BOARD_Z);
@@ -240,9 +240,9 @@ final class KenoMachine extends Table {
             }
         }
         String line;
-        if (drawn == null) line = "<gray>Click numbers on the board, then press DRAW";
-        else if (drawMarks.isEmpty()) line = "<gray>Last draw" + (who == null ? "" : ": <white>" + MiniText.escape(who));
-        else line = "<white>" + MiniText.escape(who) + "  <gold>" + hits + " of " + drawMarks.size() + " hit  <gray>" + out + " / " + Keno.DRAWN + " drawn";
+        if (drawn == null) line = sign(plugin, "sign.keno.idle");
+        else if (drawMarks.isEmpty()) line = sign(plugin, "sign.keno.last") + (who == null ? "" : ": <white>" + MiniText.escape(who));
+        else line = "<white>" + MiniText.escape(who) + "  " + sign(plugin, "sign.keno.hits", "hits", hits, "marks", drawMarks.size(), "out", out, "of", Keno.DRAWN);
         caption.text(MiniText.of(line));
     }
 
