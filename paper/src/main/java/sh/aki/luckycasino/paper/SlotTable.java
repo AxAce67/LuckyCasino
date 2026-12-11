@@ -227,7 +227,7 @@ final class SlotTable extends Table {
         hit = null;
     }
 
-    /** Left-click, or sneak + right-click: the next bet. */
+    /** Left-click: the next chip up (sneak + right-click opens the chip menu instead). */
     void changeBet(LuckyCasinoPlugin plugin, Player p) {
         if (play != null && play.player == p) return;
         Slots slots = plugin.slots();

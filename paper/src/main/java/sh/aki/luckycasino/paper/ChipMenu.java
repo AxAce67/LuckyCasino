@@ -11,7 +11,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * The amount to bet, the same at every game: sneak and right-click a table (or /casino bet). The chips are quick
+ * The amount to bet, the same at every game: sneak and right-click anywhere at a table (or /casino bet). The chips are quick
  * picks; the buttons under them move the amount by one step (100 by default), ten steps or a hundred. A table can
  * add its own buttons at the bottom (the betting board, keno in a menu).
  */
