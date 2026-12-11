@@ -532,11 +532,11 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         }
         if (book != null && !book.history().isEmpty()) {
             // The last results, newest first, the way a casino's result board shows them.
-            s.append("\n").append(sign(plugin, "sign.history")).append(' ');
+            s.append("\n").append(sign(plugin, "sign.history")).append("\n");
             int n = 0;
             for (O o : book.history()) {
-                if (n++ >= 8) break;
-                s.append(historyMark(o)).append(' ');
+                if (n++ >= historyCount()) break;
+                s.append(historyMark(o)).append("  ");
             }
         }
         label.text(MiniText.of(s.toString().trim()));
@@ -547,4 +547,9 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
 
     /** One past outcome on the sign, very short. */
     protected abstract String historyMark(O outcome);
+
+    /** How many past results the sign shows: fewer where each is a word. */
+    protected int historyCount() {
+        return 6;
+    }
 }

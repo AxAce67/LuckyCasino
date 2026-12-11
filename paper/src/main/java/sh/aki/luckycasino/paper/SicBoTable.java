@@ -200,7 +200,9 @@ final class SicBoTable extends SharedTable<SicBoBet, Dice> {
 
     @Override
     protected String historyMark(Dice d) {
-        return d.triple() ? "<gold>" + d.total() + "</gold>" : d.total() <= 10 ? "<aqua>" + d.total() + "</aqua>" : "<red>" + d.total() + "</red>";
+        String key = d.triple() ? "sign.history.triple" : d.total() <= 10 ? "sign.history.small" : "sign.history.big";
+        String colour = d.triple() ? "gold" : d.total() <= 10 ? "aqua" : "red";
+        return "<" + colour + ">" + sign(plugin, key, "n", d.total()) + "</" + colour + ">";
     }
 
     @Override

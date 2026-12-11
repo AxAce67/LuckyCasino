@@ -710,11 +710,15 @@ final class RouletteTable extends Table {
         }
         if (game != null && !game.history().isEmpty()) {
             // The last spins, newest first, the way a casino's result board shows them.
-            s.append("\n").append(sign(plugin, "sign.history")).append(' ');
+            s.append("\n").append(sign(plugin, "sign.history")).append("\n");
             int k = 0;
             for (int n : game.history()) {
-                if (k++ >= 8) break;
-                s.append(Roulette.mini(n)).append(' ');
+                if (k++ >= 6) break;
+                // Black in white: dark grey is lost on the sign's dark back.
+                String colour = n == 0 ? "green" : Roulette.colour(n).equals("red") ? "red" : "white";
+                s.append("<").append(colour).append(">")
+                        .append(sign(plugin, n == 0 ? "sign.history.zero" : "sign.history." + Roulette.colour(n), "n", n))
+                        .append("</").append(colour).append(">  ");
             }
         }
         label.text(MiniText.of(s.toString().trim()));

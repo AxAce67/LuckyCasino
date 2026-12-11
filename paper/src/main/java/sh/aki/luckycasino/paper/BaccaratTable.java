@@ -231,10 +231,15 @@ final class BaccaratTable extends SharedTable<BaccaratBet, Baccarat.Coup> {
     @Override
     protected String historyMark(Baccarat.Coup c) {
         return switch (c.winner()) {
-            case PLAYER -> "<aqua>P</aqua>";
-            case BANKER -> "<red>B</red>";
-            case TIE -> "<green>T</green>";
+            case PLAYER -> "<aqua>" + sign(plugin, "baccarat.bet.player") + "</aqua>";
+            case BANKER -> "<red>" + sign(plugin, "baccarat.bet.banker") + "</red>";
+            case TIE -> "<green>" + sign(plugin, "baccarat.bet.tie") + "</green>";
         };
+    }
+
+    @Override
+    protected int historyCount() {
+        return 4;
     }
 
     @Override

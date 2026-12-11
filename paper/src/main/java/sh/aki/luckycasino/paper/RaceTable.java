@@ -204,7 +204,7 @@ final class RaceTable extends SharedTable<HorseRace.Bet, HorseRace.Result> {
     @Override
     protected String historyMark(HorseRace.Result r) {
         int h = r.winner();
-        return RaceGame.COLOURS[h] + (h + 1) + "</" + RaceGame.COLOURS[h].substring(1);
+        return RaceGame.COLOURS[h] + sign(plugin, "sign.history.horse", "n", h + 1) + "</" + RaceGame.COLOURS[h].substring(1);
     }
 
     @Override

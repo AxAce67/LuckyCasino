@@ -211,9 +211,9 @@ final class BigSixTable extends SharedTable<BigSix.Segment, BigSix.Segment> {
     @Override
     protected String historyMark(BigSix.Segment s) {
         String t = switch (s) {
-            case JOKER -> "J";
-            case LOGO -> "L";
-            default -> Integer.toString(s.pays);
+            case JOKER -> sign(plugin, "bigsix.bet.joker");
+            case LOGO -> sign(plugin, "bigsix.bet.logo");
+            default -> sign(plugin, "sign.history.pays", "n", s.pays);
         };
         return BigSixGame.colour(s) + t + "</" + BigSixGame.colour(s).substring(1);
     }
