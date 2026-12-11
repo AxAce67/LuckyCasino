@@ -531,7 +531,8 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             case RESULT -> s.append(shortResult(result));
         }
         if (book != null && !book.history().isEmpty()) {
-            s.append("\n<gray>");
+            // The last results, newest first, the way a casino's result board shows them.
+            s.append("\n").append(sign(plugin, "sign.history")).append(' ');
             int n = 0;
             for (O o : book.history()) {
                 if (n++ >= 8) break;

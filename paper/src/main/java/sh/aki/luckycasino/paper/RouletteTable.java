@@ -709,8 +709,13 @@ final class RouletteTable extends Table {
             case RESULT -> s.append(Roulette.mini(result)).append(" <white>").append(sign(plugin, "sign.roulette." + Roulette.colour(result)));
         }
         if (game != null && !game.history().isEmpty()) {
-            s.append("\n<gray>");
-            for (int n : game.history()) s.append(Roulette.mini(n)).append(' ');
+            // The last spins, newest first, the way a casino's result board shows them.
+            s.append("\n").append(sign(plugin, "sign.history")).append(' ');
+            int k = 0;
+            for (int n : game.history()) {
+                if (k++ >= 8) break;
+                s.append(Roulette.mini(n)).append(' ');
+            }
         }
         label.text(MiniText.of(s.toString().trim()));
     }
