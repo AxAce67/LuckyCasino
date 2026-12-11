@@ -159,6 +159,11 @@ final class CasinoCommand implements TabExecutor {
             lang.send(sender, "odds.line", Lang.tag("line", String.join(" ", pay.pattern())),
                     Lang.tag("multiplier", pay.multiplier()), Lang.tag("chance", oneIn));
         }
+        Settings.Progressive progressive = plugin.settings().slot().progressive();
+        if (progressive.enabled()) {
+            lang.send(sender, "odds.jackpot", Lang.tag("share", Settings.percent(progressive.rate())),
+                    Lang.tag("amount", plugin.money().format(plugin.jackpot().pool())));
+        }
         stats(sender, "slot");
         BlackjackRules r = plugin.settings().blackjack().rules();
         double edge = plugin.blackjack().edge();

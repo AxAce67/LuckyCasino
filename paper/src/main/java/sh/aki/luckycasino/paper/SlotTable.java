@@ -122,6 +122,7 @@ final class SlotTable extends Table {
 
         label = text(plugin, at.clone().add(0, 2.0, 0), 0.45f);
         idleLabel(plugin);
+        plugin.jackpot().sign(text(plugin, at.clone().add(0, 2.42, 0), 0.4f));
         hit = clickable(plugin, at(w, 0, 0.72f, -0.12f), 0.76f, 1.1f);
         // Round the barrier in the upper block, so clicks reach the machine rather than the barrier.
         hitTop = clickable(plugin, at(w, 0, 1.0f, 0), 1.04f, 0.85f);
@@ -313,7 +314,7 @@ final class SlotTable extends Table {
         if (!spawned()) return;
         World w = hit.getWorld();
         Location at = base(w).add(0, 1.2, 0.3);
-        long paid = done.spin.won() ? done.payout() : 0;
+        long paid = done.paid;
         if (label != null) {
             if (paid > 0) {
                 label.text(Component.text().append(MiniText.of("<gold><b>SLOTS</b>")).appendNewline()

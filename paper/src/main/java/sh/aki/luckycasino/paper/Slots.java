@@ -63,6 +63,8 @@ final class Slots {
         final SlotRules rules;
         final SlotRules.Spin spin;
         private boolean settled;
+        /** What was paid in the end, the jackpot pool included; known once settled. */
+        long paid;
 
         private Play(Player player, long bet, SlotRules rules, SlotRules.Spin spin) {
             this.player = player;
@@ -81,14 +83,18 @@ final class Slots {
             settled = true;
             playing.remove(player.getUniqueId());
             long paid = spin.won() ? payout() : 0;
+            long pool = spin.pay() != null && spin.pay().jackpot() ? plugin.jackpot().win(bet) : 0;
+            paid = Math.addExact(paid, pool);
             plugin.stats().add("slot", bet, paid);
             if (paid > 0 && !plugin.money().give(player, paid)) {
                 plugin.getLogger().severe("Could not pay " + player.getName() + " " + paid + " for a slot win");
             }
             Logger log = plugin.getLogger();
             if (spin.pay() != null && spin.pay().jackpot()) {
-                log.info(player.getName() + " hit the jackpot: " + paid + " on a bet of " + bet);
+                log.info(player.getName() + " hit the jackpot: " + paid + " on a bet of " + bet + " (" + pool + " from the progressive pool)");
             }
+            this.paid = paid;
+            if (pool > 0) plugin.jackpot().announce(player, pool);
             if (!player.isOnline()) return;
             Lang lang = plugin.lang();
             if (paid > 0) {
@@ -138,6 +144,7 @@ final class Slots {
         }
         lastSpin.put(id, now);
         playing.add(id);
+        plugin.jackpot().contribute(bet);
         SlotRules rules = settings().rules();
         return new Play(p, bet, rules, rules.spin(random));
     }

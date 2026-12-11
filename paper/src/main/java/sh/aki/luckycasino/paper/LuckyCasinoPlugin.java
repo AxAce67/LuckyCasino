@@ -24,6 +24,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     private Lang lang;
     private Money money;
     private Stats stats;
+    private Jackpot jackpot;
     private Slots slots;
     private Blackjack blackjack;
     private Roulette roulette;
@@ -43,6 +44,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         lang = new Lang();
         tableKey = new NamespacedKey(this, "table");
         stats = new Stats(new File(getDataFolder(), "stats.yml"), getLogger());
+        jackpot = new Jackpot(this);
         slots = new Slots(this);
         blackjack = new Blackjack(this);
         roulette = new Roulette(this);
@@ -76,7 +78,10 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
             cmd.setExecutor(command);
             cmd.setTabCompleter(command);
         }
-        Bukkit.getScheduler().runTaskTimer(this, stats::save, 20 * 300, 20 * 300);
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            stats.save();
+            jackpot.save();
+        }, 20 * 300, 20 * 300);
     }
 
     @Override
@@ -90,6 +95,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         if (tables != null) tables.shutdown();
         if (pack != null) pack.stopServer();
         if (stats != null) stats.save();
+        if (jackpot != null) jackpot.save();
     }
 
     private void findMoney() {
@@ -113,6 +119,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         reloadConfig();
         Settings next = Settings.read(getConfig());
         settings = next;
+        jackpot.reload();
         if (pack.build(next)) pack.sendAll();
         pack.startServer(next.pack());
         tables.respawn();
@@ -129,6 +136,10 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
 
     Money money() {
         return money;
+    }
+
+    Jackpot jackpot() {
+        return jackpot;
     }
 
     Stats stats() {

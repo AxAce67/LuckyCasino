@@ -23,6 +23,13 @@ slot:
   cooldown: 0.5
   # Pay of this many times the bet or more is told to everyone nearby (0: never).
   announce-multiplier: 50
+  # Progressive jackpot: a share of every spin goes into one pool for all machines and the menu.
+  # A pay marked jackpot: true (three sevens) also wins the pool: all of it on the biggest bet, and the same
+  # fraction as the bet is of the biggest bet otherwise. The pool then starts again from seed.
+  progressive:
+    enabled: true
+    share: 0.01
+    seed: 10000
 
   # Symbols: the plain item, and the picture in the pack (custom_model_data string).
   symbols:

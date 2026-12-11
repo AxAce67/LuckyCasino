@@ -17,7 +17,7 @@ import sh.aki.luckycasino.core.SlotRules;
  */
 final class SlotMenu implements Menu {
     private static final int[] COLUMNS = {3, 4, 5};
-    private static final int SPIN = 31, BALANCE = 36, DOWN = 38, BET = 40, UP = 42, PAYS = 44;
+    private static final int JACKPOT = 27, SPIN = 31, BALANCE = 36, DOWN = 38, BET = 40, UP = 42, PAYS = 44;
 
     private final LuckyCasinoPlugin plugin;
     private final Slots slots;
@@ -89,6 +89,11 @@ final class SlotMenu implements Menu {
                     .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
         }
         inventory.setItem(PAYS, Slots.named(Material.BOOK, lang.get(player, "menu.pays"), pays));
+        Jackpot jackpot = plugin.jackpot();
+        if (jackpot.enabled()) {
+            inventory.setItem(JACKPOT, Slots.named(Material.GOLD_BLOCK, lang.get(player, "jackpot.menu",
+                    Lang.tag("amount", slots.money(jackpot.pool()))), List.of(lang.get(player, "jackpot.menu.lore"))));
+        }
     }
 
     @Override

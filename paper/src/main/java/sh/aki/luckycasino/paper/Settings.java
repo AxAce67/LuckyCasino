@@ -17,10 +17,13 @@ import sh.aki.luckycasino.core.blackjack.Shoe;
 record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjack, RouletteSettings roulette,
                 TableGameSettings baccarat, TableGameSettings sicbo, TableGameSettings bigsix, HoldemSettings holdem) {
 
+    /** The slots' progressive jackpot: share of each bet added to the pool, and where the pool starts. */
+    record Progressive(boolean enabled, double rate, long seed) {}
+
     record PackSettings(boolean enabled, boolean required, int port, String bind, String url) {}
 
     record SlotSettings(SlotRules rules, List<Long> bets, long cooldownMillis, long announceMultiplier,
-                        Map<String, Look> looks) {
+                        Map<String, Look> looks, Progressive progressive) {
         long bet(int index) {
             return bets.get(Math.floorMod(index, bets.size()));
         }
@@ -170,8 +173,14 @@ record Settings(PackSettings pack, SlotSettings slot, BlackjackSettings blackjac
 
         double cooldown = s.getDouble("cooldown", 0.5);
         if (cooldown < 0) throw new IllegalArgumentException("slot.cooldown cannot be negative");
+        ConfigurationSection j = s.getConfigurationSection("progressive");
+        boolean on = j == null || j.getBoolean("enabled", true);
+        double rate = j == null ? 0.01 : j.getDouble("share", 0.01);
+        long seed = j == null ? 10_000 : j.getLong("seed", 10_000);
+        if (rate < 0 || rate > 0.5) throw new IllegalArgumentException("slot.progressive.share must be between 0 and 0.5");
+        if (seed < 0) throw new IllegalArgumentException("slot.progressive.seed cannot be negative");
         return new SlotSettings(rules, List.copyOf(bets), Math.round(cooldown * 1000),
-                Math.max(0, s.getLong("announce-multiplier", 50)), Map.copyOf(looks));
+                Math.max(0, s.getLong("announce-multiplier", 50)), Map.copyOf(looks), new Progressive(on, rate, seed));
     }
 
     private static BlackjackSettings blackjack(ConfigurationSection s) {
