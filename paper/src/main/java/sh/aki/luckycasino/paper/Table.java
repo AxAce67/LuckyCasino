@@ -108,8 +108,12 @@ abstract class Table {
 
     final void spawn(LuckyCasinoPlugin plugin) {
         World w = Bukkit.getWorld(world);
-        if (w == null || spawned()) return;
+        // Built, not "valid": a table's entities stop being valid while its chunk is only partly loaded (a player
+        // a little way off), and building again then would leave the first set standing beside the second.
+        if (w == null || built) return;
         despawn();
+        sweep(plugin, w);
+        built = true;
         try {
             build(plugin, w, base(w));
         } catch (RuntimeException e) {
@@ -204,10 +208,28 @@ abstract class Table {
         return false;
     }
 
+    /** Whether this table's entities are out in the world (they may be paused, with the chunk partly loaded). */
+    private boolean built;
+
     final void despawn() {
-        for (Entity e : parts) if (e.isValid()) e.remove();
+        // Every part, valid or not: a paused one would otherwise stay behind.
+        for (Entity e : parts) if (!e.isDead()) e.remove();
         parts.clear();
+        built = false;
         cleared();
+    }
+
+    /** Takes away any parts of this table still in the chunks around it, from before. */
+    private void sweep(LuckyCasinoPlugin plugin, World w) {
+        String mine = id.toString();
+        for (int cx = (x >> 4) - 1; cx <= (x >> 4) + 1; cx++) {
+            for (int cz = (z >> 4) - 1; cz <= (z >> 4) + 1; cz++) {
+                if (!w.isChunkLoaded(cx, cz)) continue;
+                for (Entity e : w.getChunkAt(cx, cz).getEntities()) {
+                    if (mine.equals(plugin.tableId(e))) e.remove();
+                }
+            }
+        }
     }
 
     boolean inChunk(World w, int chunkX, int chunkZ) {
