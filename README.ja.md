@@ -1,15 +1,19 @@
 <div align="center">
 
+<img src=".github/icon.png" width="96" height="96" alt="">
+
 # Lucky Casino
 
 Minecraft サーバー（Paper / Purpur）用のカジノ。スロット、ブラックジャック、ルーレット、バカラ、シックボー、ビッグシックス、カジノホールデム、クラップス、競馬、キノを、ワールドに置いた台と卓、メニュー画面で遊べる
 
-[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
-![Minecraft](https://img.shields.io/badge/Minecraft-1.21.8%2B-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
+[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/AxAce67/LuckyCasino?include_prereleases&label=release)](https://github.com/AxAce67/LuckyCasino/releases) [![modrinth](https://img.shields.io/badge/Modrinth-lucky--casino--plugin-00AF5C)](https://modrinth.com/plugin/lucky-casino-plugin) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
+![Minecraft](https://img.shields.io/badge/Minecraft-1.21.8%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
 
 [English](README.md) | **日本語**
 
 </div>
+
+ダウンロード: [Modrinth](https://modrinth.com/plugin/lucky-casino-plugin) または [GitHub Releases](https://github.com/AxAce67/LuckyCasino/releases)
 
 ワールドに置けるスロット台、カードの卓、ルーレット、マネーホイールです。リールが回り、カードは山札から配られ、
 玉はホイールを回り、サイコロはシェイカーで振られます。ディーラーが勝負を見守ります。同じゲームをチェストのメニューでも

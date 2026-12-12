@@ -1,15 +1,19 @@
 <div align="center">
 
+<img src=".github/icon.png" width="96" height="96" alt="">
+
 # Lucky Casino
 
 Casino games for Minecraft servers (Paper / Purpur): slots, blackjack, roulette, baccarat, sic bo, big six, casino hold'em, craps, horse racing and keno, on tables in the world and in menus
 
-[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
-![Minecraft](https://img.shields.io/badge/Minecraft-1.21.8%2B-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
+[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/AxAce67/LuckyCasino?include_prereleases&label=release)](https://github.com/AxAce67/LuckyCasino/releases) [![modrinth](https://img.shields.io/badge/Modrinth-lucky--casino--plugin-00AF5C)](https://modrinth.com/plugin/lucky-casino-plugin) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
+![Minecraft](https://img.shields.io/badge/Minecraft-1.21.8%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
 
 **English** | [日本語](README.ja.md)
 
 </div>
+
+Download: [Modrinth](https://modrinth.com/plugin/lucky-casino-plugin) or [GitHub Releases](https://github.com/AxAce67/LuckyCasino/releases)
 
 Slot machines, card tables, roulette and money wheels that stand in your world, with spinning reels, cards dealt
 from the shoe, a ball that runs round the wheel, dice in a shaker and dealers who watch you play, and the same games
