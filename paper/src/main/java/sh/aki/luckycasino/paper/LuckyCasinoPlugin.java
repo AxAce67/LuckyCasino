@@ -20,6 +20,7 @@ import org.bukkit.event.server.ServiceRegisterEvent;
 import org.bukkit.event.server.ServiceUnregisterEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
+import sh.aki.luckycasino.paper.bstats.Metrics;
 
 /**
  * The plugin: loads the settings and the games, holds the shared services (money, chips, limits, stats, VIP,
@@ -108,6 +109,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, jackpot::save, 20 * 300, 20 * 300);
         // The stats of a server with many players take a while to write.
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, stats::save, 20 * 300, 20 * 300);
+        new Metrics(this, 36199);
     }
 
     @Override

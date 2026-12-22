@@ -209,6 +209,7 @@ PlaceholderAPI を入れると、次のプレースホルダーが使えます�
 - Java 21 以降
 - Vault か VaultUnlocked と、経済プラグイン
 - メッセージは日本語と英語。プレイヤーごとに切り替わります
+- サーバーのバージョンや人数などの統計を、匿名で [bStats](https://bstats.org) に送ります。止めるには `plugins/bStats/config.yml` で `enabled: false` にします
 
 ## ビルド
 

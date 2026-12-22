@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Versions follow
 
 ## Unreleased
 
+- Sends anonymous usage statistics to bStats; turn it off in `plugins/bStats/config.yml`
 - Fixed: a server stopping in the middle of a round could leave bets unpaid, along with those at every other table
 - Fixed: one table, menu or payment that fails no longer keeps the others from being paid
 - Rounds in progress are paid before the economy plugin stops, and an economy plugin that is replaced is picked up

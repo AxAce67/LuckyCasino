@@ -57,5 +57,6 @@ How to play at the tables, the odds, the permissions and the settings are in the
 - Java 21 or newer
 - Vault or VaultUnlocked, and an economy plugin
 - Messages are in English and Japanese, for each player
+- Sends anonymous usage statistics (server version, number of players and the like) to [bStats](https://bstats.org). To turn it off, set `enabled: false` in `plugins/bStats/config.yml`
 
 This is a beta. If something is wrong, please report it on [GitHub](https://github.com/AxAce67/LuckyCasino/issues).
