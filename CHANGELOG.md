@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Versions follow
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-23
+
 - Sends anonymous usage statistics to bStats; turn it off in `plugins/bStats/config.yml`
 - Fixed: a server stopping in the middle of a round could leave bets unpaid, along with those at every other table
 - Fixed: one table, menu or payment that fails no longer keeps the others from being paid
