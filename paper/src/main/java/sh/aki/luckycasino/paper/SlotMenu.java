@@ -116,7 +116,7 @@ final class SlotMenu implements Menu {
         player.playSound(player, Sound.BLOCK_LEVER_CLICK, 1f, 1f);
         reels = new Reels(play.rules, play.spin.stops());
         drawControls();
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
+        task = Tasks.timer(plugin, this::tick, 1, 1);
     }
 
     private void tick() {

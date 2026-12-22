@@ -2,6 +2,9 @@ package sh.aki.luckycasino.paper;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +22,8 @@ final class Stats {
     private final Logger log;
     private final YamlConfiguration data;
     private boolean dirty;
+    /** Held while writing, so play goes on meanwhile and two saves do not mix. */
+    private final Object writing = new Object();
 
     Stats(File file, Logger log) {
         this.file = file;
@@ -193,15 +198,27 @@ final class Stats {
     }
 
     /** Writes the file if anything changed; returns false if it could not be written. */
-    synchronized boolean save() {
-        if (!dirty) return true;
-        try {
-            data.save(file);
-            dirty = false;
-            return true;
-        } catch (IOException e) {
-            log.log(Level.WARNING, "Could not save " + file.getName(), e);
-            return false;
+    boolean save() {
+        synchronized (writing) {
+            String text;
+            synchronized (this) {
+                if (!dirty) return true;
+                text = data.saveToString();
+                dirty = false;
+            }
+            try {
+                // Beside it first: a crash halfway leaves the old file whole.
+                Path next = file.toPath().resolveSibling(file.getName() + ".new");
+                Files.writeString(next, text);
+                Files.move(next, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                return true;
+            } catch (IOException e) {
+                synchronized (this) {
+                    dirty = true;
+                }
+                log.log(Level.WARNING, "Could not save " + file.getName(), e);
+                return false;
+            }
         }
     }
 }

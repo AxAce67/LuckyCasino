@@ -147,7 +147,7 @@ final class ChipMenu implements Menu {
 
     /** Closes the menu and then acts, on the next tick: not inside the click itself. */
     private void later(Runnable action) {
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        Tasks.next(plugin, () -> {
             if (!player.isOnline()) return;
             player.closeInventory();
             action.run();

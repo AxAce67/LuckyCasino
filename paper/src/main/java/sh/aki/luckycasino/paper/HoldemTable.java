@@ -236,7 +236,7 @@ final class HoldemTable extends Table {
 
     private void startBettingTimer() {
         cancelTimer();
-        timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+        timer = Tasks.timer(plugin, () -> {
             if (phase != Phase.BETTING) {
                 cancelTimer();
                 return;
@@ -270,6 +270,10 @@ final class HoldemTable extends Table {
     private void deal() {
         if (phase != Phase.BETTING || player == null) return;
         cancelTimer();
+        if (!spawned()) {
+            finish(plugin); // the table is out of sight: the ante goes back
+            return;
+        }
         called = false;
         result = "";
         hole.clear();
@@ -313,7 +317,7 @@ final class HoldemTable extends Table {
 
     private void startTimer() {
         cancelTimer();
-        timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+        timer = Tasks.timer(plugin, () -> {
             if (phase != Phase.DECIDING) {
                 cancelTimer();
                 return;
@@ -376,7 +380,7 @@ final class HoldemTable extends Table {
         if (spawned()) payout(r);
         labels();
         cancelTimer();
-        timer = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        timer = Tasks.later(plugin, () -> {
             timer = null;
             if (phase != Phase.RESULT) return;
             clearShown();

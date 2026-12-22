@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -158,7 +157,7 @@ final class SlotTable extends Table {
         b.setInterpolationDuration(2);
         b.setTransformation(new Transformation(down, up.getLeftRotation(), up.getScale(), up.getRightRotation()));
         b.getWorld().playSound(b.getLocation(), Sound.BLOCK_STONE_BUTTON_CLICK_ON, 0.6f, 1.6f);
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        Tasks.later(plugin, () -> {
             if (!b.isValid()) return;
             b.setInterpolationDelay(0);
             b.setInterpolationDuration(3);
@@ -282,7 +281,7 @@ final class SlotTable extends Table {
                     .append(MiniText.of("<white>" + MiniText.escape(p.getName()) + "  <yellow>" + MiniText.escape(slots.money(play.bet))))
                     .build());
         }
-        task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(plugin), 1, 1);
+        task = Tasks.timer(plugin, () -> tick(plugin), 1, 1);
     }
 
     private void tick(LuckyCasinoPlugin plugin) {
@@ -367,7 +366,7 @@ final class SlotTable extends Table {
                 }, 4L + 2L * k);
             }
             if (jackpot || paid >= 10 * done.bet) bigWin(base(w).add(0, 1.6, 0.3));
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            Tasks.later(plugin, () -> {
                 if (play == null) {
                     idleLabel(plugin);
                     clearWin();

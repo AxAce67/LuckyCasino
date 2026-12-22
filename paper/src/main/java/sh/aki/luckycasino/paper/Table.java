@@ -123,7 +123,7 @@ abstract class Table {
             return;
         }
         // Not while the chunk is still loading.
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        Tasks.next(plugin, () -> {
             if (placeBarriers(w)) plugin.tables().save();
         });
     }
@@ -555,7 +555,7 @@ abstract class Table {
             case WIN -> {
                 BlockDisplay head = lampHead;
                 int[] n = {0};
-                lampFlash = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+                lampFlash = Tasks.timer(plugin, () -> {
                     if (!head.isValid() || n[0] >= 12) {
                         if (lampFlash != null) lampFlash.cancel();
                         lampFlash = null;
@@ -592,7 +592,7 @@ abstract class Table {
     }
 
     protected static void later(LuckyCasinoPlugin plugin, Runnable r, long ticks) {
-        Bukkit.getScheduler().runTaskLater(plugin, r, ticks);
+        Tasks.later(plugin, r, ticks);
     }
 
     static boolean isPart(LuckyCasinoPlugin plugin, Entity e) {

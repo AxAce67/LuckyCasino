@@ -200,7 +200,7 @@ final class KenoMenu implements Menu {
         shown = play.drawn;
         player.playSound(player, Sound.BLOCK_LEVER_CLICK, 1f, 1f);
         if (machine != null) machine.show(play, STEP);
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, STEP, STEP);
+        task = Tasks.timer(plugin, this::tick, STEP, STEP);
     }
 
     private void tick() {

@@ -81,7 +81,7 @@ final class CasinoMenu implements Menu {
             if (b.slot() != slot) continue;
             player.playSound(player, Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
             // On the next tick, out of the click: the command may open another menu.
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            Tasks.next(plugin, () -> {
                 if (!player.isOnline()) return;
                 player.closeInventory();
                 player.performCommand(b.command());

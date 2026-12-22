@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
@@ -330,7 +329,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         phase = Phase.BETTING;
         countdown = bj().settings().bettingSeconds();
         cancelTimer();
-        timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+        timer = Tasks.timer(plugin, () -> {
             for (int s = 0; s < 3; s++) if (players[s] != null && away(players[s])) stand(s, true);
             if (phase != Phase.BETTING) return;
             if (--countdown <= 0) {
@@ -405,7 +404,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
             bj().prompt(p, round.current(), round.dealer().cards().getFirst(), round.allowed(), round.cost(Action.DOUBLE));
             countdown = bj().settings().turnSeconds();
             cancelTimer();
-            timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            timer = Tasks.timer(plugin, () -> {
                 if (--countdown <= 0) {
                     if (p.isOnline()) plugin.lang().send(p, "bj.timeout");
                     doAct(Action.STAND);
@@ -480,7 +479,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
             dealerSettles(plugin, dealer, lost, won);
             lamp(plugin, winners.isEmpty() ? Lamp.IDLE : Lamp.WIN);
             if (!winners.isEmpty()) effects.add(winText(plugin, at(w, 0, TOP + 0.9f, -0.75f), winners, 0.45f));
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            Tasks.later(plugin, () -> {
                 if (phase == Phase.RESULTS) reset();
             }, RESULT_TICKS);
         } else {
@@ -614,7 +613,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         boolean up = !item.isSimilar(bj().back());
         ItemDisplay d = itemDisplay(plugin, base(w), bj().back(), flat(SHOE, CARD, 0));
         Transformation end = flat(to, CARD, cardSpin(to));
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        Tasks.later(plugin, () -> {
             if (!d.isValid()) return;
             d.setInterpolationDelay(0);
             d.setInterpolationDuration(5);

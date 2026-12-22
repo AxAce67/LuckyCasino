@@ -144,9 +144,9 @@ final class TopBoard extends Table {
         for (float cx : new float[] {-1.3f, 0, 1.3f}) hits.add(clickable(plugin, at(w, cx, BOTTOM, 0), 1.3f, h));
         draw();
         if (timer != null) timer.cancel();
-        timer = Bukkit.getScheduler().runTaskTimer(plugin, this::draw, 600, 600);
+        timer = Tasks.timer(plugin, this::draw, 600, 600);
         if (lights != null) lights.cancel();
-        lights = Bukkit.getScheduler().runTaskTimer(plugin, this::chase, 6, 6);
+        lights = Tasks.timer(plugin, this::chase, 6, 6);
     }
 
     /** Small bulbs all round the frame, in order, for the lights to chase round. */
@@ -384,7 +384,7 @@ final class TopBoard extends Table {
             if (!done) return;
             PROFILES.put(e.id(), profile);
             // Every head of this player on the board, not just the one that asked.
-            if (plugin.isEnabled()) Bukkit.getScheduler().runTask(plugin, () -> {
+            if (plugin.isEnabled()) Tasks.next(plugin, () -> {
                 for (int c = 0; c < 2; c++) {
                     for (int i = 0; i < 3; i++) if (heads[c][i] != null && e.id().equals(headOf[c][i])) wear(heads[c][i], profile);
                 }

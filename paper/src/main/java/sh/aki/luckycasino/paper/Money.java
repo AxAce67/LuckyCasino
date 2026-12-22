@@ -1,22 +1,35 @@
 package sh.aki.luckycasino.paper;
 
+import java.util.logging.Level;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredServiceProvider;
 
 /** Money through Vault. Only loaded once a Vault plugin is known to be present. */
 final class Money {
     private final Economy economy;
+    private final Plugin owner;
 
-    private Money(Economy economy) {
+    private Money(Economy economy, Plugin owner) {
         this.economy = economy;
+        this.owner = owner;
     }
 
     static Money find() {
         RegisteredServiceProvider<Economy> rsp = Bukkit.getServicesManager().getRegistration(Economy.class);
-        return rsp == null ? null : new Money(rsp.getProvider());
+        return rsp == null ? null : new Money(rsp.getProvider(), rsp.getPlugin());
+    }
+
+    /** The plugin the money is kept by. */
+    Plugin owner() {
+        return owner;
+    }
+
+    boolean same(Money other) {
+        return economy == other.economy;
     }
 
     String name() {
@@ -38,8 +51,14 @@ final class Money {
     }
 
     boolean give(OfflinePlayer player, long amount) {
-        EconomyResponse r = economy.depositPlayer(player, amount);
-        return r != null && r.transactionSuccess();
+        try {
+            EconomyResponse r = economy.depositPlayer(player, amount);
+            return r != null && r.transactionSuccess();
+        } catch (RuntimeException e) {
+            // Not paid, as far as is known: logged as owed by the caller, and the others at the table still get theirs.
+            Bukkit.getLogger().log(Level.SEVERE, "The economy plugin failed on a payment", e);
+            return false;
+        }
     }
 
     String format(double amount) {

@@ -234,7 +234,7 @@ final class CasinoCommand implements TabExecutor {
         Settings.Progressive progressive = plugin.settings().slot().progressive();
         if (progressive.enabled()) {
             lang.send(sender, "odds.jackpot", Lang.tag("share", Settings.percent(progressive.rate())),
-                    Lang.tag("amount", plugin.money().format(plugin.jackpot().pool())));
+                    Lang.tag("amount", plugin.amount(plugin.jackpot().pool())));
         }
         stats(sender, "slot");
         BlackjackRules r = plugin.settings().blackjack().rules();
@@ -278,7 +278,7 @@ final class CasinoCommand implements TabExecutor {
         for (Ranking.Entry e : top) {
             long v = best ? e.best() : e.net();
             lang.send(sender, "top.line", Lang.tag("rank", i++), Lang.tag("player", e.name()),
-                    Lang.tag("sign", v >= 0 ? "+" : "-"), Lang.tag("amount", plugin.money().format(Math.abs(v))),
+                    Lang.tag("sign", v >= 0 ? "+" : "-"), Lang.tag("amount", plugin.amount(Math.abs(v))),
                     Lang.tag("plays", e.plays()));
         }
     }

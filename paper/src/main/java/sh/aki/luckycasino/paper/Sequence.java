@@ -2,7 +2,6 @@ package sh.aki.luckycasino.paper;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -28,7 +27,7 @@ final class Sequence {
         steps.add(new Step(delay, run));
         if (task == null && !flushing) {
             wait = steps.peek().delay;
-            task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
+            task = Tasks.timer(plugin, this::tick, 1, 1);
         }
         return this;
     }

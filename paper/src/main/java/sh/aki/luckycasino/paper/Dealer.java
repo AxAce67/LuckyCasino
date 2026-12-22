@@ -1,6 +1,5 @@
 package sh.aki.luckycasino.paper;
 
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -170,7 +169,7 @@ final class Dealer {
         rest();
         for (int beat = 0; beat < 4; beat++) {
             boolean up = beat % 2 == 0;
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            Tasks.later(plugin, () -> {
                 if (!model.isValid() && !stand.isValid()) return;
                 Vector3f front = new Vector3f(feet).add(0, 0, 0.5f);
                 reach[0] = new Vector3f(front.x + 0.1f, FELT + (up ? 0.16f : 0.06f), front.z);
@@ -197,7 +196,7 @@ final class Dealer {
 
     private void lowerAfter(int ticks) {
         if (lower != null) lower.cancel();
-        lower = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        lower = Tasks.later(plugin, () -> {
             lower = null;
             reach[0] = reach[1] = null;
             pose(6);

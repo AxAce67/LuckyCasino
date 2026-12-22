@@ -453,7 +453,7 @@ final class RouletteTable extends Table {
         phase = Phase.BETTING;
         countdown = plugin.roulette().settings().bettingSeconds();
         cancelTimer();
-        timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+        timer = Tasks.timer(plugin, () -> {
             if (game.empty()) {
                 cancelTimer();
                 phase = Phase.IDLE;
@@ -490,13 +490,17 @@ final class RouletteTable extends Table {
         result = plugin.roulette().spin();
         phase = Phase.SPINNING;
         game.open(false);
+        if (!spawned()) {
+            finishSpin(); // bet from a menu left open while the table was out of sight: nothing to show
+            return;
+        }
         labels();
         World w = label.getWorld();
         w.playSound(at(w, WHEEL.x, TOP, WHEEL.z), Sound.BLOCK_GRINDSTONE_USE, 0.6f, 1.6f);
         float target = pocketAngle(Wheel.pocket(result));
         int[] t = {0};
         wheelAngle %= 360;
-        timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+        timer = Tasks.timer(plugin, () -> {
             if (!spawned()) {
                 finishSpin();
                 return;

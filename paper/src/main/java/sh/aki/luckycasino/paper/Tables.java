@@ -60,7 +60,7 @@ final class Tables implements Listener {
         spawnLoaded();
         // What the tables do by themselves, only where someone is near enough to see it.
         int[] beat = {0};
-        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+        Tasks.timer(plugin, () -> {
             beat[0]++;
             for (Table t : tables.values()) {
                 if (!t.spawned()) continue;
@@ -108,7 +108,7 @@ final class Tables implements Listener {
     void save() {
         if (saveQueued) return;
         saveQueued = true;
-        Bukkit.getScheduler().runTask(plugin, this::flush);
+        Tasks.next(plugin, this::flush);
     }
 
     /** Saves now if a save is waiting. */
@@ -205,8 +205,24 @@ final class Tables implements Listener {
 
     void shutdown() {
         for (Table t : tables.values()) {
-            t.close(plugin);
-            t.despawn();
+            attempt(t, () -> t.close(plugin));
+            attempt(t, t::despawn);
+        }
+    }
+
+    /** Ends and pays every round now; the tables stay. */
+    void finishAll() {
+        for (Table t : tables.values()) {
+            if (!(t instanceof TopBoard)) attempt(t, () -> t.finish(plugin));
+        }
+    }
+
+    /** One table that fails must not keep the others from being paid. */
+    private void attempt(Table t, Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not close the " + t.game() + " at " + t.x + " " + t.y + " " + t.z, e);
         }
     }
 

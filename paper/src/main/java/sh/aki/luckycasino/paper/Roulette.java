@@ -7,7 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -246,6 +245,6 @@ final class Roulette {
     }
 
     static void later(LuckyCasinoPlugin plugin, Runnable r, long ticks) {
-        Bukkit.getScheduler().runTaskLater(plugin, r, ticks);
+        Tasks.later(plugin, r, ticks);
     }
 }

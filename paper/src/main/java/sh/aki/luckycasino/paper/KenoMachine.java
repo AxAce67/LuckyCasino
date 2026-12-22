@@ -8,7 +8,6 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -375,21 +374,21 @@ final class KenoMachine extends Table {
         drawer = play.player.getUniqueId();
         render();
         w.playSound(at(w, BLOWER.x, BLOWER.y + 0.4f, BLOWER.z), Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.6f);
-        shaking = Bukkit.getScheduler().runTaskTimer(plugin, this::shake, 0, 2);
+        shaking = Tasks.timer(plugin, this::shake, 0, 2);
         for (int i = 0; i < Keno.DRAWN; i++) {
             int k = i;
-            steps.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            steps.add(Tasks.later(plugin, () -> {
                 if (!spawned()) return;
                 // A ball leaves the dome by the cap and flies to its place on the rack.
                 Vector3f from = new Vector3f(BLOWER.x, BLOWER.y + 0.12f + DOME, BLOWER.z), to = new Vector3f(rackX(k), RACK_Y, BOARD_Z + 0.08f);
                 TextDisplay ball = ball(w, from, drawn[k], drawMarks.contains(drawn[k]), RACK_BALL);
                 drawShown.add(ball);
                 w.playSound(at(w, from.x, from.y, from.z), Sound.ENTITY_CHICKEN_EGG, 0.5f, 1.4f);
-                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                Tasks.later(plugin, () -> {
                     roll(ball, to, RACK_BALL, STEP);
                 }, 1);
             }, LEAD + (long) STEP * i));
-            steps.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            steps.add(Tasks.later(plugin, () -> {
                 if (!spawned()) return;
                 out = k + 1;
                 boolean hit = drawMarks.contains(drawn[k]);
@@ -429,7 +428,7 @@ final class KenoMachine extends Table {
         playing = null;
         out = drawn.length;
         render();
-        blanking = Bukkit.getScheduler().runTaskLater(plugin, this::blank, SHOW_RESULT);
+        blanking = Tasks.later(plugin, this::blank, SHOW_RESULT);
         if (settle && play != null) {
             play.settle();
             if (spawned()) result(play);

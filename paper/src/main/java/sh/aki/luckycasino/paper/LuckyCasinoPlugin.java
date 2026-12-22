@@ -15,7 +15,9 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.server.ServiceRegisterEvent;
+import org.bukkit.event.server.ServiceUnregisterEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -103,29 +105,40 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
             cmd.setExecutor(command);
             cmd.setTabCompleter(command);
         }
-        Bukkit.getScheduler().runTaskTimer(this, () -> {
-            stats.save();
-            jackpot.save();
-        }, 20 * 300, 20 * 300);
+        Bukkit.getScheduler().runTaskTimer(this, jackpot::save, 20 * 300, 20 * 300);
+        // The stats of a server with many players take a while to write.
+        Bukkit.getScheduler().runTaskTimerAsynchronously(this, stats::save, 20 * 300, 20 * 300);
     }
 
     @Override
     public void onDisable() {
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu menu) {
-                menu.close();
-                p.closeInventory();
-            }
-        }
+        closeMenus();
         if (tables != null) {
-            tables.shutdown();
-            tables.flush();
+            attempt("remove the tables", tables::shutdown);
+            attempt("save the tables", tables::flush);
         }
-        if (pack != null) pack.stopServer();
-        if (stats != null) stats.save();
-        if (jackpot != null) jackpot.save();
-        if (audit != null) audit.close();
-        if (announcer != null) announcer.close();
+        if (pack != null) attempt("stop the pack server", pack::stopServer);
+        if (stats != null) attempt("save the stats", stats::save);
+        if (jackpot != null) attempt("save the jackpot", jackpot::save);
+        if (audit != null) attempt("close the play log", audit::close);
+        if (announcer != null) attempt("stop the announcer", announcer::close);
+    }
+
+    /** Ends the round in every open menu and pays it. One that fails doesn't keep the others from their money. */
+    private void closeMenus() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (!(p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu menu)) continue;
+            attempt("end the game of " + p.getName(), menu::close);
+            attempt("close the menu of " + p.getName(), p::closeInventory);
+        }
+    }
+
+    private void attempt(String what, Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException e) {
+            getLogger().log(Level.SEVERE, "Could not " + what, e);
+        }
     }
 
     private void findMoney() {
@@ -140,8 +153,38 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onService(ServiceRegisterEvent e) {
-        // An economy plugin that loads after us.
-        if (money == null && e.getProvider().getService().getName().equals("net.milkbowl.vault.economy.Economy")) findMoney();
+        // An economy plugin that loads after us, or takes over from the one in use.
+        if (isEconomy(e.getProvider())) changeMoney();
+    }
+
+    @EventHandler
+    public void onServiceGone(ServiceUnregisterEvent e) {
+        if (isEconomy(e.getProvider())) changeMoney();
+    }
+
+    /** The economy plugin is about to stop, before this one: games in progress are paid while it still can. */
+    @EventHandler
+    public void onPluginDisable(PluginDisableEvent e) {
+        if (money == null || !e.getPlugin().equals(money.owner())) return;
+        closeMenus();
+        attempt("end the games at the tables", tables::finishAll);
+    }
+
+    private static boolean isEconomy(org.bukkit.plugin.RegisteredServiceProvider<?> p) {
+        return p.getService().getName().equals("net.milkbowl.vault.economy.Economy");
+    }
+
+    /** Uses the economy that is registered now; with none left, keeps the last one, as rounds may still have to be paid. */
+    private void changeMoney() {
+        Money next = Money.find();
+        if (next == null || money != null && next.same(money)) return;
+        money = next;
+        getLogger().info("Using " + money.name() + " for money");
+    }
+
+    /** An amount as the economy writes it, or the bare number while there is none. */
+    String amount(double v) {
+        return money == null ? String.format(java.util.Locale.ROOT, "%,.0f", v) : money.format(v);
     }
 
     /** Reads config.yml again. A bad file is refused and the running settings stay. */

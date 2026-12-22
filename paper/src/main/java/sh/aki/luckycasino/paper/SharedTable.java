@@ -282,7 +282,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         phase = Phase.BETTING;
         countdown = service(plugin).settings().bettingSeconds();
         cancelTimer();
-        timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+        timer = Tasks.timer(plugin, () -> {
             if (book.empty()) {
                 cancelTimer();
                 phase = Phase.IDLE;
@@ -336,7 +336,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             }, 12);
         }
         int ticks = spawned() ? play(result) : 0;
-        timer = Bukkit.getScheduler().runTaskLater(plugin, this::settle, Math.max(1, ticks));
+        timer = Tasks.later(plugin, this::settle, Math.max(1, ticks));
     }
 
     private void settle() {
@@ -355,7 +355,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
             w.playSound(base(w).add(0, 1, 0), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.2f);
             payout(before, ends);
         }
-        timer = Bukkit.getScheduler().runTaskLater(plugin, this::endResult, RESULT_TICKS);
+        timer = Tasks.later(plugin, this::endResult, RESULT_TICKS);
     }
 
     /**
