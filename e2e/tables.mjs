@@ -166,6 +166,16 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   check(!!await waitLine(a, /^Loss -¥10 \| You folded/, 6000), 'fold loses the ante');
   check(await balance(a) === before - 10, 'fold money');
 
+  // The table goes back to idle by itself; the lost ante must not come along to the next hand.
+  await wait(4000);
+  before = await balance(a);
+  a.lines = [];
+  a.activateEntity(ante);
+  check(!!await waitLine(a, /Ante down: ¥10\./, 3000), 'the next ante starts from nothing');
+  a.attack(ante);
+  await waitLine(a, /Took your ante back/, 3000);
+  check(await balance(a) === before, 'taking it back gives only that ante');
+
   // Walk away while deciding: a fold.
   before = await balance(a);
   a.lines = [];

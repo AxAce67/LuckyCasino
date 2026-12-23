@@ -176,6 +176,10 @@ final class KenoMachine extends Table {
         if (blanking != null) blanking.cancel();
         blanking = null;
         if (playing != null || !spawned()) return;
+        // A draw from a menu may still be running here, for show only: its balls must not go on without it.
+        boolean running = shaking != null;
+        stop();
+        if (running) rest();
         drawn = null;
         out = 0;
         drawMarks = Set.of();
@@ -415,15 +419,20 @@ final class KenoMachine extends Table {
         }
     }
 
-    private void finishDraw(boolean settle) {
-        if (shaking != null) shaking.cancel();
-        shaking = null;
-        steps.clear();
+    /** The balls settle at the bottom of the blower. */
+    private void rest() {
         for (int i = 0; i < balls.size(); i++) {
             TextDisplay ball = balls.get(i);
             if (!ball.isValid()) continue;
             roll(ball, restingBall(i), BALL, 6);
         }
+    }
+
+    private void finishDraw(boolean settle) {
+        if (shaking != null) shaking.cancel();
+        shaking = null;
+        steps.clear();
+        rest();
         KenoGame.Play play = playing;
         playing = null;
         out = drawn.length;

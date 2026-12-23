@@ -153,10 +153,7 @@ final class HoldemTable extends Table {
         if (part != anteHit && part != callHit && part != dealHit) return;
         if (phase == Phase.RESULT) {
             cancelTimer();
-            clearShown();
-            phase = Phase.IDLE;
-            player = null;
-            ante = 0;
+            newHand();
         }
         if (phase == Phase.IDLE) {
             if (part == anteHit) addAnte(p);
@@ -383,10 +380,17 @@ final class HoldemTable extends Table {
         timer = Tasks.later(plugin, () -> {
             timer = null;
             if (phase != Phase.RESULT) return;
-            clearShown();
-            phase = Phase.IDLE;
+            newHand();
             labels();
         }, RESULT_TICKS);
+    }
+
+    /** The settled hand is over: its cards go, and its ante with it, or the next one would start with that money on it. */
+    private void newHand() {
+        clearShown();
+        phase = Phase.IDLE;
+        player = null;
+        ante = 0;
     }
 
     /** The player's cards turned face down when they fold. */

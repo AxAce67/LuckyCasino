@@ -34,7 +34,7 @@ final class Tables implements Listener {
     }
 
     void load() {
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration yaml = SavedFile.read(file, plugin.getLogger());
         for (Map<?, ?> m : yaml.getMapList("tables")) {
             try {
                 Table t = create(String.valueOf(m.get("game")), UUID.fromString(String.valueOf(m.get("id"))),
@@ -139,7 +139,7 @@ final class Tables implements Listener {
         }
         yaml.set("tables", list);
         try {
-            yaml.save(file);
+            SavedFile.write(file, yaml.saveToString());
         } catch (IOException e) {
             plugin.getLogger().log(Level.WARNING, "Could not save tables.yml", e);
         }

@@ -156,9 +156,11 @@ final class Book<B extends Wager<O>, O> {
         return amount;
     }
 
-    /** Takes back every bet the player may (not those carried over a roll). */
-    void clear(Player p) {
-        for (B b : List.copyOf(of(p.getUniqueId()).keySet())) if (!locked(p.getUniqueId(), b)) remove(p, b);
+    /** Takes back every bet the player may (not those carried over a roll); returns what they got back. */
+    long clear(Player p) {
+        long back = 0;
+        for (B b : List.copyOf(of(p.getUniqueId()).keySet())) if (!locked(p.getUniqueId(), b)) back += remove(p, b);
+        return back;
     }
 
     boolean locked(UUID player, B bet) {

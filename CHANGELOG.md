@@ -5,6 +5,13 @@ All notable changes to this project are documented here. Versions follow
 
 ## Unreleased
 
+- Fixed: at the casino hold'em table, the ante of a finished hand was still counted in the next one, so a lost ante could be taken back and a player could gain money
+- Fixed: two quick clicks in a menu counted as three, betting one chip too many
+- Fixed: marking a number at the keno lounge while a draw from its menu was on the board filled the log with errors
+- Fixed: a `tables.yml`, `stats.yml` or `jackpot.yml` that cannot be read was written over with an empty one; it is now kept aside, and a crash while saving no longer damages the file
+- Fixed: walking away from craps with a pass line bet on a point said every second that the bets were taken back
+- `/casino reload` says where the mistake in `config.yml` is, ends rounds in open menus first, and applies new blackjack decks at the tables
+
 ## 0.1.1 - 2026-12-23
 
 - Sends anonymous usage statistics to bStats; turn it off in `plugins/bStats/config.yml`

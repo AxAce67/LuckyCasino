@@ -2,9 +2,6 @@ package sh.aki.luckycasino.paper;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +25,7 @@ final class Stats {
     Stats(File file, Logger log) {
         this.file = file;
         this.log = log;
-        this.data = YamlConfiguration.loadConfiguration(file);
+        this.data = SavedFile.read(file, log);
     }
 
     /** One round settled: the game's totals, and the player's for all time and this week. */
@@ -207,10 +204,7 @@ final class Stats {
                 dirty = false;
             }
             try {
-                // Beside it first: a crash halfway leaves the old file whole.
-                Path next = file.toPath().resolveSibling(file.getName() + ".new");
-                Files.writeString(next, text);
-                Files.move(next, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                SavedFile.write(file, text);
                 return true;
             } catch (IOException e) {
                 synchronized (this) {

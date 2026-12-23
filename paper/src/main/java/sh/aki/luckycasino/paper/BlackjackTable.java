@@ -509,6 +509,7 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         cancelTimer();
         // The round is settled from its own state below, so the cards still to be shown can go.
         if (seq != null) seq.cancel();
+        shoe = null; // a new one next round, by the rules as they are then (a reload may have changed the decks)
         switch (phase) {
             case BETTING -> {
                 for (int s = 0; s < 3; s++) stand(s, true);

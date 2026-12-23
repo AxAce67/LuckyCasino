@@ -295,8 +295,8 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
                 if (p == null) continue;
                 Location at = base(p.getWorld());
                 if (!p.getWorld().getName().equals(world) || p.getLocation().distanceSquared(at) > BlackjackTable.AWAY * BlackjackTable.AWAY) {
-                    book.clear(p);
-                    plugin.lang().send(p, "roulette.left");
+                    // Craps bets riding on a point stay: nothing came back, so nothing is said.
+                    if (book.clear(p) > 0) plugin.lang().send(p, "roulette.left");
                 }
             }
             if (book.empty()) return;

@@ -191,8 +191,16 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
 
     /** Reads config.yml again. A bad file is refused and the running settings stay. */
     void reload() throws IOException {
+        // Read once by itself: Bukkit takes a file with a YAML mistake for an empty one, and what it then says is no help.
+        try {
+            new org.bukkit.configuration.file.YamlConfiguration().load(new File(getDataFolder(), "config.yml"));
+        } catch (org.bukkit.configuration.InvalidConfigurationException e) {
+            throw new IOException("config.yml: " + e.getMessage(), e);
+        }
         reloadConfig();
         Settings next = Settings.read(getConfig());
+        // Rounds in open menus end by the settings they began with.
+        closeMenus();
         settings = next;
         lang.server(next.language());
         jackpot.reload();
@@ -427,6 +435,8 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
     public void onClick(InventoryClickEvent e) {
         if (!(e.getView().getTopInventory().getHolder(false) instanceof Menu menu)) return;
         e.setCancelled(true);
+        // Two quick clicks come as two clicks and then this one: counting it would bet a third time.
+        if (e.getClick() == org.bukkit.event.inventory.ClickType.DOUBLE_CLICK) return;
         if (e.getClickedInventory() == e.getView().getTopInventory()) menu.click(e.getSlot(), e.getClick());
     }
 

@@ -43,7 +43,7 @@ final class Jackpot {
 
     /** After a config reload: the same pool, the new rate and seed. */
     void reload() {
-        long kept = pool != null ? pool.poolHundredths() : YamlConfiguration.loadConfiguration(file).getLong("pool-hundredths", 0);
+        long kept = pool != null ? pool.poolHundredths() : SavedFile.read(file, plugin.getLogger()).getLong("pool-hundredths", 0);
         pool = new Progressive(settings().rate(), settings().seed(), kept);
         dirty = true;
         shown = -1;
@@ -83,7 +83,7 @@ final class Jackpot {
         YamlConfiguration y = new YamlConfiguration();
         y.set("pool-hundredths", pool.poolHundredths());
         try {
-            y.save(file);
+            SavedFile.write(file, y.saveToString());
             dirty = false;
         } catch (IOException e) {
             plugin.getLogger().log(Level.WARNING, "Could not save jackpot.yml", e);
