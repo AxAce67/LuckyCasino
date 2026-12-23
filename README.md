@@ -19,6 +19,8 @@ Build a casino in your world. Reels spin, a ball runs round the roulette wheel, 
 
 Bets are in-game money. They go through Vault, so it works with economy plugins such as Ballast Economy and EssentialsX.
 
+<img src=".github/images/en/roulette.jpg" width="100%" alt="The roulette table">
+
 ## Features
 
 - Place machines and tables with `/casino place <game>`. No mods needed

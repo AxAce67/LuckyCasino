@@ -19,6 +19,8 @@
 
 賭けるのはゲーム内のお金です。Vault を通すので、Ballast Economy や EssentialsX などの経済プラグインと使えます。
 
+<img src=".github/images/ja/roulette.jpg" width="100%" alt="ルーレットの卓">
+
 ## できること
 
 - 台や卓は `/casino place <ゲーム>` で置きます。Mod は要りません
