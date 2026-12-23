@@ -17,7 +17,6 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import sh.aki.luckycasino.core.blackjack.BasicStrategy;
 import sh.aki.luckycasino.core.blackjack.BlackjackRound;
 import sh.aki.luckycasino.core.blackjack.BlackjackRound.Action;
@@ -111,9 +110,7 @@ final class Blackjack {
         ItemStack item = new ItemStack(m);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(name);
-        CustomModelDataComponent cmd = meta.getCustomModelDataComponent();
-        cmd.setStrings(List.of(model));
-        meta.setCustomModelDataComponent(cmd);
+        Pictures.set(meta, model);
         item.setItemMeta(meta);
         return item;
     }

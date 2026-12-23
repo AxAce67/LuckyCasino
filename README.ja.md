@@ -7,7 +7,7 @@
 スロットやルーレットなど 10 種類のゲームを、ワールドに置いた台で遊べます（Minecraft / Paper・Purpur 用）
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/AxAce67/LuckyCasino?include_prereleases&label=release)](https://github.com/AxAce67/LuckyCasino/releases) [![modrinth](https://img.shields.io/badge/Modrinth-lucky--casino--plugin-00AF5C)](https://modrinth.com/plugin/lucky-casino-plugin) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
-![Minecraft](https://img.shields.io/badge/Minecraft-1.21.8%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
 
 [English](README.md) | **日本語**
 
@@ -238,7 +238,7 @@ PlaceholderAPI を入れると、次のプレースホルダーが使えます�
 
 ## 動作環境
 
-- Paper 1.21.8〜26.3、または Purpur などの派生版。Spigot と Folia では動きません
+- Paper 1.21.1〜26.3、または Purpur などの派生版。Spigot と Folia では動きません
 - Java 21 以降
 - Vault か VaultUnlocked と、経済プラグイン
 - メッセージは日本語と英語。プレイヤーごとに切り替わります

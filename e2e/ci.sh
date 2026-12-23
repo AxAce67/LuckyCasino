@@ -17,7 +17,7 @@ ECONOMY_JAR="${1:?usage: e2e/ci.sh /path/to/BallastEconomy-Paper.jar}"
 ECONOMY_JAR="$(cd "$(dirname "$ECONOMY_JAR")" && pwd)/$(basename "$ECONOMY_JAR")" # the script changes folder below
 PLUGIN_JAR="$(ls "$ROOT"/paper/build/libs/LuckyCasino-*.jar 2>/dev/null | head -1)"
 [ -n "$PLUGIN_JAR" ] || { echo "Build first: ./gradlew build"; exit 2; }
-SERVER_VERSION="${SERVER_VERSION:-1.21.8}"
+SERVER_VERSION="${SERVER_VERSION:-1.21.1}"
 DIR="$ROOT/run/e2e/$SERVER_VERSION"
 UA="LuckyCasino-e2e"
 JAVA="${JAVA:-java}"

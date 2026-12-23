@@ -157,8 +157,8 @@ final class Pack implements Listener {
 
     /**
      * assets/minecraft/items/&lt;item&gt;.json for each plain item used by a symbol: pick the picture by the
-     * custom_model_data string, or fall back to the normal look. Also a model for any picture that has a
-     * texture but no model of its own.
+     * custom_model_data string, or fall back to the normal look (before 1.21.4: assets/minecraft/models/item/, see
+     * {@link Pictures}). Also a model for any picture that has a texture but no model of its own.
      */
     private static Map<String, byte[]> itemDefinitions(Settings settings, Map<String, byte[]> files) {
         Map<Material, List<String>> byItem = settings.models();
@@ -176,6 +176,10 @@ final class Pack implements Listener {
                     out.put(modelFile, ("{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"" + modelPath(model) + "\"}}")
                             .getBytes(StandardCharsets.UTF_8));
                 }
+            }
+            if (!Pictures.BY_NAME) {
+                out.put("assets/minecraft/models/item/" + item + ".json", Pictures.itemModel(e.getKey(), e.getValue()).getBytes(StandardCharsets.UTF_8));
+                continue;
             }
             String json = "{\"model\":{\"type\":\"minecraft:select\",\"property\":\"minecraft:custom_model_data\",\"index\":0,"
                     + "\"cases\":[" + cases + "],"
@@ -195,7 +199,7 @@ final class Pack implements Listener {
         return i < 0 ? model : model.substring(i + 1);
     }
 
-    private static String modelPath(String model) {
+    static String modelPath(String model) {
         return namespace(model) + ":item/" + name(model);
     }
 
@@ -234,7 +238,7 @@ final class Pack implements Listener {
     private String url(Player p, Settings.PackSettings s) {
         if (!s.url().isEmpty()) return s.url();
         String host = null;
-        InetSocketAddress virtual = p.getConnection().getVirtualHost();
+        InetSocketAddress virtual = p.getVirtualHost();
         if (virtual != null) host = virtual.getHostString();
         if (host == null || host.isBlank()) host = Bukkit.getIp();
         if (host == null || host.isBlank()) host = "localhost";

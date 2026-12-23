@@ -75,7 +75,7 @@ How to play at the tables, the odds, the permissions and the settings are in the
 
 ## Requirements
 
-- Paper 1.21.8 to 26.3, or a fork such as Purpur. It does not run on Spigot or Folia
+- Paper 1.21.1 to 26.3, or a fork such as Purpur. It does not run on Spigot or Folia
 - Java 21 or newer
 - Vault or VaultUnlocked, and an economy plugin
 - Messages are in English and Japanese, for each player

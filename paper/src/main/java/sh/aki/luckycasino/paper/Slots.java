@@ -15,7 +15,6 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import sh.aki.luckycasino.core.SlotRules;
 
 /** Slot play shared by the menu and the machines: bets, taking and paying money, the fanfare. */
@@ -165,9 +164,7 @@ final class Slots {
         meta.displayName(Component.text(line(org.bukkit.Bukkit.getConsoleSender(), List.of(id))));
         meta.setHideTooltip(true);
         if (look != null && !look.model().isEmpty()) {
-            CustomModelDataComponent cmd = meta.getCustomModelDataComponent();
-            cmd.setStrings(List.of(look.model()));
-            meta.setCustomModelDataComponent(cmd);
+            Pictures.set(meta, look.model());
         }
         item.setItemMeta(meta);
         return item;

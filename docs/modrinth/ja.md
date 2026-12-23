@@ -75,7 +75,7 @@
 
 ## 動作環境
 
-- Paper 1.21.8〜26.3、または Purpur などの派生版。Spigot と Folia では動きません
+- Paper 1.21.1〜26.3、または Purpur などの派生版。Spigot と Folia では動きません
 - Java 21 以降
 - Vault か VaultUnlocked と、経済プラグイン
 - メッセージは日本語と英語。プレイヤーごとに切り替わります

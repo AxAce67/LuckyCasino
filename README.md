@@ -7,7 +7,7 @@
 Ten casino games, from slots to roulette, at tables in your world (Minecraft, Paper / Purpur)
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/AxAce67/LuckyCasino?include_prereleases&label=release)](https://github.com/AxAce67/LuckyCasino/releases) [![modrinth](https://img.shields.io/badge/Modrinth-lucky--casino--plugin-00AF5C)](https://modrinth.com/plugin/lucky-casino-plugin) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
-![Minecraft](https://img.shields.io/badge/Minecraft-1.21.8%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
 
 **English** | [日本語](README.ja.md)
 
@@ -212,7 +212,7 @@ With PlaceholderAPI installed, these work anywhere it does. Add `_raw` for a pla
 
 ## Requirements
 
-- Paper 1.21.8 to 26.3, or a fork such as Purpur. It does not run on Spigot or Folia
+- Paper 1.21.1 to 26.3, or a fork such as Purpur. It does not run on Spigot or Folia
 - Java 21 or newer
 - Vault or VaultUnlocked, and an economy plugin
 - Messages are in English and Japanese, for each player

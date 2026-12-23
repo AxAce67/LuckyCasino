@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Versions follow
 
 ## Unreleased
 
+- Works on Paper 1.21.1 to 1.21.7 too
+
 ## 0.1.2 - 2026-12-23
 
 - Fixed: at the casino hold'em table, the ante of a finished hand was still counted in the next one, so a lost ante could be taken back and a player could gain money

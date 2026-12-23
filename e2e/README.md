@@ -11,12 +11,12 @@ each round, the jackpot, leaderboards, VIP, limits and PlaceholderAPI. CI runs t
 e2e/ci.sh /path/to/BallastEconomy-Paper.jar          # E2E_TESTS="chips slots" for only some
 ```
 
-`ci.sh` downloads Paper 1.21.8, Vault and PlaceholderAPI into `run/e2e/` (checksums verified), starts the server on
+`ci.sh` downloads Paper 1.21.1, Vault and PlaceholderAPI into `run/e2e/` (checksums verified), starts the server on
 port 25670 with small test chips and English, runs each test and checks the server log for errors.
 
 ## One test on your own server
 
-The server needs Paper 1.21.8, Vault, Ballast Economy and Lucky Casino, `online-mode=false`, port 25670, and must
+The server needs Paper 1.21.1, Vault, Ballast Economy and Lucky Casino, `online-mode=false`, port 25670, and must
 read console commands from a file (`tail -f cmds | java -jar paper.jar --nogui`). Set `chips: [10, 50, 100, 500, 1000]`
 and `bet-step: 10` in the config.
 

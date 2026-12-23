@@ -51,7 +51,7 @@ jobs:
           name: ballast-jar
           path: paper/build/libs/BallastEconomy-Paper-*.jar
 
-  # Bots play every game on fresh servers (e2e/ci.sh), in four groups at once: Paper 1.21.8, the oldest supported, and 26.1.2, the newest the
+  # Bots play every game on fresh servers (e2e/ci.sh), in four groups at once: Paper 1.21.1, the oldest supported, 1.21.4, and 26.1.2, the newest the
   # bots speak. Newer versions and Purpur are started and their logs checked, without bots.
   e2e:
     needs: [build, ballast]
@@ -61,17 +61,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { server: "1.21.8", bot: "1.21.8", tests: "chips ranking records placeholders" }
-          - { server: "1.21.8", bot: "1.21.8", tests: "tables jackpot limits" }
-          - { server: "1.21.8", bot: "1.21.8", tests: "blackjack roulette slots" }
-          - { server: "1.21.8", bot: "1.21.8", tests: "keno craps race" }
+          - { server: "1.21.1", bot: "1.21.1", tests: "chips ranking records placeholders" }
+          - { server: "1.21.1", bot: "1.21.1", tests: "tables jackpot limits" }
+          - { server: "1.21.1", bot: "1.21.1", tests: "blackjack roulette slots" }
+          - { server: "1.21.1", bot: "1.21.1", tests: "keno craps race" }
+          - { server: "1.21.4", bot: "1.21.4", tests: "chips ranking records placeholders" }
+          - { server: "1.21.4", bot: "1.21.4", tests: "tables jackpot limits" }
+          - { server: "1.21.4", bot: "1.21.4", tests: "blackjack roulette slots" }
+          - { server: "1.21.4", bot: "1.21.4", tests: "keno craps race" }
+          - { server: "1.21.8", tests: none }
+          - { server: "1.21.11", tests: none }
           - { server: "26.1.2", bot: "26.1", tests: "chips ranking records placeholders" }
           - { server: "26.1.2", bot: "26.1", tests: "tables jackpot limits" }
           - { server: "26.1.2", bot: "26.1", tests: "blackjack roulette slots" }
           - { server: "26.1.2", bot: "26.1", tests: "keno craps race" }
           - { server: "26.3", tests: none }
           - { server: "26.4", tests: none }
-          - { server: "purpur-1.21.8", tests: none }
+          - { server: "purpur-1.21.1", tests: none }
           - { server: "purpur-26.3", tests: none }
     name: e2e (${{ matrix.server }}, ${{ matrix.tests == 'none' && 'start only' || matrix.tests }})
     steps:

@@ -1,7 +1,7 @@
 name: LuckyCasino
 version: '${version}'
 main: sh.aki.luckycasino.paper.LuckyCasinoPlugin
-api-version: '1.21.8'
+api-version: '1.21.1'
 description: Casino games on tables in the world and in menus.
 authors: [AxAce67]
 website: https://github.com/AxAce67/LuckyCasino
