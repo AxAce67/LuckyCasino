@@ -2,12 +2,49 @@ Build a casino in your world. Reels spin, a ball runs round the roulette wheel, 
 
 Bets are in-game money. They go through Vault, so it works with economy plugins such as Ballast Economy and EssentialsX.
 
+## Games
+
+### Slots and keno
+
+![Slots](https://shelf.aki.sh/media/63a37740da01ca2a335455e96c4cf6ee025f4f418a3f214368817c6e2cca4696)
+
+Right-click a slot machine to spin, left-click to change the bet. Every spin adds to a jackpot, which is won with three sevens.
+
+![Keno](https://shelf.aki.sh/media/c29c7d3f5625681627b6069dbe49393b21b43cf00a6add012a7443ea1e994ee0)
+
+In keno you pick 1 to 10 of 80 numbers. 20 are drawn, and the payout depends on how many you hit.
+
+### Card games
+
+![Blackjack](https://shelf.aki.sh/media/00d739e485726be34bf3edd76f38bffcc5a13e468d27dee70214b5179588ca35)
+
+| Game | How it plays |
+|---|---|
+| Blackjack | Three seats at a table. Hit, stand, double and split |
+| Baccarat | Player, banker, tie and two pairs |
+| Casino hold'em | You against the dealer. See three cards, then go on or fold |
+
+### Games with a betting layout
+
+Right-click the spot on the layout that you want to bet on.
+
+![Craps](https://shelf.aki.sh/media/588370bb9736b753bba3ed3eccb5eefcad130d1c54be4063345026ce30d35b7b)
+
+| Game | How it plays |
+|---|---|
+| Roulette | European, with one zero. Everyone at the table bets on the same spin |
+| Craps | Two dice, on a long table with the same layout at both ends |
+| Sic bo | Three dice and 52 bets, such as small, big and totals |
+| Big six | A wheel with 54 segments. Pays 1 to 20 times, with two segments that pay 40 |
+| Horse racing | Five horses run down a track on the table. Pays 2 to 7 times |
+
+![Big Six](https://shelf.aki.sh/media/61131c1cde5a7200ea546d590a12f0788137b404868f9cdfdc4e7246f2bb6eba)
+
 ## Features
 
 - Place machines and tables with `/casino place <game>`. No mods needed
 - The plugin hands out a resource pack with 3D models and pictures. Players who decline it get tables built from blocks
 - Results show how much money you gained or lost, for example `Win +¥3,000 | You 20, dealer 18`
-- Every slot spin adds to a jackpot, which is won with three sevens
 - A board in the world can show who won most this week. Big wins are announced in chat and on Discord
 - Playing a lot raises your VIP rank, which gives back part of what you lost in a week
 - Set daily limits on bets and losses. Players can also set their own limit or take a break
@@ -21,21 +58,6 @@ Bets are in-game money. They go through Vault, so it works with economy plugins 
 4. Look at the floor and type, for example, `/casino place slot`. The machine faces you.
 
 **Selling chips or spins for real money breaks the Minecraft EULA.**
-
-## Games
-
-| Game | How it plays |
-|---|---|
-| Slots | Right-click to spin, left-click to change the bet |
-| Blackjack | Three seats at a table. Hit, stand, double and split |
-| Roulette | European, with one zero. Everyone at the table bets on the same spin |
-| Baccarat | Player, banker, tie and two pairs |
-| Sic bo | Three dice and 52 bets, such as small, big and totals |
-| Big six | A wheel with 54 segments. Pays 1 to 20 times, with two segments that pay 40 |
-| Casino hold'em | You against the dealer. See three cards, then go on or fold |
-| Craps | Two dice, on a long table with the same layout at both ends |
-| Horse racing | Five horses run down a track on the table. Pays 2 to 7 times |
-| Keno | Pick 1 to 10 of 80 numbers, and 20 are drawn |
 
 ## Commands
 
