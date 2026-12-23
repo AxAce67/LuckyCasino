@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Versions follow
 
 ## Unreleased
 
+## 0.1.2 - 2026-12-23
+
 - Fixed: at the casino hold'em table, the ante of a finished hand was still counted in the next one, so a lost ante could be taken back and a player could gain money
 - Fixed: two quick clicks in a menu counted as three, betting one chip too many
 - Fixed: marking a number at the keno lounge while a draw from its menu was on the board filled the log with errors
