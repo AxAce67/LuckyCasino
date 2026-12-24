@@ -6,14 +6,14 @@
 
 Ten casino games, from slots to roulette, at tables in your world (Minecraft, Paper / Purpur)
 
-[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/AxAce67/LuckyCasino?include_prereleases&label=release)](https://github.com/AxAce67/LuckyCasino/releases) [![modrinth](https://img.shields.io/badge/Modrinth-lucky--casino--plugin-00AF5C)](https://modrinth.com/plugin/lucky-casino-plugin) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
+[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/AxAce67/LuckyCasino?include_prereleases&label=release)](https://github.com/AxAce67/LuckyCasino/releases) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
 
 **English** | [日本語](README.ja.md)
 
 </div>
 
-Download: [Modrinth](https://modrinth.com/plugin/lucky-casino-plugin) · [CraftShelf](https://shelf.aki.sh/en/p/lucky-casino) · [GitHub Releases](https://github.com/AxAce67/LuckyCasino/releases)
+Download: [CraftShelf](https://shelf.aki.sh/en/p/lucky-casino) · [GitHub Releases](https://github.com/AxAce67/LuckyCasino/releases)
 
 Build a casino in your world. Reels spin, a ball runs round the roulette wheel, and dealers hand out the cards. There are ten games, and you can play all of them in menus too.
 
