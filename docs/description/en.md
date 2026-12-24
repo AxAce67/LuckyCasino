@@ -89,6 +89,28 @@ Right-click the spot on the layout that you want to bet on.
 
 How to play at the tables, the odds, the permissions and the settings are in the [README](https://github.com/AxAce67/LuckyCasino#readme).
 
+## Troubleshooting
+
+### It says no economy plugin was found
+
+Vault alone is not enough. You also need a plugin that handles money, such as Ballast Economy or EssentialsX. Install both and restart the server.
+
+### The machines look like plain blocks and items
+
+The resource pack has not reached the player. Check these in order.
+
+- Did the player decline the resource pack when joining? They can choose the server on the multiplayer screen, press Edit and enable resource packs
+- Can port 8174 (TCP) be reached from outside?
+- Are you using Velocity or BungeeCord? If so, put `luckycasino.zip` on your own web server and write its URL in `pack.url`
+
+### It says a limit has been reached
+
+If it is the limit the player set, `/casino limit` shows it. Otherwise it is the server's `limits.daily-bet` or `limits.daily-loss`. Both count one day, so betting opens again when the date changes.
+
+### What happens to a bet when someone leaves the server
+
+The round goes on to the end, and winnings are added to their balance. Admins can check the result with `/casino log <player>`.
+
 ## Requirements
 
 - Paper 1.21.1 to 26.3, or a fork such as Purpur. It does not run on Spigot or Folia
