@@ -28,14 +28,19 @@ check(start >= 10000, `odds show the pool (${start})`);
 a.chat('/casino slot');
 const win = await new Promise(r => a.once('windowOpen', r));
 check(/Jackpot: ¥/.test(JSON.stringify(win.slots[27]?.customName ?? win.slots[27]?.nbt ?? '')) || !!win.slots[27], 'the menu shows the jackpot');
+let hit = false;
 for (let i = 0; i < 10; i++) {
-  a.lines = [];
+  a.lines = []; b.lines = [];
   await a.clickWindow(44, 0, 0);
   await waitLine(a, /^(Win \+|Loss -)/, 8000);
   await wait(600);
+  // One spin in 9,680 is a real jackpot, which empties part of the pool: then there is nothing to count here.
+  if (b.lines.some(l => /won ¥[0-9,]+ from the slots' progressive jackpot/.test(l))) hit = true;
 }
 a.closeWindow(win);
-check(await pool() === start + 1, 'ten spins of ¥10 add ¥1');
+const filled = await pool();
+if (hit) console.log(`note: a real jackpot came up, so the ten spins are not counted (pool ${filled})`);
+else check(filled === start + 1, 'ten spins of ¥10 add ¥1');
 
 // Reels of sevens only: every spin is the jackpot. ¥10 of a biggest bet of ¥1,000 wins 1% of the pool.
 fs.writeFileSync(CONFIG, original.replace(/  reels:\n(    - \[.*\]\n)+/, '  reels:\n    - [seven]\n    - [seven]\n    - [seven]\n'));
