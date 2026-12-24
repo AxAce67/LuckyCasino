@@ -4,7 +4,7 @@
 
 # Lucky Casino
 
-スロットやルーレットなど 10 種類のゲームを、ワールドに置いた台で遊べます（Minecraft / Paper・Purpur 用）
+スロットやルーレットなど、カジノのゲーム 10 種を追加する（Minecraft プラグイン、Paper / Purpur）
 
 [![build](https://img.shields.io/github/actions/workflow/status/AxAce67/LuckyCasino/ci.yml?branch=main&label=build)](https://github.com/AxAce67/LuckyCasino/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/AxAce67/LuckyCasino?include_prereleases&label=release)](https://github.com/AxAce67/LuckyCasino/releases) [![license](https://img.shields.io/github/license/AxAce67/LuckyCasino)](LICENSE)<br>
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
