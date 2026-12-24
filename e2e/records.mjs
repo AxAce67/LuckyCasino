@@ -43,23 +43,23 @@ for (; spins < 40 && (!ranked || wins === 0); spins++) {
   const l = await waitLine(a, /^(Win \+|Loss -)/, 8000);
   if (l && /^Win/.test(l)) wins++;
   await wait(500);
-  if (seen.some(x => /VIP rank up!/.test(x))) ranked = true;
+  if (seen.some(x => /VIP rank up/.test(x))) ranked = true;
 }
 a.closeWindow(win);
 check(ranked, `VIP rank reached after ${spins} spins`);
-check(wins > 0 ? !!b.lines.find(l => new RegExp(`BIG WIN! ${name} won`).test(l)) : true, 'a win is told to everyone');
+check(wins > 0 ? !!b.lines.find(l => new RegExp(`BIG WIN  ${name} won`).test(l)) : true, 'a win is told to everyone');
 check(!!b.lines.find(l => new RegExp(`${name} is now Bronze VIP`).test(l)), 'the new rank is told to everyone');
 
 // /casino vip shows the rank. Rebates are on a week's net loss and come the week after: a new player has none
 // to take yet, and a rank reached this week only counts from next week.
 a.lines = [];
 a.chat('/casino vip');
-check(!!await waitLine(a, /Your rank: Bronze/, 3000), '/casino vip shows the rank');
+check(!!await waitLine(a, /Your rank  Bronze/, 3000), '/casino vip shows the rank');
 check(!!await waitLine(a, /No rebate waiting from last week/, 3000), 'nothing from last week');
-const so = await waitLine(a, /This week so far: (¥[0-9,]+)/, 3000);
+const so = await waitLine(a, /This week so far  (¥[0-9,]+)/, 3000);
 a.lines = [];
 a.chat('/casino me');
-const wk = await waitLine(a, /This week: \d+ rounds, bet ¥[0-9,]+, ([+-])(¥[0-9,]+)/, 3000);
+const wk = await waitLine(a, /This week  ([+-])(¥[0-9,]+)  \d+ rounds/, 3000);
 const m = wk?.match(/([+-])(¥[0-9,]+)/);
 const down = m && m[1] === '-' ? amount(m[2]) : 0;
 // The rank came during this week, so this week is paid at the rate held when the week began: none.
@@ -73,10 +73,10 @@ const waiting = null;
 a.lines = [];
 a.chat('/casino stats');
 check(!!await waitLine(a, new RegExp(`Casino record: ${name}`), 3000), 'stats header');
-check(!!await waitLine(a, /This week: \d+ rounds/, 3000), 'stats this week');
-check(!!await waitLine(a, /VIP: Bronze/, 3000), 'stats VIP');
-const slots = await waitLine(a, /Slots (\d+) rounds, won/, 3000);
-check(slots && Number(slots.match(/Slots (\d+) rounds/)[1]) === spins, `stats by game (${slots})`);
+check(!!await waitLine(a, /This week  [+-]¥/, 3000), 'stats this week');
+check(!!await waitLine(a, /VIP  Bronze/, 3000), 'stats VIP');
+const slots = await waitLine(a, /Slots  .*?(\d+) rounds, won/, 3000);
+check(slots && Number(slots.match(/(\d+) rounds/)[1]) === spins, `stats by game (${slots})`);
 
 // Someone else's, and the play log, for admins only.
 a.lines = [];
@@ -89,7 +89,7 @@ b.lines = [];
 b.chat(`/casino log ${name} 5`);
 check(!!await waitLine(b, new RegExp(`Play log: ${name}`), 5000), 'play log header');
 const logLines = [];
-for (let i = 0; i < 5; i++) { const l = await waitLine(b, /Slots bet ¥10|rebate vip/, 1500); if (l) logLines.push(l); }
+for (let i = 0; i < 5; i++) { const l = await waitLine(b, /Slots  bet ¥10|rebate vip/, 1500); if (l) logLines.push(l); }
 const want = Math.min(5, spins + (waiting ? 1 : 0));
 check(logLines.length === want, `play log lines (${logLines.length} of ${want})`);
 const day = new Date().toLocaleDateString('sv');

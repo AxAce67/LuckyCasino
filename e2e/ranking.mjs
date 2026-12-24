@@ -15,10 +15,10 @@ await wait(1500);
 const me = async bot => {
   bot.lines = [];
   bot.chat('/casino me');
-  const l = await waitLine(bot, /This week: (\d+) rounds, bet ¥[0-9,]+, ([+-]¥[0-9,]+)/, 4000);
+  const l = await waitLine(bot, /This week  ([+-]¥[0-9,]+)  (\d+) rounds/, 4000);
   if (!l) return null;
-  const m = l.match(/This week: (\d+) rounds, bet ¥[0-9,]+, ([+-]¥[0-9,]+)/);
-  return { plays: Number(m[1]), net: signed(m[2]) };
+  const m = l.match(/This week  ([+-]¥[0-9,]+)  (\d+) rounds/);
+  return { plays: Number(m[2]), net: signed(m[1]) };
 };
 
 // Each plays some spins in the slots menu.
@@ -49,11 +49,11 @@ a.chat('/casino top');
 check(!!await waitLine(a, /This week's biggest winners/, 3000), 'top header');
 const rows = [];
 for (let i = 0; i < 10; i++) {
-  const l = await waitLine(a, /^\d+\. \S+ [+-]¥/, 1500);
+  const l = await waitLine(a, /^\d+  \S+  [+-]¥/, 1500);
   if (!l) break;
   rows.push(l);
 }
-const names = rows.map(r => r.split(' ')[1]).filter(n => n === 'HighRoller' || n === 'LowRoller');
+const names = rows.map(r => r.split(/ +/)[1]).filter(n => n === 'HighRoller' || n === 'LowRoller');
 // The list shows ten at most and the week's stats pile up over runs, so a bot may be below the cut:
 // then it must not have beaten the last row shown.
 const lastNet = rows.length ? signed(rows[rows.length - 1].match(/([+-]¥[0-9,]+)/)[1]) : Infinity;

@@ -130,9 +130,9 @@ final class Blackjack {
             if (a == Action.DOUBLE || a == Action.SPLIT) {
                 button = button.hoverEvent(lang.get(p, "bj.costs", Lang.tag("amount", money(cost))));
             }
-            line = line.append(Component.space()).append(button);
+            line = line.append(Component.space()).append(button.hoverEvent() != null ? button : button.hoverEvent(lang.get(p, "chat.run")));
         }
-        p.sendMessage(Component.text().append(lang.prefix(p)).append(line).build());
+        p.sendMessage(line);
         p.playSound(p, Sound.BLOCK_NOTE_BLOCK_PLING, 0.5f, 1.4f);
     }
 

@@ -12,6 +12,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -66,32 +67,61 @@ final class Lang {
     }
 
     private Component text(Audience to, String mini, TagResolver... tags) {
-        return MiniMessage.miniMessage().deserialize(mini, TagResolver.resolver(TagResolver.resolver(tags), commands(to)))
+        return MiniMessage.miniMessage().deserialize(mini, TagResolver.resolver(TagResolver.resolver(tags), look(to)))
                 .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
 
     /**
-     * {@code <cmd:'/casino vip'>} runs the command when clicked, {@code <suggest:'/casino limit ':'/casino limit amount'>}
-     * puts it in the chat box; the second argument, if any, is what is shown.
+     * Besides MiniMessage's own tags, messages use these, so that all of them look the same:
+     * <ul>
+     * <li>{@code <ok>}, {@code <warn>}, {@code <no>} and {@code <info>} start a message with a mark: done, look out,
+     * not possible, for your information. {@code <row>} indents a line under a heading.
+     * <li>{@code <cmd:'/casino vip'>} is a command that runs when clicked; {@code <suggest:'/casino limit 1000'>} goes
+     * into the chat box. A second argument is what is shown, a third is for when the pointer rests on it.
+     * <li>{@code <button:'/casino vip':'See it'>} and {@code <fill:'/casino limit ':'Change'>} do the same as buttons.
+     * </ul>
+     * The console cannot click and may lack the marks, so it gets coloured text and the commands themselves.
      */
-    private TagResolver commands(Audience to) {
-        return TagResolver.resolver(command("cmd", true, raw(to, "chat.click.run")), command("suggest", false, raw(to, "chat.click.suggest")));
+    private TagResolver look(Audience to) {
+        return look(to instanceof Player, raw(to, "chat.run"), raw(to, "chat.fill"));
     }
 
-    private static TagResolver command(String name, boolean run, String hover) {
+    static TagResolver look(boolean player, String runHint, String fillHint) {
+        return TagResolver.resolver(
+                mark(player, "ok", "✔ ", NamedTextColor.GREEN),
+                mark(player, "warn", "⚠ ", NamedTextColor.YELLOW),
+                mark(player, "no", "✖ ", NamedTextColor.RED),
+                mark(player, "info", "● ", NamedTextColor.GRAY),
+                TagResolver.resolver("row", Tag.selfClosingInserting(Component.text("  "))),
+                command(player, "cmd", true, false, runHint),
+                command(player, "suggest", false, false, fillHint),
+                command(player, "button", true, true, runHint),
+                command(player, "fill", false, true, fillHint));
+    }
+
+    private static TagResolver mark(boolean player, String name, String mark, TextColor color) {
+        return TagResolver.resolver(name, player
+                ? Tag.inserting(Component.text().color(NamedTextColor.WHITE).append(Component.text(mark, color)).build())
+                : Tag.styling(color));
+    }
+
+    private static TagResolver command(boolean player, String name, boolean run, boolean button, String hint) {
         return TagResolver.resolver(name, (args, ctx) -> {
             String command = args.popOr(name + " needs a command").value();
             String label = args.hasNext() ? args.pop().value() : command.strip();
-            return Tag.selfClosingInserting(Component.text(label, NamedTextColor.YELLOW)
-                    .decorate(TextDecoration.UNDERLINED)
+            String hover = args.hasNext() ? args.pop().value() : hint;
+            if (!player) {
+                return Tag.selfClosingInserting(Component.text(button ? "(" + command.strip() + ")" : label, NamedTextColor.YELLOW));
+            }
+            return Tag.selfClosingInserting(Component.text(button ? "[" + label + "]" : label, button ? NamedTextColor.AQUA : NamedTextColor.YELLOW)
                     .clickEvent(run ? ClickEvent.runCommand(command) : ClickEvent.suggestCommand(command))
                     .hoverEvent(HoverEvent.showText(Component.text(hover, NamedTextColor.GRAY))));
         });
     }
 
     /**
-     * Chat, all in one look: each message starts with the casino's mark, and the lines of a list (/casino stats,
-     * top, odds, vip, log, limit) under their heading with a bar instead, so a block reads as one.
+     * Chat, all in one look: the lines of a list (/casino stats, top, odds, vip, log, limit) stand a little to the
+     * right under their heading, so a block reads as one.
      */
     void send(Audience to, String key, TagResolver... tags) {
         String[] lines = raw(to, key).split("\n");
@@ -99,7 +129,7 @@ final class Lang {
         Component first = text(to, lines[0], tags);
         // How to play: under the message the first time, after that when the pointer rests on it.
         if (hint != null) first = first.hoverEvent(HoverEvent.showText(text(to, hint.replace("\n", "<newline>"), tags)));
-        to.sendMessage(Component.text().append(row(key) ? get(to, "chat.row") : prefix(to)).append(first).build());
+        to.sendMessage(Component.text().append(row(key) ? get(to, "chat.row") : Component.empty()).append(first).build());
         for (int i = 1; i < lines.length; i++) rowLine(to, lines[i], tags);
         if (hint != null && shown(to, key)) {
             for (String line : hint.split("\n")) rowLine(to, line, tags);
@@ -120,10 +150,6 @@ final class Lang {
         if (java.util.Arrays.asList(seen.split(",")).contains(key)) return false;
         data.set(HINTS, org.bukkit.persistence.PersistentDataType.STRING, seen.isEmpty() ? key : seen + "," + key);
         return true;
-    }
-
-    Component prefix(Audience to) {
-        return get(to, "chat.prefix");
     }
 
     private static final java.util.Set<String> ROWS = java.util.Set.of(

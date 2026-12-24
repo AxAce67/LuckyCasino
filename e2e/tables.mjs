@@ -17,8 +17,8 @@ await wait(1500);
 // --- Odds ---
 a.lines = [];
 a.chat('/casino odds');
-for (const [game, re] of [['baccarat', /Baccarat: 8 decks/], ['sic bo', /Sic bo: Macau pays/], ['big six', /Big six: 54 segments/],
-  ['hold\'em', /Casino hold'em: the ante pays/]]) {
+for (const [game, re] of [['baccarat', /Baccarat  8 decks/], ['sic bo', /Sic bo  Macau pays/], ['big six', /Big six  54 segments/],
+  ['hold\'em', /Casino hold'em  house edge/]]) {
   check(!!await waitLine(a, re, 3000), `/casino odds shows ${game}`);
 }
 
@@ -163,7 +163,7 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   a.activateEntity(deal);
   check(!!await waitLine(a, /You have /, 6000), 'dealt again');
   a.activateEntity(ante);
-  check(!!await waitLine(a, /^Loss -¥10 \| You folded/, 6000), 'fold loses the ante');
+  check(!!await waitLine(a, /^Loss -¥10  You folded/, 6000), 'fold loses the ante');
   check(await balance(a) === before - 10, 'fold money');
 
   // The table goes back to idle by itself; the lost ante must not come along to the next hand.
@@ -171,7 +171,7 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   before = await balance(a);
   a.lines = [];
   a.activateEntity(ante);
-  check(!!await waitLine(a, /Ante down: ¥10\./, 3000), 'the next ante starts from nothing');
+  check(!!await waitLine(a, /Ante down: ¥10$/, 3000), 'the next ante starts from nothing');
   a.attack(ante);
   await waitLine(a, /Took your ante back/, 3000);
   check(await balance(a) === before, 'taking it back gives only that ante');

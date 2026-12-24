@@ -31,8 +31,8 @@ a.closeWindow(win);
 await wait(300);
 a.lines = [];
 a.chat('/casino me');
-const me = await waitLine(a, /This week: (\d+) rounds, bet ¥[0-9,]+, ([+-])(¥[0-9,]+)/, 3000);
-const [, plays, sign, net] = me.match(/This week: (\d+) rounds, bet ¥[0-9,]+, ([+-])(¥[0-9,]+)/);
+const me = await waitLine(a, /This week  ([+-])(¥[0-9,]+)  (\d+) rounds/, 3000);
+const [, sign, net, plays] = me.match(/This week  ([+-])(¥[0-9,]+)  (\d+) rounds/);
 const p = await parse('P=%luckycasino_week_plays% N=%luckycasino_week_net_raw% T=%luckycasino_today_bet_raw%');
 // Today's bets: at least this run's two ¥10 spins, at most the week's (earlier days are not today).
 const today = Number(p.match(/T=(\d+)/)?.[1] ?? -1);

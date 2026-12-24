@@ -3,7 +3,7 @@
 import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, tallest, net } from './lib.mjs';
 
 const give = (name, n) => say(SET_MONEY.replace('{player}', name).replace('{amount}', String(n)));
-const RESULT = /^(?:Win \+¥[0-9,]+|Loss -¥[0-9,]+|Push) \| (\d) (\S+) wins/;
+const RESULT = /^(?:Win \+¥[0-9,]+|Loss -¥[0-9,]+|Push)  (\d) (\S+) wins/;
 const ODDS = [2, 3, 4, 5, 7];
 
 const a = await join('Punter2');
@@ -13,7 +13,7 @@ await wait(1500);
 
 a.lines = [];
 a.chat('/casino odds');
-check(!!await waitLine(a, /Horse racing: five horses at 2, 3, 4, 5 and 7 to 1\. Every horse's bet keeps 7\.0%/, 3000), '/casino odds shows racing');
+check(!!await waitLine(a, /Horse racing  house edge 7\.0%/, 3000), '/casino odds shows racing');
 
 // Menu: ¥10 on horse 3 (row 2), then the race.
 let start = await balance(a);

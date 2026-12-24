@@ -26,7 +26,7 @@ a.lines = [];
 a.chat('/casino odds');
 await wait(500);
 a.chat('/casino odds'); // the edge is measured in the background on start
-check(!!await waitLine(a, /Blackjack: 6 decks, dealer stands on soft 17, blackjack pays 3:2\. House edge with perfect play: 0\.[2-6][0-9]*%/, 4000),
+check(!!await waitLine(a, /Blackjack  house edge 0\.[2-6][0-9]*% with the best play/, 4000),
   '/casino odds shows the blackjack rules and an edge near 0.4%');
 
 // --- Menu ---
@@ -130,7 +130,7 @@ a.lines = [];
 a.activateEntity(seats[0]);
 check(!!await waitLine(a, /You sit with/), 'sits again');
 a.attack(seats[0]);
-check(!!await waitLine(a, /You left the table\. ¥10 was returned/), 'leaving returns the bet');
+check(!!await waitLine(a, /You left the table  ¥10 was returned/), 'leaving returns the bet');
 await wait(300);
 check(await balance(a) === before, 'money back after leaving');
 

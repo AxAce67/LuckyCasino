@@ -41,7 +41,7 @@ await wait(500);
 a.lines = [];
 a.chat('/casino bet 500');
 check(!!await waitLine(a, /Your bet is now ¥500/, 3000), '/casino bet 500');
-check(a.raw.some(l => l.startsWith('[Casino] ')), 'chat carries the casino mark');
+check(a.raw.some(l => /^✔ /.test(l)), 'chat carries a mark');
 a.lines = [];
 a.chat('/casino bet 130');
 check(!!await waitLine(a, /Your bet is now ¥130/, 3000), 'any amount in steps: ¥130');

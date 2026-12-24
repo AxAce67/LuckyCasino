@@ -3,6 +3,10 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- New look for the chat, the same as in the author's other plugins: a mark shows at a glance whether something worked, help has one command per line, and buttons can be clicked. The `[Casino]` in front of each line is gone
+
 ## 0.1.3 - 2026-12-24
 
 - Works on Paper 1.21.1 to 1.21.7 too

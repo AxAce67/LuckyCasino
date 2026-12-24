@@ -35,7 +35,7 @@ const spinUntilRefused = async (bot, n, refusal) => {
 
 a.lines = [];
 a.chat('/casino limit');
-check(!!await waitLine(a, /Daily loss limit: none/, 3000), 'no limit at first');
+check(!!await waitLine(a, /Your daily loss limit  none/, 3000), 'no limit at first');
 a.chat('/casino limit 30');
 check(!!await waitLine(a, /Your daily loss limit is now ¥30/, 3000), 'limit set to ¥30');
 

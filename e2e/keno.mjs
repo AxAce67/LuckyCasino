@@ -3,7 +3,7 @@
 import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, boxWidth, boxHeight, net } from './lib.mjs';
 
 const give = (name, n) => say(SET_MONEY.replace('{player}', name).replace('{amount}', String(n)));
-const RESULT = /^(?:Win \+¥[0-9,]+|Loss -¥[0-9,]+|Push) \| (\d+) of (\d+) hit/;
+const RESULT = /^(?:Win \+¥[0-9,]+|Loss -¥[0-9,]+|Push)  (\d+) of (\d+) hit/;
 const slot = n => Math.floor(((n - 1) % 40) / 8) * 9 + (n - 1) % 8;
 const QUICK = 45, CLEAR = 46, PLAY = 53, PAYS = 52, PAGE = 17;
 // Pays for 3 picks, in tenths of the bet: 2 hits 2x, 3 hits 45x.
@@ -16,7 +16,7 @@ await wait(1500);
 
 a.lines = [];
 a.chat('/casino odds');
-check(!!await waitLine(a, /Keno: 20 of 80 numbers are drawn/, 3000), '/casino odds shows keno');
+check(!!await waitLine(a, /20 of 80 numbers are drawn/, 3000), '/casino odds shows keno');
 
 a.chat('/casino keno');
 const win = await new Promise(r => a.once('windowOpen', r));

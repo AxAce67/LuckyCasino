@@ -2,7 +2,7 @@
 // the world (a chip on the layout, the countdown, the spin, the payout). Same server as slots.mjs.
 import { wait, say, check, failures, join, waitLine, amount, balance, SET_MONEY, tallest, boxWidth, net } from './lib.mjs';
 
-const RESULT = /^(?:Win \+¥[0-9,]+|Loss -¥[0-9,]+|Push) \| (?:Red|Black|Green) (\d+)/;
+const RESULT = /^(?:Win \+¥[0-9,]+|Loss -¥[0-9,]+|Push)  (?:Red|Black|Green) (\d+)/;
 const give = (name, n) => say(SET_MONEY.replace('{player}', name).replace('{amount}', String(n)));
 
 const a = await join('Wheelie');
@@ -12,7 +12,7 @@ await wait(1500);
 
 a.lines = [];
 a.chat('/casino odds');
-check(!!await waitLine(a, /Roulette: one zero, every bet keeps 2\.7/, 4000), '/casino odds shows the roulette edge');
+check(!!await waitLine(a, /Roulette  house edge 2\.7/, 4000), '/casino odds shows the roulette edge');
 
 // --- Menu ---
 let money = await balance(a);

@@ -15,7 +15,7 @@ await wait(1500);
 
 a.lines = [];
 a.chat('/casino odds');
-check(!!await waitLine(a, /Craps: house edge pass and come 1\.41%.*odds 0%/, 3000), '/casino odds shows craps with odds');
+check(!!await waitLine(a, /Pass and come 1\.41%/, 3000), '/casino odds shows craps with odds');
 
 // --- Menu ---
 // Every bet leaves the money when it goes down and a result gives back its net, so once all is settled or

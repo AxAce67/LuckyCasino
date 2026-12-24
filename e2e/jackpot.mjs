@@ -17,7 +17,7 @@ await wait(1500);
 const pool = async () => {
   a.lines = [];
   a.chat('/casino odds');
-  const l = await waitLine(a, /Progressive jackpot: 1\.0?% of every spin goes in; now (¥[0-9,]+)/, 4000);
+  const l = await waitLine(a, /Progressive jackpot  now (¥[0-9,]+)/, 4000);
   return l ? amount(l.match(/now (¥[0-9,]+)/)[1]) : NaN;
 };
 

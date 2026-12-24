@@ -24,10 +24,10 @@ export const join = name => new Promise((ok, fail) => {
   const b = mineflayer.createBot({ host: '127.0.0.1', port: PORT, username: name, version: VERSION, auth: 'offline' });
   b.lines = [];
   b.raw = [];
-  // Chat comes with the casino's mark ("[Casino] ") or a list bar (" ┃ "); tests match what follows it.
-  b.on('message', m => { const r = m.toString(); const t = r.replace(/^\[(Casino|カジノ)\] /, '').replace(/^ ┃ /, ''); if (t.trim()) { b.raw.push(r); b.lines.push(t); console.log(`  [${name}] ${r}`); } });
+  // Chat comes with a mark ("✔ ") or the indent of a list; tests match what follows it.
+  b.on('message', m => { const r = m.toString(); const t = r.replace(/^ +/, '').replace(/^[✔⚠✖●] /, ''); if (t.trim()) { b.raw.push(r); b.lines.push(t); console.log(`  [${name}] ${r}`); } });
   // Action bar text arrives as an NBT text component; mineflayer does not read it on 1.21.8.
-  // Marked, so a result in the action bar ("Win +¥20 | Balance ...") is not taken for the one in chat.
+  // Marked, so a result in the action bar ("Win +¥20  Balance ...") is not taken for the one in chat.
   b._client.on('action_bar', p => { const t = flatText(p.text); b.lines.push('[bar] ' + t); console.log(`  [${name} action bar] ${t}`); });
   b._client.on('add_resource_pack', p => { b.pack = p; });
   // The chip is kept with the player across runs: start every bot on the smallest, as a new player would.
@@ -43,7 +43,7 @@ export const waitLine = async (b, re, ms = 5000) => {
   return null;
 };
 export const amount = s => Number(s.replace(/[^0-9]/g, ''));
-/** A result line in chat: "Win +¥20 | ...", "Loss -¥10 | ..." or "Push | ...". */
+/** A result line in chat: "Win +¥20  ...", "Loss -¥10  ..." or "Push  ...". */
 export const RESULT_LINE = /^(Win \+¥[0-9,]+|Loss -¥[0-9,]+|Push)/;
 /** What a result line did to the player's money: +20, -10 or 0. */
 export const net = line => {
