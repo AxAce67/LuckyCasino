@@ -405,6 +405,8 @@ final class RouletteTable extends Table {
 
     /** Called by the board too, so bets from the menu start the countdown. */
     private void drawChips() {
+        // Whoever took all their bets back is asked again when they next bet.
+        if (game != null) ready.retainAll(game.all().keySet());
         if (game != null && phase == Phase.IDLE && !game.empty() && plugin != null) startBetting();
         for (Entity e : chips) e.remove();
         chips.clear();

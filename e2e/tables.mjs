@@ -98,6 +98,32 @@ for (const game of ['baccarat', 'sicbo', 'bigsix']) {
   check(await balance(a) === mid, `${game}: money back after walking away`);
   say(`tp Croupier ${x + 0.5} -60 3.5 180 0`);
   await wait(1200);
+
+  // Two at the table: whoever was ready, took the bet back and bet again has to be ready again.
+  if (game === 'baccarat') {
+    say(`tp Kibitzer ${x + 1.5} -60 3.5 180 0`);
+    await wait(1200);
+    a.lines = [];
+    c.lines = [];
+    a.activateEntity(cells[0]);
+    await waitLine(a, /Your bets: ¥/, 3000);
+    c.activateEntity(c.entities[cells[0].id]);
+    await waitLine(c, /Your bets: ¥/, 3000);
+    a.activateEntity(main);
+    check(!!await waitLine(a, /[Rr]eady/, 3000), 'one of two is ready');
+    a.attack(cells[0]);
+    await waitLine(a, /Took ¥/, 3000);
+    a.activateEntity(cells[0]);
+    await wait(600);
+    c.activateEntity(c.entities[main.id]);
+    check(!!await waitLine(c, /[Rr]eady/, 2000), 'the round waits for the one who bet again');
+    a.activateEntity(main);
+    check(!!await waitLine(a, RESULT, 20000), 'and starts once both are ready');
+    say(`tp Kibitzer ${x + 0.5} -60 30.5 180 0`);
+    await wait(5500);
+  }
+  say(`tp Croupier ${x + 0.5} -60 3.5 180 0`);
+  await wait(1200);
   await a.lookAt(main.position.offset(0, 0.1, 0), true);
   a.lines = [];
   await wait(300);

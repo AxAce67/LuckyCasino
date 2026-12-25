@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ECONOMY_JAR="${1:?usage: e2e/ci.sh /path/to/BallastEconomy-Paper.jar}"
 [ -f "$ECONOMY_JAR" ] || { echo "no such file: $ECONOMY_JAR"; exit 2; }
 ECONOMY_JAR="$(cd "$(dirname "$ECONOMY_JAR")" && pwd)/$(basename "$ECONOMY_JAR")" # the script changes folder below
-PLUGIN_JAR="$(ls "$ROOT"/paper/build/libs/LuckyCasino-*.jar 2>/dev/null | head -1)"
+PLUGIN_JAR="$(ls -t "$ROOT"/paper/build/libs/LuckyCasino-*.jar 2>/dev/null | head -1)"
 [ -n "$PLUGIN_JAR" ] || { echo "Build first: ./gradlew build"; exit 2; }
 SERVER_VERSION="${SERVER_VERSION:-1.21.1}"
 DIR="$ROOT/run/e2e/$SERVER_VERSION"

@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- At a table with several players, someone who took their bets back and bet again still counted as ready, so the round could start before they were
+
 ## 0.2.0 - 2026-12-25
 
 ### Added

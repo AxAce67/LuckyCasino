@@ -246,6 +246,8 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
     // --- Rounds ---
 
     private void drawChips() {
+        // Whoever took all their bets back is asked again when they next bet.
+        if (book != null) ready.retainAll(book.all().keySet());
         if (book != null && phase == Phase.IDLE && !book.empty() && plugin != null && !closing && plugin.isEnabled()) startBetting();
         for (Entity e : chips) e.remove();
         chips.clear();

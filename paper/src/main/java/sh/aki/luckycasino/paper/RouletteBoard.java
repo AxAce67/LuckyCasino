@@ -67,7 +67,7 @@ final class RouletteBoard implements Menu {
     }
 
     void open() {
-        player.openInventory(inventory);
+        if (player.openInventory(inventory) == null) close(); // another plugin did not let it open
     }
 
     static Bet betAt(int slot) {

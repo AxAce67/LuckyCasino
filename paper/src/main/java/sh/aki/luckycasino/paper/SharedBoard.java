@@ -62,7 +62,7 @@ abstract class SharedBoard<B extends Wager<O>, O> implements Menu {
 
     void open() {
         draw();
-        player.openInventory(inventory);
+        if (player.openInventory(inventory) == null) close(); // another plugin did not let it open
     }
 
     /** The bet in a slot, or null. */
