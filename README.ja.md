@@ -243,6 +243,7 @@ PlaceholderAPI を入れると、次のプレースホルダーが使えます�
 - Vault か VaultUnlocked と、経済プラグイン
 - メッセージは日本語と英語。プレイヤーごとに切り替わります
 - サーバーのバージョンや人数などの統計を、匿名で [bStats](https://bstats.org) に送ります。止めるには `plugins/bStats/config.yml` で `enabled: false` にします
+- 新しい版があるかを、1 日 2 回 [CraftShelf](https://shelf.aki.sh) に問い合わせます。送るのは、このプラグインと Minecraft のバージョンだけです。止めるには `config.yml` で `update-check: false` にします
 
 ## ビルド
 

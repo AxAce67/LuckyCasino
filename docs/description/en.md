@@ -121,5 +121,6 @@ The round goes on to the end, and winnings are added to their balance. Admins ca
 ### Connections to other sites
 
 - Sends anonymous usage statistics (server version, number of players and the like) to [bStats](https://bstats.org). To turn it off, set `enabled: false` in `plugins/bStats/config.yml`
+- Asks [CraftShelf](https://shelf.aki.sh) twice a day whether a new version is out. It sends only the versions of this plugin and of Minecraft. To turn it off, set `update-check: false` in `config.yml`
 
 This is a beta. If something is wrong, please report it on [GitHub](https://github.com/AxAce67/LuckyCasino/issues).

@@ -109,6 +109,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, jackpot::save, 20 * 300, 20 * 300);
         // The stats of a server with many players take a while to write.
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, stats::save, 20 * 300, 20 * 300);
+        getServer().getPluginManager().registerEvents(new Updates(this), this);
         new Metrics(this, 36199);
     }
 

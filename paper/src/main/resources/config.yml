@@ -5,6 +5,10 @@
 # English), and what everyone sees at once (signs at the tables, the boards, Discord) in the server's (Java's) language.
 language: auto
 
+# Tell admins and the console when a new version is out. Asks shelf.aki.sh, the author's site, twice a day; nothing is
+# downloaded.
+update-check: true
+
 # Amounts players bet in, the same at every game: one chip on a layout, the bet on a slot spin or a blackjack
 # hand, the ante at hold'em. Players pick theirs by sneaking and right-clicking any table, or with /casino bet.
 # The chips are quick picks, smallest first, up to 7 (each has its own chip colour); a bet of the biggest or
