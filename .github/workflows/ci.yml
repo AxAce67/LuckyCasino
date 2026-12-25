@@ -69,7 +69,11 @@ jobs:
           - { server: "1.21.4", bot: "1.21.4", tests: "tables jackpot limits" }
           - { server: "1.21.4", bot: "1.21.4", tests: "blackjack roulette slots" }
           - { server: "1.21.4", bot: "1.21.4", tests: "keno craps race" }
+          - { server: "1.21.3", tests: none }
+          - { server: "1.21.5", tests: none }
+          - { server: "1.21.6", tests: none }
           - { server: "1.21.8", tests: none }
+          - { server: "1.21.10", tests: none }
           - { server: "1.21.11", tests: none }
           - { server: "26.1.2", bot: "26.1", tests: "chips ranking records placeholders" }
           - { server: "26.1.2", bot: "26.1", tests: "tables jackpot limits" }
