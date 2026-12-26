@@ -118,13 +118,19 @@ One player at a time plays against the dealer.
 3. After the flop, right-click CALL to bet twice the ante and see the turn and river, or right-click ANTE to fold.
 4. Waiting too long or walking away folds. If the server stops the hand, the ante comes back.
 
-### Horse racing and keno
+### Horse racing
 
-Horse racing is a shared table too: put chips on a horse, then ring the bell or wait. The menu shows the same race.
-Keno is played in a keno lounge (`/casino place keno`) or with `/casino keno`. At the lounge, click numbers on the
-board to mark them (only you see your marks), set the bet (right-click BET for more, left-click for less), use QUICK
-PICK (right-click picks that many numbers for you, left-click changes how many: 1 to 10) or CLEAR, and press DRAW. The blower tumbles its balls, the 20 drawn roll out onto the rack and light up on the
-board; your hits turn gold. The chip menu (sneak + right-click) opens the same game in a menu.
+Everyone bets on the same race. Put chips on a horse, then ring the bell or wait. The menu shows the same race.
+
+### Keno
+
+Play at the keno stand (`/casino place keno`) or in the menu (`/casino keno`). At the stand:
+
+1. Click numbers on the board to pick them. Only you see your picks.
+2. Set the bet with BET: right-click for more, left-click for less.
+3. Press DRAW. 20 numbers are drawn and light up on the board. Your hits turn gold.
+
+To have numbers picked for you, right-click QUICK PICK. Left-click it to change how many, from 1 to 10. CLEAR starts over.
 
 ## Commands and permissions
 
@@ -151,16 +157,29 @@ board; your hits turn gold. The chip menu (sneak + right-click) opens the same g
 
 ## Configuration
 
-These are in `plugins/LuckyCasino/config.yml`, where you can change reels, payouts, rules and bets. Run `/casino reload` afterwards.
+Reels, payouts, rules, bets and more are in `plugins/LuckyCasino/config.yml`. Run `/casino reload` after a change. The ones people change most:
 
-- `slot.progressive` sets the share of each bet that goes into the pool and the amount it starts from. A max bet wins the whole pool; smaller bets win their share of it.
-- `/casino place top` puts up a leaderboard, four blocks wide. Right-click it for this week in chat, left-click for the biggest wins.
-- `/casino place vip` puts up a VIP board of the same size: the biggest bettors in their rank's colour, and each rank with what it takes, what it gives back and how many hold it.
-- `language` sets the language of what everyone sees at once (signs at the tables, the boards, Discord): `auto` (the server's), `en` or `ja`.
-- `vip.ranks` lists the ranks from the smallest total bet up, each with its `rebate`: the share of a week's net loss (wins taken off) given back the week after. Ranks are never lost.
-- `announce.min-win` and `announce.multiplier` decide which wins everyone hears about. Put a Discord webhook URL in `announce.discord-webhook` to post them, jackpots and new VIP ranks to a channel.
-- `log` writes every round, rebate and table change to `plugins/LuckyCasino/logs/<date>.csv` and keeps `keep-days` of them.
-- `limits.daily-bet` and `limits.daily-loss` cap every player (0: no cap). Only settled rounds count, so refunds never do. Set `limits.self: false` to turn off `/casino limit` and `/casino pause`.
+| Key | Meaning |
+|---|---|
+| `language` | Language of what everyone sees at once: signs at the tables, boards, Discord. `auto` (the server's), `en` or `ja` |
+| `slot.progressive` | Share of each bet that goes into the jackpot, and the amount it starts from |
+| `limits.daily-bet`, `limits.daily-loss` | How much one player can bet and lose in a day. `0` for no limit |
+| `limits.self` | `false` turns off `/casino limit` and `/casino pause` |
+| `vip.ranks` | The VIP ranks, from the smallest total bet up |
+| `announce.min-win`, `announce.multiplier` | How big a win everyone hears about |
+| `announce.discord-webhook` | Discord webhook URL for big wins, jackpots and new VIP ranks |
+| `log.enabled`, `log.keep-days` | Whether to keep a record of rounds, and for how many days. It is in `plugins/LuckyCasino/logs/<date>.csv` |
+
+- Hitting the jackpot with a bet of the biggest chip or more wins all of it. A smaller bet wins a share to match.
+- A VIP rank's `rebate` is the share of a week's net loss that is given back the week after. Ranks are never lost.
+- Only finished rounds count towards the daily limits. Refunds do not.
+
+### Boards
+
+Both are four blocks wide.
+
+- `/casino place top`: the leaderboard. Right-click for this week in chat, left-click for the biggest wins.
+- `/casino place vip`: VIP. The biggest bettors, and for each rank what it takes, what it gives back and how many have it.
 
 ## Odds
 
