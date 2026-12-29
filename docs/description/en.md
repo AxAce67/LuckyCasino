@@ -4,19 +4,19 @@ Set up a slot machine or gather around a roulette table with friends. Players ca
 
 ### Horse racing
 
-![Five horses racing across the tabletop](../images/race.gif)
+![Five horses racing across the tabletop](../images/race-en.gif)
 
 Place a chip on your horse’s square and ring the bell to start the race. The five horses run across the tabletop. Players in the menu bet on the same race.
 
 ### Roulette
 
-![Ball circling the roulette wheel](../images/roulette.gif)
+![Ball circling the roulette wheel](../images/roulette-en.gif)
 
 Right-click a number or color to put down a chip. Once everyone who placed a bet right-clicks the wheel, it spins without waiting for the timer.
 
 ### Blackjack
 
-![Dealer handing out blackjack cards](../images/blackjack.gif)
+![Dealer handing out blackjack cards](../images/blackjack-en.gif)
 
 Choose an empty seat and right-click the card shoe beside the dealer when you’re ready. On your turn, right-click your spot for another card or left-click to stand.
 

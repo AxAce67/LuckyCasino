@@ -17,7 +17,7 @@
 
 サーバーにスロット台やルーレット卓を置いて、ゲーム内のお金で遊べます。台がなくても、`/casino` から全 10 種類のゲームを選べます。プレイヤー側に Mod は要りません。
 
-<img src="docs/images/table.jpg" width="100%" alt="ルーレットのホイールを回る玉">
+<img src="docs/images/roulette-ja.webp" width="100%" alt="ルーレットのホイールを回る玉">
 
 ## できること
 
@@ -85,7 +85,7 @@
 <details>
 <summary><strong>スロット</strong> · <code>/casino place slot</code></summary>
 
-![リールが順番に止まるスロット台](docs/images/slot.gif)
+![リールが順番に止まるスロット台](docs/images/slot-ja.gif)
 
 左クリックで賭け金を選び、右クリックでリールを回します。画面下で結果と残高を確認できます。
 
@@ -96,7 +96,7 @@
 <details>
 <summary><strong>ブラックジャック</strong> · <code>/casino place blackjack</code></summary>
 
-![ディーラーがカードを配る様子](docs/images/blackjack.gif)
+![ディーラーがカードを配る様子](docs/images/blackjack-ja.gif)
 
 席ごとに、フェルトの上にチップを置くマスがあります。ディーラー横のカードの箱（シュー）で配ります。
 
@@ -112,7 +112,7 @@
 <details>
 <summary><strong>ルーレット</strong> · <code>/casino place roulette</code></summary>
 
-![ルーレットのホイールを回る玉](docs/images/roulette.gif)
+![ルーレットのホイールを回る玉](docs/images/roulette-ja.gif)
 
 1. 盤のマスを右クリックするとチップを置きます。左クリックでそのマスの自分のチップを戻します。
 2. ホイールを左クリックするとチップの額を変えます。右クリックすると盤全体をメニューで開きます（メニューで置いた分も卓の賭けになります）。
@@ -125,7 +125,7 @@
 <details>
 <summary><strong>バカラ</strong> · <code>/casino place baccarat</code></summary>
 
-![プレイヤーとバンカーに配られるカード](docs/images/baccarat.gif)
+![プレイヤーとバンカーに配られるカード](docs/images/baccarat-ja.gif)
 
 盤のマスを右クリックしてチップを置き、取り消すときは同じマスを左クリックします。カードの箱を左クリックするとチップの額を変えられます。
 
@@ -138,7 +138,7 @@
 <details>
 <summary><strong>シックボー</strong> · <code>/casino place sicbo</code></summary>
 
-![シェイカーと 3 個のサイコロ](docs/images/sicbo.gif)
+![シェイカーと 3 個のサイコロ](docs/images/sicbo-ja.gif)
 
 盤のマスを右クリックしてチップを置き、取り消すときは同じマスを左クリックします。シェイカーを左クリックするとチップの額を変えられます。
 
@@ -151,7 +151,7 @@
 <details>
 <summary><strong>ビッグシックス</strong> · <code>/casino place bigsix</code></summary>
 
-![回転する 54 マスのホイール](docs/images/bigsix.gif)
+![回転する 54 マスのホイール](docs/images/bigsix-ja.gif)
 
 盤のマスを右クリックしてチップを置き、取り消すときは同じマスを左クリックします。ホイールを左クリックするとチップの額を変えられます。
 
@@ -164,7 +164,7 @@
 <details>
 <summary><strong>カジノホールデム</strong> · <code>/casino place holdem</code></summary>
 
-![ディーラーと対戦するホールデム](docs/images/holdem.gif)
+![ディーラーと対戦するホールデム](docs/images/holdem-ja.gif)
 
 1 人ずつディーラーと勝負します。
 
@@ -180,7 +180,7 @@
 <details>
 <summary><strong>クラップス</strong> · <code>/casino place craps</code></summary>
 
-![卓の上を転がるサイコロ](docs/images/craps.gif)
+![卓の上を転がるサイコロ](docs/images/craps-ja.gif)
 
 盤を右クリックして賭け、ダイスボウルを右クリックして振ります。卓の両端に同じ盤があり、チップは賭けた側に置かれます。
 
@@ -200,7 +200,7 @@
 <details>
 <summary><strong>競馬</strong> · <code>/casino place race</code></summary>
 
-![卓の上のコースを走る 5 頭の馬](docs/images/race.gif)
+![卓の上のコースを走る 5 頭の馬](docs/images/race-ja.gif)
 
 全員が同じレースに賭けます。馬にチップを置き、ベルを鳴らすか、時間を待つと走り出します。メニューでも同じレースを見られます。
 
@@ -211,7 +211,7 @@
 <details>
 <summary><strong>キノ</strong> · <code>/casino place keno</code></summary>
 
-![抽選した番号が点灯するキノの盤](docs/images/keno.gif)
+![抽選した番号が点灯するキノの盤](docs/images/keno-ja.gif)
 
 キノの台（`/casino place keno`）か、`/casino keno` のメニューで遊びます。台では次のように進めます。
 
