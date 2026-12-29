@@ -239,7 +239,8 @@ final class Book<B extends Wager<O>, O> {
     }
 
     /** Pays every winning bet for {@code outcome} and tells each player how they did. */
-    void settle(O outcome) {
+    java.util.Set<UUID> settle(O outcome) {
+        var unpaid = new java.util.HashSet<UUID>();
         history.addFirst(outcome);
         while (history.size() > 10) history.removeLast();
         Lang lang = plugin.lang();
@@ -262,8 +263,12 @@ final class Book<B extends Wager<O>, O> {
                 if (online != null) lang.send(online, "game.stays", Lang.tag("result", MiniText.of(game.describe(online, outcome))));
                 continue;
             }
-            plugin.payout(p, game.id(), staked, paid);
+            boolean deposited = plugin.payout(p, game.id(), staked, paid);
             last.put(e.getKey(), new LinkedHashMap<>(e.getValue()));
+            if (!deposited) {
+                unpaid.add(e.getKey());
+                continue;
+            }
             Player online = p.getPlayer();
             if (online == null) continue;
             var result = MiniText.of(game.describe(online, outcome));
@@ -291,6 +296,7 @@ final class Book<B extends Wager<O>, O> {
         players.keySet().retainAll(keep);
         open = true;
         changed();
+        return unpaid;
     }
 
     /** Whether a bet won on the latest outcome (for highlighting). */

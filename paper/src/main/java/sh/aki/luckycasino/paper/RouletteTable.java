@@ -546,7 +546,7 @@ final class RouletteTable extends Table {
         // What was on the layout, for the dealer to take in and pay out once the bets are settled.
         Map<UUID, Map<Bet, Long>> before = new HashMap<>();
         for (Map.Entry<UUID, Map<Bet, Long>> e : game.all().entrySet()) before.put(e.getKey(), new HashMap<>(e.getValue()));
-        game.settle(n);
+        before.keySet().removeAll(game.settle(n));
         labels();
         if (dealer != null) dealer.rest();
         if (!spawned()) return;

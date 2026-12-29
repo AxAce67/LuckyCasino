@@ -55,10 +55,12 @@ final class Holdem {
      * Settles one player's hand: pays what comes back, counts it, and tells them. The ante (and the
      * call, if they called) were taken already.
      */
-    CasinoHoldem.Result settle(OfflinePlayer p, List<Card> hole, List<Card> dealer, List<Card> board, long ante, boolean called) {
+    record Settlement(CasinoHoldem.Result result, boolean deposited) {}
+
+    Settlement settle(OfflinePlayer p, List<Card> hole, List<Card> dealer, List<Card> board, long ante, boolean called) {
         CasinoHoldem.Result r = CasinoHoldem.settle(hole, dealer, board, ante, called);
         long staked = called ? 3 * ante : ante;
-        plugin.payout(p, "holdem", staked, r.back());
+        if (!plugin.payout(p, "holdem", staked, r.back())) return new Settlement(r, false);
         Player online = p.getPlayer();
         if (online != null) {
             Lang lang = plugin.lang();
@@ -70,6 +72,6 @@ final class Holdem {
             boolean good = r.back() > staked;
             online.playSound(online, good ? Sound.ENTITY_PLAYER_LEVELUP : Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, good ? 1.3f : 0.8f);
         }
-        return r;
+        return new Settlement(r, true);
     }
 }

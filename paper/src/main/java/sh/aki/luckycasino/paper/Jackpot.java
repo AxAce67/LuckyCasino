@@ -23,8 +23,6 @@ final class Jackpot {
     private boolean dirty;
     private final Set<TextDisplay> signs = Collections.newSetFromMap(new WeakHashMap<>());
     private long shown = -1;
-    /** The pool before the last win, to put back if the winner could not be paid. */
-    private long beforeWin = -1;
 
     Jackpot(LuckyCasinoPlugin plugin) {
         this.plugin = plugin;
@@ -62,20 +60,10 @@ final class Jackpot {
     /** Pays out the pool for a jackpot on {@code bet}; returns the amount (0 when switched off). */
     long win(long bet) {
         if (!enabled()) return 0;
-        beforeWin = pool.poolHundredths();
         long paid = pool.win(bet, plugin.chips().biggest());
         dirty = true;
         save();
         return paid;
-    }
-
-    /** The last win could not be paid: the pool goes back to what it was. */
-    void unwin() {
-        if (beforeWin < 0) return;
-        pool.restore(beforeWin);
-        beforeWin = -1;
-        dirty = true;
-        save();
     }
 
     void save() {

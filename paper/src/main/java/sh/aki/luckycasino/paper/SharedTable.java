@@ -349,7 +349,7 @@ abstract class SharedTable<B extends Wager<O>, O> extends Table {
         Map<UUID, Map<B, Long>> before = new HashMap<>();
         for (Map.Entry<UUID, Map<B, Long>> e : book.all().entrySet()) before.put(e.getKey(), new HashMap<>(e.getValue()));
         Map<UUID, Integer> ends = new HashMap<>(playerEnd);
-        book.settle(result);
+        before.keySet().removeAll(book.settle(result));
         labels();
         if (dealer != null) dealer.rest();
         if (spawned()) {

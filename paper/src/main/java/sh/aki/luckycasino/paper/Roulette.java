@@ -201,7 +201,8 @@ final class Roulette {
         }
 
         /** Pays every winning bet for {@code n} and tells each player how they did. */
-        void settle(int n) {
+        java.util.Set<UUID> settle(int n) {
+            var unpaid = new java.util.HashSet<UUID>();
             history.addFirst(n);
             while (history.size() > 10) history.removeLast();
             Lang lang = plugin.lang();
@@ -212,8 +213,12 @@ final class Roulette {
                     staked += b.getValue();
                     paid += b.getKey().payout(b.getValue(), n);
                 }
-                plugin.payout(p, "roulette", staked, paid);
+                boolean deposited = plugin.payout(p, "roulette", staked, paid);
                 last.put(e.getKey(), new LinkedHashMap<>(e.getValue()));
+                if (!deposited) {
+                    unpaid.add(e.getKey());
+                    continue;
+                }
                 Player online = p.getPlayer();
                 if (online == null) continue;
                 if (paid > 0) {
@@ -231,6 +236,7 @@ final class Roulette {
             players.keySet().retainAll(last.keySet());
             open = true;
             changed();
+            return unpaid;
         }
     }
 

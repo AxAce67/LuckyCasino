@@ -23,7 +23,7 @@ body:
     attributes:
       label: "LuckyCasino のバージョン"
       description: "`/version LuckyCasino` で出ます。"
-      placeholder: "0.2.0"
+      placeholder: "0.2.3"
     validations:
       required: true
   - type: input

@@ -370,11 +370,12 @@ final class HoldemTable extends Table {
     }
 
     private void settle() {
-        CasinoHoldem.Result r = holdem().settle(player, hole, dealerHole, board, ante, called);
-        result = r.outcome().name().toLowerCase(Locale.ROOT).replace('_', '-');
+        var settlement = holdem().settle(player, hole, dealerHole, board, ante, called);
+        var r = settlement.result();
+        result = settlement.deposited() ? r.outcome().name().toLowerCase(Locale.ROOT).replace('_', '-') : "unpaid";
         phase = Phase.RESULT;
         if (dealer != null) dealer.rest();
-        if (spawned()) payout(r);
+        if (settlement.deposited() && spawned()) payout(r);
         labels();
         cancelTimer();
         timer = Tasks.later(plugin, () -> {
@@ -560,6 +561,7 @@ final class HoldemTable extends Table {
                 PokerHand.Value p = best(hole, 5), d = best(dealerHole, 5);
                 s.append("<white>").append(name).append(": ").append(english(p)).append(" ").append(sign(plugin, "sign.holdem.vs", "hand", english(d))).append('\n')
                         .append(switch (result) {
+                            case "unpaid" -> "";
                             case "win" -> "<green><b>" + sign(plugin, "sign.win");
                             case "push" -> "<yellow><b>" + sign(plugin, "sign.push");
                             case "not-qualified" -> sign(plugin, "sign.holdem.not-qualified");

@@ -83,9 +83,10 @@ final class Slots {
             if (spin.pay() != null && spin.pay().jackpot()) {
                 log.info(player.getName() + " hit the jackpot: " + paid + " on a bet of " + bet + " (" + pool + " from the progressive pool)");
             }
+            // A refused payment is still owed in full and recorded in the unpaid ledger.
+            if (!ok) return;
             this.paid = paid;
-            if (pool > 0 && !ok) plugin.jackpot().unwin();
-            if (pool > 0 && ok) plugin.jackpot().announce(player, pool);
+            if (pool > 0) plugin.jackpot().announce(player, pool);
             if (!player.isOnline()) return;
             Lang lang = plugin.lang();
             if (paid > 0) {

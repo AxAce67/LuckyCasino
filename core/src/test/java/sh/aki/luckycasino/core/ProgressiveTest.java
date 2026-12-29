@@ -47,4 +47,16 @@ class ProgressiveTest {
         assertThrows(IllegalArgumentException.class, () -> new Progressive(0.01, -1, 0));
         assertEquals(0, new Progressive(0.01, 0, 0).win(0, 100));
     }
+
+    @Test
+    void unpaidJackpotRemainsReservedAcrossRestartAndCompensation() {
+        Progressive pool = new Progressive(0.01, 0, 2_000_000);
+        long ordinary = 500;
+        long owed = ordinary + pool.win(50, 100);
+        assertEquals(10_500, owed);
+        Progressive loaded = new Progressive(0.01, 0, pool.poolHundredths());
+        long nextWin = loaded.win(100, 100);
+        assertEquals(10_000, nextWin);
+        assertEquals(20_000, owed - ordinary + nextWin);
+    }
 }

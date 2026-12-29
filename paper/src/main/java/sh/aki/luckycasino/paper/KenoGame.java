@@ -74,6 +74,7 @@ final class KenoGame {
         final TreeSet<Integer> marks;
         final int[] drawn;
         private boolean settled;
+        boolean deposited;
 
         private Play(Player player, long bet, TreeSet<Integer> marks, int[] drawn) {
             this.player = player;
@@ -92,10 +93,10 @@ final class KenoGame {
             settled = true;
             int hits = hits();
             long paid = Keno.payout(bet, marks.size(), hits);
-            plugin.payout(player, "keno", bet, paid);
+            deposited = plugin.payout(player, "keno", bet, paid);
             lastDraw = drawn;
             lastPlayer = player.getName();
-            if (!player.isOnline()) return;
+            if (!deposited || !player.isOnline()) return;
             Lang lang = plugin.lang();
             var hit = Lang.tag("hits", hits);
             var of = Lang.tag("picks", marks.size());

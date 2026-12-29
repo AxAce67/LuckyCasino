@@ -440,7 +440,7 @@ final class KenoMachine extends Table {
         blanking = Tasks.later(plugin, this::blank, SHOW_RESULT);
         if (settle && play != null) {
             play.settle();
-            if (spawned()) result(play);
+            if (play.deposited && spawned()) result(play);
         }
     }
 

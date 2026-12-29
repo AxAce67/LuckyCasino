@@ -171,8 +171,8 @@ final class HoldemMenu implements Menu {
             flip();
         });
         seq.then(10, () -> {
-            CasinoHoldem.Result r = holdem.settle(player, hole, dealer, board, ante, call);
-            result = plugin.lang().raw(player, "holdem.outcome." + r.outcome().name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'));
+            var settlement = holdem.settle(player, hole, dealer, board, ante, call);
+            result = !settlement.deposited() ? "" : plugin.lang().raw(player, "holdem.outcome." + settlement.result().outcome().name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'));
             inHand = false;
             draw();
         });

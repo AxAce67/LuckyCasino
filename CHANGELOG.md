@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.2.3 - 2026-12-30
+
+### Fixed
+
+- A failed jackpot payment could put the winnings back in the pot while still leaving them owed to the winner
+- Games could show a successful payout even when the economy plugin refused the deposit
+- A damaged data file could be overwritten if the server failed to make a backup
+
 ## 0.2.2 - 2026-12-27
 
 ### Changed

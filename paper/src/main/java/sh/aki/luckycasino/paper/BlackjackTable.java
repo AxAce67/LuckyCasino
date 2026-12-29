@@ -19,6 +19,7 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.joml.Vector3f;
 import sh.aki.luckycasino.core.blackjack.BlackjackRound;
+import sh.aki.luckycasino.core.blackjack.SeatResult;
 import sh.aki.luckycasino.core.blackjack.BlackjackRound.Action;
 import sh.aki.luckycasino.core.blackjack.Card;
 import sh.aki.luckycasino.core.blackjack.Hand;
@@ -434,21 +435,22 @@ final class BlackjackTable extends Table implements Blackjack.Game {
         boolean swept = false, pays = false;
         int order = 0;
         Vector3f lost = null, won = null;
+        var outcomes = done.outcomes();
         for (int i = 0; i < roundSeats.length; i++) {
             int s = roundSeats[i];
             OfflinePlayer p = players[s];
             if (p == null) continue;
-            bj().settle(p, done, i);
+            SeatResult result = SeatResult.of(outcomes, i);
+            boolean deposited = bj().settle(p, done, result);
             bj().leave(p, this);
-            long staked = 0, paid = 0;
-            boolean natural = false;
-            for (BlackjackRound.Outcome o : done.outcomes()) {
-                if (o.seat() != i) continue;
-                staked += o.bet();
-                paid += o.payout();
-                natural |= o.result() == BlackjackRound.Result.BLACKJACK;
+            if (!deposited) {
+                if (live) removeChips(s);
+                seatResult[s] = "";
+                continue;
             }
-            long net = paid - staked;
+            long staked = result.staked(), paid = result.paid();
+            boolean natural = result.natural();
+            long net = result.net();
             if (live) {
                 // The seat's chip becomes the stake on the felt: taken in, left (a push) or paid beside.
                 removeChips(s);

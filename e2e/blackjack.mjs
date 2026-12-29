@@ -23,10 +23,15 @@ give('Punter', 10000);
 await wait(1500);
 
 a.lines = [];
-a.chat('/casino odds');
-await wait(500);
-a.chat('/casino odds'); // the edge is measured in the background on start
-check(!!await waitLine(a, /Blackjack  house edge 0\.[2-6][0-9]*% with the best play/, 4000),
+// The first query starts a background calculation. Only retry the pending response.
+let odds;
+for (let attempt = 0; attempt < 12; attempt++) {
+  a.chat('/casino odds');
+  odds = await waitLine(a, /Blackjack  house edge .* with the best play/, 4000);
+  if (!odds || !odds.includes('…')) break;
+  await wait(1000);
+}
+check(/Blackjack  house edge 0\.[2-6][0-9]*% with the best play/.test(odds ?? ''),
   '/casino odds shows the blackjack rules and an edge near 0.4%');
 
 // --- Menu ---

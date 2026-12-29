@@ -11,6 +11,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import sh.aki.luckycasino.core.blackjack.BlackjackRound;
+import sh.aki.luckycasino.core.blackjack.SeatResult;
 import sh.aki.luckycasino.core.blackjack.BlackjackRound.Action;
 import sh.aki.luckycasino.core.blackjack.Card;
 import sh.aki.luckycasino.core.blackjack.Hand;
@@ -220,10 +221,11 @@ final class BlackjackMenu implements Menu, Blackjack.Game {
         if (round == null) return;
         BlackjackRound done = round;
         round = null;
-        bj.settle(player, done, 0);
+        SeatResult result = SeatResult.of(done.outcomes(), 0);
+        boolean deposited = bj.settle(player, done, result);
         bj.leave(player, this);
         List<String> lines = new ArrayList<>();
-        for (BlackjackRound.Outcome o : done.outcomes()) {
+        for (BlackjackRound.Outcome o : deposited ? result.hands() : List.<BlackjackRound.Outcome>of()) {
             String key = switch (o.result()) {
                 case WIN -> "<green>" + plugin.lang().raw(player, "bj.menu.win") + " +" + bj.money(o.payout() - o.bet());
                 case BLACKJACK -> "<gold>BLACKJACK +" + bj.money(o.payout() - o.bet());

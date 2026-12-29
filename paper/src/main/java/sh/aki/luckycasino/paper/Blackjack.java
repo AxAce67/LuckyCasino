@@ -19,6 +19,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import sh.aki.luckycasino.core.blackjack.BasicStrategy;
 import sh.aki.luckycasino.core.blackjack.BlackjackRound;
+import sh.aki.luckycasino.core.blackjack.SeatResult;
 import sh.aki.luckycasino.core.blackjack.BlackjackRound.Action;
 import sh.aki.luckycasino.core.blackjack.BlackjackRound.Outcome;
 import sh.aki.luckycasino.core.blackjack.BlackjackRules;
@@ -143,22 +144,16 @@ final class Blackjack {
 
     /**
      * Pays one player for their hands and tells them how each went. Works when they have gone offline.
-     * Returns what was paid.
+     * Returns whether settlement succeeded.
      */
-    long settle(OfflinePlayer p, BlackjackRound round, int seat) {
-        List<Outcome> mine = round.outcomes().stream().filter(o -> o.seat() == seat).toList();
-        long staked = 0, paid = 0;
-        for (Outcome o : mine) {
-            staked += o.bet();
-            paid += o.payout();
-        }
-        plugin.payout(p, "blackjack", staked, paid);
+    boolean settle(OfflinePlayer p, BlackjackRound round, SeatResult result) {
+        if (!plugin.payout(p, "blackjack", result.staked(), result.paid())) return false;
         Player online = p.getPlayer();
-        if (online == null) return paid;
+        if (online == null) return true;
         Lang lang = plugin.lang();
         int dealer = round.dealer().total();
-        List<Hand> hands = round.hands(seat);
-        for (Outcome o : mine) {
+        List<Hand> hands = round.hands(result.seat());
+        for (Outcome o : result.hands()) {
             Hand h = hands.get(o.hand());
             String key = switch (o.result()) {
                 case WIN -> "bj.result.win";
@@ -170,10 +165,10 @@ final class Blackjack {
                     Lang.tag("bet", money(o.bet())), Lang.tag("total", h.total()),
                     Lang.tag("dealer", dealer > 21 ? lang.raw(online, "bj.dealer-bust") : Integer.toString(dealer)));
         }
-        long net = paid - staked;
+        long net = result.net();
         online.playSound(online, net > 0 ? Sound.ENTITY_PLAYER_LEVELUP : net == 0 ? Sound.BLOCK_NOTE_BLOCK_CHIME : Sound.BLOCK_NOTE_BLOCK_BASS,
                 0.7f, net > 0 ? 1.4f : 0.8f);
-        return paid;
+        return true;
     }
 
     // --- Odds ---
