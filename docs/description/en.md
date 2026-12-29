@@ -1,51 +1,47 @@
-Build a casino in your world. Reels spin, a ball runs round the roulette wheel, and dealers hand out the cards. There are ten games, and you can play all of them in menus too.
+Set up a slot machine or gather around a roulette table with friends. Players can also open all ten games with `/casino` and play with their in-game balance. No client mods are required.
 
-Bets are in-game money. They go through Vault, so it works with economy plugins such as Ballast Economy and EssentialsX.
+## At the tables
 
-## Games
+### Horse racing
 
-### Slots
+![Five horses racing across the tabletop](../images/race.gif)
 
-![Slots](https://shelf.aki.sh/media/63a37740da01ca2a335455e96c4cf6ee025f4f418a3f214368817c6e2cca4696)
+Place a chip on your horse’s square and ring the bell to start the race. The five horses run across the tabletop. Players in the menu bet on the same race.
 
-Right-click a slot machine to spin, left-click to change the bet. Every spin adds to a jackpot, which is won with three sevens.
+### Roulette
 
-### Keno
+![Ball circling the roulette wheel](../images/roulette.gif)
 
-![Keno](https://shelf.aki.sh/media/c29c7d3f5625681627b6069dbe49393b21b43cf00a6add012a7443ea1e994ee0)
+Right-click a number or color to put down a chip. Once everyone who placed a bet right-clicks the wheel, it spins without waiting for the timer.
 
-In keno you pick 1 to 10 of 80 numbers. 20 are drawn, and the payout depends on how many you hit.
+### Blackjack
 
-### Card games
+![Dealer handing out blackjack cards](../images/blackjack.gif)
 
-![Blackjack](https://shelf.aki.sh/media/00d739e485726be34bf3edd76f38bffcc5a13e468d27dee70214b5179588ca35)
+Choose an empty seat and right-click the card shoe beside the dealer when you’re ready. On your turn, right-click your spot for another card or left-click to stand.
 
-| Game | How it plays |
-|---|---|
-| Blackjack | Three seats at a table. Hit, stand, double and split |
-| Baccarat | Player, banker, tie and two pairs |
-| Casino hold'em | You against the dealer. See three cards, then go on or fold |
+## Place any of the ten games
 
-### Games with a betting layout
+Aim at the floor where you want the game to go and run its command.
 
-Right-click the spot on the layout that you want to bet on.
-
-![Craps](https://shelf.aki.sh/media/588370bb9736b753bba3ed3eccb5eefcad130d1c54be4063345026ce30d35b7b)
-
-![Big Six](https://shelf.aki.sh/media/61131c1cde5a7200ea546d590a12f0788137b404868f9cdfdc4e7246f2bb6eba)
-
-| Game | How it plays |
-|---|---|
-| Roulette | European, with one zero. Everyone at the table bets on the same spin |
-| Craps | Two dice, on a long table with the same layout at both ends |
-| Sic bo | Three dice and 52 bets, such as small, big and totals |
-| Big six | A wheel with 54 segments. Pays 1 to 20 times, with two segments that pay 40 |
-| Horse racing | Five horses run down a track on the table. Pays 2 to 7 times |
+| Game | Placement command | How to play |
+|---|---|---|
+| Slots | `/casino place slot` | Right-click to spin, left-click to change the bet |
+| Blackjack | `/casino place blackjack` | Three seats. Right-click to hit or left-click to stand. Double and split are also available |
+| Roulette | `/casino place roulette` | European, with one zero. Everyone at the table bets on the same spin |
+| Baccarat | `/casino place baccarat` | Bet on Player, Banker, a tie or a pair on either side |
+| Sic bo | `/casino place sicbo` | Three dice and 52 bets, such as small, big and totals |
+| Big six | `/casino place bigsix` | A wheel with 54 segments. Pays 1 to 20 times, with two segments that pay 40 |
+| Casino hold'em | `/casino place holdem` | You against the dealer. See three cards, then go on or fold |
+| Craps | `/casino place craps` | Two dice, on a long table with the same layout at both ends |
+| Horse racing | `/casino place race` | Pick the winner out of five horses. Payouts range from 2× to 7× |
+| Keno | `/casino place keno` | Pick 1 to 10 of 80 numbers, and 20 are drawn |
 
 ## Features
 
 ### Machines and tables
 
+- Each spin adds to the jackpot. Three sevens win it
 - Place them with `/casino place <game>`. No mods needed
 - A resource pack brings the 3D models and pictures. Players who decline it get tables built from blocks
 - Results show how much money you gained or lost
@@ -68,7 +64,7 @@ Right-click the spot on the layout that you want to bet on.
 
 ## Getting started
 
-1. Have Vault and an economy plugin installed.
+1. Install Vault or VaultUnlocked and an economy plugin such as Ballast Economy.
 2. Put `LuckyCasino.jar` in `plugins/` and start the server.
 3. Open port 8174 (TCP) so players can download the pictures. If you cannot, put `luckycasino.zip` on your own web server and write its URL in `pack.url` in the settings.
 4. Look at the floor and type, for example, `/casino place slot`. The machine faces you.

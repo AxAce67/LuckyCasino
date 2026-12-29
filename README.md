@@ -15,15 +15,13 @@ Adds ten casino games, such as slots and roulette (Minecraft plugin, Paper / Pur
 
 Download: [CraftShelf](https://shelf.aki.sh/en/p/lucky-casino) · [GitHub Releases](https://github.com/AxAce67/LuckyCasino/releases)
 
-Build a casino in your world. Reels spin, a ball runs round the roulette wheel, and dealers hand out the cards. There are ten games, and you can play all of them in menus too.
+Set up a slot machine or gather around a roulette table with friends. Players can also open all ten games with `/casino` and play with their in-game balance. No client mods are required.
 
-Bets are in-game money. They go through Vault, so it works with economy plugins such as Ballast Economy and EssentialsX.
-
-<img src=".github/images/en/roulette.jpg" width="100%" alt="The roulette table">
+<img src="docs/images/table.jpg" width="100%" alt="Ball circling the roulette wheel">
 
 ## Features
 
-- Place machines and tables with `/casino place <game>`. No mods needed
+- Players at the track and players using the menu bet on the same horse race
 - The plugin hands out a resource pack with 3D models and pictures. Players who decline it get tables built from blocks
 - Results show how much money you gained or lost, for example `Win +¥3,000 | You 20, dealer 18`
 - Every slot spin adds to a jackpot, which is won with three sevens
@@ -34,27 +32,29 @@ Bets are in-game money. They go through Vault, so it works with economy plugins 
 
 ## Getting started
 
-1. Have Vault and an economy plugin installed.
+1. Install Vault or VaultUnlocked and an economy plugin such as Ballast Economy.
 2. Put `LuckyCasino.jar` in `plugins/` and start the server.
 3. Open port 8174 (TCP) so players can download the pictures. If you cannot, put `luckycasino.zip` on your own web server and write its URL in `pack.url` in the settings.
 4. Look at the floor and type, for example, `/casino place slot`. The machine faces you.
 
 **Selling chips or spins for real money breaks the Minecraft EULA.**
 
-## Games
+## Choose a game
 
-| Game | How it plays |
-|---|---|
-| Slots | Right-click to spin, left-click to change the bet |
-| Blackjack | Three seats at a table. Hit, stand, double and split |
-| Roulette | European, with one zero. Everyone at the table bets on the same spin |
-| Baccarat | Player, banker, tie and two pairs |
-| Sic bo | Three dice and 52 bets, such as small, big and totals |
-| Big six | A wheel with 54 segments. Pays 1 to 20 times, with two segments that pay 40 |
-| Casino hold'em | You against the dealer. See three cards, then go on or fold |
-| Craps | Two dice, on a long table with the same layout at both ends |
-| Horse racing | Five horses run down a track on the table. Pays 2 to 7 times |
-| Keno | Pick 1 to 10 of 80 numbers, and 20 are drawn |
+Select a game, then expand its heading to see the controls and a short demo.
+
+| Game | Placement command | How to play |
+|---|---|---|
+| [Slots](#play-slot) | `/casino place slot` | Right-click to spin, left-click to change the bet |
+| [Blackjack](#play-blackjack) | `/casino place blackjack` | Three seats. Right-click to hit or left-click to stand. Double and split are also available |
+| [Roulette](#play-roulette) | `/casino place roulette` | European, with one zero. Everyone at the table bets on the same spin |
+| [Baccarat](#play-baccarat) | `/casino place baccarat` | Bet on Player, Banker, a tie or a pair on either side |
+| [Sic bo](#play-sicbo) | `/casino place sicbo` | Three dice and 52 bets, such as small, big and totals |
+| [Big six](#play-bigsix) | `/casino place bigsix` | A wheel with 54 segments. Pays 1 to 20 times, with two segments that pay 40 |
+| [Casino hold'em](#play-holdem) | `/casino place holdem` | You against the dealer. See three cards, then go on or fold |
+| [Craps](#play-craps) | `/casino place craps` | Two dice, on a long table with the same layout at both ends |
+| [Horse racing](#play-race) | `/casino place race` | Pick the winner out of five horses. Payouts range from 2× to 7× |
+| [Keno](#play-keno) | `/casino place keno` | Pick 1 to 10 of 80 numbers, and 20 are drawn |
 
 ## Playing at the tables
 
@@ -73,7 +73,23 @@ Your bet leaves your money when the chip goes down. A result says how your money
 bet ¥3,000 and win at 1 to 1, and ¥6,000 comes back, so the result reads `Win +¥3,000`. A loss reads `Loss -¥3,000`
 (nothing more is taken), and a push gives your bet back. The figure over the table is the same.
 
-### Blackjack
+<a id="play-slot"></a>
+
+<details>
+<summary><strong>Slots</strong> · <code>/casino place slot</code></summary>
+
+![Reels stopping one by one](docs/images/slot.gif)
+
+Left-click to select a bet and right-click to spin. Check the result and your balance above the hotbar.
+
+</details>
+
+<a id="play-blackjack"></a>
+
+<details>
+<summary><strong>Blackjack</strong> · <code>/casino place blackjack</code></summary>
+
+![Dealer handing out blackjack cards](docs/images/blackjack.gif)
 
 Each seat has a betting spot on the felt; the card box (the shoe) by the dealer deals.
 
@@ -82,22 +98,82 @@ Each seat has a betting spot on the felt; the card box (the shoe) by the dealer 
 3. On your turn: right-click your spot to hit, left-click to stand, or use the buttons in chat (hit, stand, double, split).
 4. If you leave or wait too long, you stand. Before the deal, left-click your spot to leave with your bet back.
 
-### Roulette
+</details>
+
+<a id="play-roulette"></a>
+
+<details>
+<summary><strong>Roulette</strong> · <code>/casino place roulette</code></summary>
+
+![Ball circling the roulette wheel](docs/images/roulette.gif)
 
 1. Right-click a place on the layout to put a chip there; left-click to take your chips off it.
 2. Left-click the wheel to change your chip, right-click it to see the whole layout as a menu (bets made there count too).
 3. The wheel spins 20 seconds after the first chip goes down, or as soon as everyone betting right-clicks it. Winners are paid when the ball drops.
 
-### Baccarat, sic bo and big six
+</details>
 
-These work like roulette: everyone at the table bets on the same coup, roll or spin.
+<a id="play-baccarat"></a>
 
-1. Right-click a place on the layout to put a chip there; left-click to take your chips off it.
-2. Left-click the shoe, the shaker or the wheel to change your chip; right-click it with no bet down for the whole layout as a menu.
-3. The round starts when the betting time runs out, or as soon as everyone betting right-clicks the shoe, shaker or wheel.
-4. Walk more than five blocks away before then and your chips come back.
+<details>
+<summary><strong>Baccarat</strong> · <code>/casino place baccarat</code></summary>
 
-### Craps
+![Cards dealt to Player and Banker](docs/images/baccarat.gif)
+
+Right-click a spot to bet and left-click it to take back your chips. Left-click the card shoe to change your chip size. Before placing a bet, you can right-click the card shoe to open the layout in a menu.
+
+The round starts when the timer runs out or everyone who placed a bet right-clicks the card shoe. Move more than five blocks away before the round starts to get your chips back.
+
+</details>
+
+<a id="play-sicbo"></a>
+
+<details>
+<summary><strong>Sic bo</strong> · <code>/casino place sicbo</code></summary>
+
+![Shaker with three dice](docs/images/sicbo.gif)
+
+Right-click a spot to bet and left-click it to take back your chips. Left-click the shaker to change your chip size. Before placing a bet, you can right-click the shaker to open the layout in a menu.
+
+The round starts when the timer runs out or everyone who placed a bet right-clicks the shaker. Move more than five blocks away before the round starts to get your chips back.
+
+</details>
+
+<a id="play-bigsix"></a>
+
+<details>
+<summary><strong>Big six</strong> · <code>/casino place bigsix</code></summary>
+
+![Spinning wheel with 54 segments](docs/images/bigsix.gif)
+
+Right-click a spot to bet and left-click it to take back your chips. Left-click the wheel to change your chip size. Before placing a bet, you can right-click the wheel to open the layout in a menu.
+
+The round starts when the timer runs out or everyone who placed a bet right-clicks the wheel. Move more than five blocks away before the round starts to get your chips back.
+
+</details>
+
+<a id="play-holdem"></a>
+
+<details>
+<summary><strong>Casino hold'em</strong> · <code>/casino place holdem</code></summary>
+
+![A hand of casino hold’em against the dealer](docs/images/holdem.gif)
+
+One player at a time plays against the dealer.
+
+1. Right-click ANTE to put a chip down, again for more; left-click it to take the ante back.
+2. Press DEAL (or wait for the timer) to deal.
+3. After the flop, right-click CALL to bet twice the ante and see the turn and river, or right-click ANTE to fold.
+4. Waiting too long or walking away folds. If the server stops the hand, the ante comes back.
+
+</details>
+
+<a id="play-craps"></a>
+
+<details>
+<summary><strong>Craps</strong> · <code>/casino place craps</code></summary>
+
+![Dice rolling across the craps table](docs/images/craps.gif)
 
 Craps works like baccarat: right-click the layout to bet and the dice bowl to roll. Both ends of the table have
 the same layout; your chips show at the end you bet at.
@@ -109,20 +185,25 @@ the same layout; your chips show at the end you bet at.
 - Pass and come bets with a point can't be taken back; the others can. Bets left on the layout ride the next
   roll, and walking away leaves them to play out. Place bets are off on the come-out roll.
 
-### Casino hold'em
+</details>
 
-One player at a time plays against the dealer.
+<a id="play-race"></a>
 
-1. Right-click ANTE to put a chip down, again for more; left-click it to take the ante back.
-2. Press DEAL (or wait for the timer) to deal.
-3. After the flop, right-click CALL to bet twice the ante and see the turn and river, or right-click ANTE to fold.
-4. Waiting too long or walking away folds. If the server stops the hand, the ante comes back.
+<details>
+<summary><strong>Horse racing</strong> · <code>/casino place race</code></summary>
 
-### Horse racing
+![Five horses racing across the tabletop](docs/images/race.gif)
 
 Everyone bets on the same race. Put chips on a horse, then ring the bell or wait. The menu shows the same race.
 
-### Keno
+</details>
+
+<a id="play-keno"></a>
+
+<details>
+<summary><strong>Keno</strong> · <code>/casino place keno</code></summary>
+
+![Drawn numbers lighting up on the keno board](docs/images/keno.gif)
 
 Play at the keno stand (`/casino place keno`) or in the menu (`/casino keno`). At the stand:
 
@@ -131,6 +212,8 @@ Play at the keno stand (`/casino place keno`) or in the menu (`/casino keno`). A
 3. Press DRAW. 20 numbers are drawn and light up on the board. Your hits turn gold.
 
 To have numbers picked for you, right-click QUICK PICK. Left-click it to change how many, from 1 to 10. CLEAR starts over.
+
+</details>
 
 ## Commands and permissions
 
