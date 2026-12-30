@@ -69,8 +69,6 @@ Aim at the floor where you want the game to go and run its command.
 3. Open port 8174 (TCP) so players can download the pictures. If you cannot, put `luckycasino.zip` on your own web server and write its URL in `pack.url` in the settings.
 4. Look at the floor and type, for example, `/casino place slot`. The machine faces you.
 
-**Selling chips or spins for real money breaks the Minecraft EULA.**
-
 ## Commands
 
 | Command | |
@@ -113,6 +111,8 @@ The round goes on to the end, and winnings are added to their balance. Admins ca
 - Java 21 or newer
 - Vault or VaultUnlocked, and an economy plugin
 - Messages are in English and Japanese, for each player
+
+For in-game use only. Do not charge real money or convertible currency for plays, or let players cash out chips or winnings.
 
 ### Connections to other sites
 

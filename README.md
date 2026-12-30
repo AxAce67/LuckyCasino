@@ -37,8 +37,6 @@ Set up a slot machine or gather around a roulette table with friends. Players ca
 3. Open port 8174 (TCP) so players can download the pictures. If you cannot, put `luckycasino.zip` on your own web server and write its URL in `pack.url` in the settings.
 4. Look at the floor and type, for example, `/casino place slot`. The machine faces you.
 
-**Selling chips or spins for real money breaks the Minecraft EULA.**
-
 ## Choose a game
 
 Select a game, then expand its heading to see the controls and a short demo.
@@ -320,6 +318,8 @@ With PlaceholderAPI installed, these work anywhere it does. Add `_raw` for a pla
 - Messages are in English and Japanese, for each player
 - Sends anonymous usage statistics (server version, number of players and the like) to [bStats](https://bstats.org). To turn it off, set `enabled: false` in `plugins/bStats/config.yml`
 - Asks [CraftShelf](https://shelf.aki.sh) twice a day whether a new version is out. It sends only the versions of this plugin and of Minecraft. To turn it off, set `update-check: false` in `config.yml`
+
+For in-game use only. Do not charge real money or convertible currency for plays, or let players cash out chips or winnings.
 
 ## Building
 
