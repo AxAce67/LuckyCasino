@@ -56,9 +56,16 @@ public final class BasicStrategy {
 
     /** Share of the first bet a basic-strategy player loses per round, measured over {@code rounds} rounds. */
     public static double houseEdge(BlackjackRules rules, int rounds, RandomGenerator random) {
+        return houseEdge(rules, rounds, random, () -> false);
+    }
+
+    /** Returns NaN if cancelled. Never publish an estimate based on a partial sample. */
+    public static double houseEdge(BlackjackRules rules, int rounds, RandomGenerator random,
+                                   java.util.function.BooleanSupplier cancelled) {
         Shoe shoe = new Shoe(rules.decks(), rules.penetration(), random);
         long first = 0, staked = 0, paid = 0;
         for (int i = 0; i < rounds; i++) {
+            if (cancelled.getAsBoolean()) return Double.NaN;
             if (shoe.due()) shoe.shuffle();
             BlackjackRound r = new BlackjackRound(rules, shoe, List.of(100L));
             r.deal();

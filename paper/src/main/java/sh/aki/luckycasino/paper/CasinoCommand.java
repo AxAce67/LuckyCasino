@@ -23,6 +23,16 @@ final class CasinoCommand implements TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        try {
+            return execute(sender, args);
+        } catch (java.io.UncheckedIOException e) {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Cannot update stored data", e);
+            plugin.lang().send(sender, "storage.failed");
+            return true;
+        }
+    }
+
+    private boolean execute(CommandSender sender, String[] args) {
         Lang lang = plugin.lang();
         String sub = args.length == 0 ? "menu" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {

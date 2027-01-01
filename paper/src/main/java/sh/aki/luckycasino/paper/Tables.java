@@ -119,6 +119,14 @@ final class Tables implements Listener {
     }
 
     private void saveNow() {
+        try {
+            persist();
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING, "Could not save tables.yml", e);
+        }
+    }
+
+    private void persist() throws IOException {
         YamlConfiguration yaml = new YamlConfiguration();
         List<Map<String, Object>> list = new ArrayList<>();
         for (Table t : tables.values()) {
@@ -138,11 +146,7 @@ final class Tables implements Listener {
             list.add(m);
         }
         yaml.set("tables", list);
-        try {
-            SavedFile.write(file, yaml.saveToString());
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "Could not save tables.yml", e);
-        }
+        SavedFile.write(file, yaml.saveToString());
     }
 
     /** Puts a table down, or returns null when it would overlap one already there. */
@@ -151,7 +155,12 @@ final class Tables implements Listener {
         if (t == null) throw new IllegalArgumentException("unknown game " + game);
         if (overlaps(t, w)) return null;
         tables.put(t.id, t);
-        save();
+        try {
+            persist();
+        } catch (IOException | RuntimeException e) {
+            tables.remove(t.id);
+            throw new java.io.UncheckedIOException(new IOException("Placement was not saved", e));
+        }
         t.spawn(plugin);
         return t;
     }
@@ -170,11 +179,16 @@ final class Tables implements Listener {
 
     boolean remove(Table t) {
         if (tables.remove(t.id) == null) return false;
+        try {
+            persist();
+        } catch (IOException | RuntimeException e) {
+            tables.put(t.id, t);
+            throw new java.io.UncheckedIOException(new IOException("Removal was not saved", e));
+        }
         t.close(plugin);
         t.despawn();
         World w = Bukkit.getWorld(t.world);
         if (w != null) t.clearBarriers(w);
-        save();
         return true;
     }
 

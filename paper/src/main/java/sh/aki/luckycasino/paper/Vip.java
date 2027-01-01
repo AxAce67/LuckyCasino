@@ -17,7 +17,6 @@ import sh.aki.luckycasino.core.Ranking;
  * rebate never makes play pay: a player who comes out ahead gets none. Ranks are never lost: the total bet only grows.
  */
 final class Vip {
-    private static final String CLAIMED = "vip-claimed-week", REBATE_PAID = "vip-rebate-paid";
 
     private final LuckyCasinoPlugin plugin;
 
@@ -62,7 +61,7 @@ final class Vip {
     /** The rebate on a week's {bet, paid} at {@code rate}, in whole money. */
     private static long rebateOn(double rate, long[] week) {
         long lost = week[0] - week[1];
-        return rate <= 0 || lost <= 0 ? 0 : (long) Math.floor(lost * rate);
+        return rate <= 0 || lost <= 0 ? 0 : java.math.BigDecimal.valueOf(rate).multiply(java.math.BigDecimal.valueOf(lost)).longValue();
     }
 
     /**
@@ -78,7 +77,7 @@ final class Vip {
     /** Rebate on last week waiting to be taken, in whole money. */
     long rebate(UUID id) {
         if (!enabled()) return 0;
-        if (lastWeekId().equals(plugin.stats().playerString(id, CLAIMED))) return 0;
+        if (Rebate.blocked(plugin.stats(), id, lastWeekId())) return 0;
         long[] last = plugin.stats().lastWeek(id);
         return rebateOn(rateBefore(id, thisWeekBet(id) + last[0]), last);
     }
@@ -127,26 +126,30 @@ final class Vip {
     void claim(Player p) {
         Lang lang = plugin.lang();
         UUID id = p.getUniqueId();
+        String week = lastWeekId();
+        if (Rebate.pending(plugin.stats(), id, week)) {
+            lang.send(p, "vip.pending");
+            return;
+        }
         long amount = rebate(id);
         if (amount <= 0) {
             lang.send(p, "vip.nothing");
             return;
         }
-        // Marked taken and saved before paying, so a crash after the payment can't let it be taken twice.
-        Stats s = plugin.stats();
-        s.setPlayerString(id, CLAIMED, lastWeekId());
-        if (!s.save()) {
-            s.setPlayerString(id, CLAIMED, null);
+        if (!week.equals(lastWeekId())) {
             lang.send(p, "vip.failed");
             return;
         }
-        if (!plugin.money().give(p, amount)) {
-            s.setPlayerString(id, CLAIMED, null);
-            s.save();
+        Rebate.Result result = Rebate.pay(plugin.stats(), id, week, amount, () -> plugin.money().deposit(p, amount));
+        if (result == Rebate.Result.PENDING) {
+            plugin.getLogger().severe("Reconcile VIP payment before retrying: " + id + " " + week + " amount=" + amount);
+            lang.send(p, "vip.pending");
+            return;
+        }
+        if (result != Rebate.Result.SUCCESS) {
             lang.send(p, "vip.failed");
             return;
         }
-        s.setPlayerValue(id, REBATE_PAID, s.playerValue(id, REBATE_PAID, 0) + amount);
         plugin.audit().write(p, "rebate", "vip", 0, amount);
         lang.send(p, "vip.claimed", Lang.tag("amount", plugin.money().format(amount)));
         p.playSound(p, Sound.BLOCK_CHAIN_PLACE, 0.8f, 1.4f);

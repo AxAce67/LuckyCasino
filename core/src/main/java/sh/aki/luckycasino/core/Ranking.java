@@ -34,6 +34,17 @@ public final class Ranking {
 
     /** The week a day falls in, as "2026-W50" (ISO weeks start on Monday). */
     public static String week(LocalDate day) {
-        return day.get(IsoFields.WEEK_BASED_YEAR) + "-W" + String.format("%02d", day.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR));
+        return day.get(IsoFields.WEEK_BASED_YEAR) + "-W" + String.format(java.util.Locale.ROOT, "%02d", day.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR));
+    }
+
+    /** Older saves used JVM-local digits for the week number. */
+    public static String normalizedWeek(String value) {
+        if (value == null) return "";
+        StringBuilder out = new StringBuilder();
+        value.codePoints().forEach(c -> {
+            int digit = Character.digit(c, 10);
+            out.appendCodePoint(digit < 0 ? c : '0' + digit);
+        });
+        return out.toString();
     }
 }

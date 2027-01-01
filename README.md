@@ -253,6 +253,7 @@ Reels, payouts, rules, bets and more are in `plugins/LuckyCasino/config.yml`. Ru
 
 - Hitting the jackpot with a bet of the biggest chip or more wins all of it. A smaller bet wins a share to match.
 - A VIP rank's `rebate` is the share of a week's net loss that is given back the week after. Ranks are never lost.
+- If a payout needs review, check `vip-pending` for that player in `stats.yml` against the economy ledger. The entry records the week and amount. No automatic retry occurs. Back up the file and stop the server before any manual reconciliation.
 - Only finished rounds count towards the daily limits. Refunds do not.
 
 ### Boards

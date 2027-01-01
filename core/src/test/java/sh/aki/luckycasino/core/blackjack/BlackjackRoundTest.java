@@ -164,6 +164,15 @@ class BlackjackRoundTest {
     }
 
     @Test
+    void cancelledEstimateStopsBeforeTheNextRoundAndDiscardsPartialResults() {
+        var checks = new java.util.concurrent.atomic.AtomicInteger();
+        double edge = BasicStrategy.houseEdge(RULES, 5000, new SplittableRandom(7),
+                () -> checks.incrementAndGet() == 10);
+        assertTrue(Double.isNaN(edge));
+        assertEquals(10, checks.get());
+    }
+
+    @Test
     void basicStrategyReturnsAboutNinetyNinePointFivePercent() {
         // Published house edge for these rules is about 0.4% of the first bet.
         double edge = BasicStrategy.houseEdge(RULES, 1_000_000, new SplittableRandom(7));

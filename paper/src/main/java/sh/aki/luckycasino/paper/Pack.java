@@ -44,8 +44,7 @@ final class Pack implements Listener {
 
     private final LuckyCasinoPlugin plugin;
     private final File jar;
-    private volatile byte[] zip;
-    private volatile String sha1;
+    private volatile Archive archive;
     private HttpServer server;
 
     Pack(LuckyCasinoPlugin plugin, File jar) {
@@ -131,6 +130,26 @@ final class Pack implements Listener {
         }
         files.putAll(itemDefinitions(settings, files));
 
+        Archive previous = archive;
+        Archive next = prepare(files, previous);
+        Path output = plugin.getDataFolder().toPath().resolve("luckycasino.zip");
+        // Restore the zip if an administrator deleted or replaced it between reloads.
+        if (next != previous || !Files.isRegularFile(output) || Files.size(output) != next.zip.length
+                || !java.util.Arrays.equals(Files.readAllBytes(output), next.zip)) {
+            Files.write(output, next.zip);
+        }
+        archive = next;
+        return previous == null || !previous.sha1.equals(next.sha1);
+    }
+
+    record Archive(Map<String, String> sources, byte[] zip, String sha1) {}
+
+    static Archive prepare(Map<String, byte[]> files, Archive previous) throws IOException {
+        // Include the generated item definitions. A settings change can alter them without touching pack/.
+        Map<String, String> sources = new TreeMap<>();
+        files.forEach((name, data) -> sources.put(name, hash(data)));
+        if (previous != null && previous.sources.equals(sources)) return previous;
+
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ZipOutputStream out = new ZipOutputStream(bytes)) {
             for (Map.Entry<String, byte[]> f : files.entrySet()) {
@@ -148,11 +167,7 @@ final class Pack implements Listener {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
-        Files.write(plugin.getDataFolder().toPath().resolve("luckycasino.zip"), next);
-        boolean changed = !hash.equals(sha1);
-        zip = next;
-        sha1 = hash;
-        return changed;
+        return new Archive(Map.copyOf(sources), next, hash);
     }
 
     /**
@@ -209,7 +224,8 @@ final class Pack implements Listener {
         server = HttpServer.create(new InetSocketAddress(s.bind(), s.port()), 16);
         server.createContext("/", ex -> {
             try (ex) {
-                byte[] body = zip;
+                Archive current = archive;
+                byte[] body = current == null ? null : current.zip;
                 if (!ex.getRequestURI().getPath().equals(PATH) || body == null) {
                     ex.sendResponseHeaders(404, -1);
                     return;
@@ -252,9 +268,10 @@ final class Pack implements Listener {
 
     void send(Player p) {
         Settings.PackSettings s = plugin.settings().pack();
-        if (!s.enabled() || sha1 == null) return;
+        Archive current = archive;
+        if (!s.enabled() || current == null) return;
         try {
-            ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(ID, URI.create(url(p, s)), sha1);
+            ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(ID, URI.create(url(p, s)), current.sha1);
             p.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
                     .packs(info)
                     .replace(false)

@@ -51,13 +51,18 @@ final class Money {
     }
 
     boolean give(OfflinePlayer player, long amount) {
+        return deposit(player, amount) == Rebate.Result.SUCCESS;
+    }
+
+    Rebate.Result deposit(OfflinePlayer player, long amount) {
         try {
             EconomyResponse r = economy.depositPlayer(player, amount);
-            return r != null && r.transactionSuccess();
+            if (r == null) return Rebate.Result.PENDING;
+            return r.transactionSuccess() ? Rebate.Result.SUCCESS : Rebate.Result.DECLINED;
         } catch (RuntimeException e) {
             // Not paid, as far as is known: logged as owed by the caller, and the others at the table still get theirs.
             Bukkit.getLogger().log(Level.SEVERE, "The economy plugin failed on a payment", e);
-            return false;
+            return Rebate.Result.PENDING;
         }
     }
 

@@ -37,8 +37,16 @@ final class Blackjack {
     private final LuckyCasinoPlugin plugin;
     private final SecureRandom random = new SecureRandom();
     private final Map<UUID, Game> seated = new HashMap<>();
-    private volatile double edge = Double.NaN;
-    private BlackjackRules edgeFor;
+    private volatile Estimate estimate;
+
+    private static final class Estimate {
+        final BlackjackRules rules;
+        volatile double value = Double.NaN;
+
+        Estimate(BlackjackRules rules) {
+            this.rules = rules;
+        }
+    }
 
     Blackjack(LuckyCasinoPlugin plugin) {
         this.plugin = plugin;
@@ -176,14 +184,19 @@ final class Blackjack {
     /** House edge with basic strategy for the current rules, measured in the background; NaN until known. */
     double edge() {
         BlackjackRules rules = settings().rules();
-        if (!rules.equals(edgeFor)) {
-            edgeFor = rules;
-            edge = Double.NaN;
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                double e = BasicStrategy.houseEdge(rules, 3_000_000, new java.util.SplittableRandom());
-                if (rules.equals(edgeFor)) edge = e;
-            });
-        }
-        return edge;
+        Estimate current = estimate;
+        if (current != null && rules.equals(current.rules)) return current.value;
+
+        // Each task only writes its own estimate, even if the rules change back during a reload.
+        Estimate next = new Estimate(rules);
+        estimate = next;
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () ->
+                next.value = BasicStrategy.houseEdge(rules, 3_000_000, new java.util.SplittableRandom(),
+                        () -> estimate != next));
+        return next.value;
+    }
+
+    void stopEstimate() {
+        estimate = null;
     }
 }

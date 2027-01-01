@@ -115,6 +115,7 @@ public final class LuckyCasinoPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (blackjack != null) blackjack.stopEstimate();
         closeMenus();
         if (tables != null) {
             attempt("remove the tables", tables::shutdown);

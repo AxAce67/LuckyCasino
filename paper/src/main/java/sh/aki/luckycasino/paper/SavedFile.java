@@ -51,6 +51,6 @@ final class SavedFile {
         Files.createDirectories(target.toAbsolutePath().getParent());
         Path next = target.resolveSibling(file.getName() + ".new");
         Files.writeString(next, text);
-        Files.move(next, target, StandardCopyOption.REPLACE_EXISTING);
+        Files.move(next, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 }

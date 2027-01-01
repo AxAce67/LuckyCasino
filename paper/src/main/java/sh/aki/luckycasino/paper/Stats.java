@@ -37,7 +37,7 @@ final class Stats {
             String key = "players." + p.getUniqueId();
             if (p.getName() != null) data.set(key + ".name", p.getName());
             String week = Ranking.week(LocalDate.now());
-            String was = data.getString(key + ".week.id");
+            String was = Ranking.normalizedWeek(data.getString(key + ".week.id"));
             if (!week.equals(was)) {
                 // Keep the week just ended, for rebates paid on it.
                 if (was != null) {
@@ -91,7 +91,7 @@ final class Stats {
             } catch (IllegalArgumentException e) {
                 continue;
             }
-            if (week && !now.equals(s.getString(k + ".week.id"))) continue;
+            if (week && !now.equals(Ranking.normalizedWeek(s.getString(k + ".week.id")))) continue;
             out.add(entry(id, "players." + k + (week ? ".week" : ".all")));
         }
         return out;
@@ -117,7 +117,7 @@ final class Stats {
     /** One player's totals. */
     synchronized Ranking.Entry player(UUID id, boolean week) {
         String key = "players." + id;
-        if (week && !Ranking.week(LocalDate.now()).equals(data.getString(key + ".week.id"))) {
+        if (week && !Ranking.week(LocalDate.now()).equals(Ranking.normalizedWeek(data.getString(key + ".week.id")))) {
             return new Ranking.Entry(id, data.getString(key + ".name", "?"), 0, 0, 0, 0);
         }
         return entry(id, key + (week ? ".week" : ".all"));
@@ -181,8 +181,8 @@ final class Stats {
         String key = "players." + id;
         String last = Ranking.week(LocalDate.now().minusWeeks(1));
         // Not played yet this week: "week" still holds last week.
-        if (last.equals(data.getString(key + ".week.id"))) return new long[] {data.getLong(key + ".week.bet"), data.getLong(key + ".week.paid")};
-        if (last.equals(data.getString(key + ".last-week.id"))) return new long[] {data.getLong(key + ".last-week.bet"), data.getLong(key + ".last-week.paid")};
+        if (last.equals(Ranking.normalizedWeek(data.getString(key + ".week.id")))) return new long[] {data.getLong(key + ".week.bet"), data.getLong(key + ".week.paid")};
+        if (last.equals(Ranking.normalizedWeek(data.getString(key + ".last-week.id")))) return new long[] {data.getLong(key + ".last-week.bet"), data.getLong(key + ".last-week.paid")};
         return new long[] {0, 0};
     }
 

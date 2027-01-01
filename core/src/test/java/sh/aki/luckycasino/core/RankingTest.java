@@ -43,4 +43,9 @@ class RankingTest {
         assertEquals("2026-W51", Ranking.week(LocalDate.of(2026, 12, 14)));
         assertEquals("2026-W53", Ranking.week(LocalDate.of(2027, 1, 1)));    // still 2026's last week
     }
+
+    @org.junit.jupiter.api.Test
+    void readsLegacyWeekDigits() {
+        org.junit.jupiter.api.Assertions.assertEquals("2026-W53", Ranking.normalizedWeek("2026-W٥٣"));
+    }
 }
